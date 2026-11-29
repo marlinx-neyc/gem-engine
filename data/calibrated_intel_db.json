@@ -1,9 +1,9 @@
 {
   "metadata": {
-    "updated_at": "2026-11-28 20:28:25 CST",
+    "updated_at": "2026-11-29 10:51:26 CST",
     "spec": "GEM-ENG-SPEC-2026-V66.5-10YR-RL-V112",
     "horizon": "2016–2026 (近十年跨尺度樣本庫)",
-    "total_cases": 36
+    "total_cases": 37
   },
   "learned_key_values": {
     "hs_pier_north_crit": 0.91,
@@ -18,51 +18,51 @@
   "learned_feature_scales": {
     "hs": [
       0.517,
-      0.2138
+      0.2149
     ],
     "tp": [
       2.875,
-      0.0938
+      0.093
     ],
     "weff": [
       3.45,
-      0.0761
+      0.0764
     ],
     "pressure_3h": [
       1.15,
-      0.0891
+      0.0876
     ],
     "tide": [
       0.517,
-      0.0349
+      0.0353
     ],
     "south_closed": [
       0.575,
-      0.0713
+      0.072
     ],
     "wufu_in_port": [
       0.575,
-      0.1638
+      0.165
     ],
     "q_heaven_tide": [
       0.402,
-      0.0422
+      0.0425
     ],
     "q_earth_berth": [
       0.402,
-      0.0506
+      0.0512
     ],
     "q_human_gate": [
       0.402,
-      0.0672
+      0.0679
     ],
     "q_deity_anomaly": [
       0.402,
-      0.0972
+      0.0942
     ]
   },
   "training_plan_report": {
-    "last_trained_at": "2026-11-28 20:28:25 CST",
+    "last_trained_at": "2026-11-29 10:51:26 CST",
     "last_deep_trained_date": "2026-11-28",
     "time_horizon_span": "2016–2026 (近十年跨尺度樣本庫)",
     "years_covered": [
@@ -79,10 +79,10 @@
       2026
     ],
     "schedule_policy": "即時線上增量學習 ＋ 每日 18:00 CST 近十年 (2016-2026) 四源深度回溯訓練",
-    "total_training_samples": 36,
+    "total_training_samples": 37,
     "category_breakdown": {
       "routine_closure": 17,
-      "exception_closure": 15,
+      "exception_closure": 16,
       "gray_zone_open": 4
     },
     "new_mined_official_cases": 0,
@@ -94,10 +94,10 @@
     },
     "loocv_accuracy_pct": 100.0,
     "key_value_youden_j": {
-      "hs_pier_north_crit": "0.91m (J=0.928)",
-      "tp_swell_crit": "11.2s (J=0.338)",
-      "pressure_3h_crit": "-1.2hPa/3h (J=0.39)",
-      "weff_north_crit": "7.5m/s (J=0.27)"
+      "hs_pier_north_crit": "0.91m (J=0.93)",
+      "tp_swell_crit": "11.2s (J=0.328)",
+      "pressure_3h_crit": "-1.2hPa/3h (J=0.379)",
+      "weff_north_crit": "7.5m/s (J=0.261)"
     }
   },
   "historical_cases": [
@@ -929,6 +929,30 @@
       "veto": 1,
       "weight": 1.2,
       "action": "海象惡劣浪高三米．龜山島續封島兩天 - 葛瑪蘭新聞網"
+    },
+    {
+      "case_id": "RL_20261129",
+      "time": "2026-11-29 10:51",
+      "year": 2026,
+      "category": "EXCEPTION_CLOSURE",
+      "label": "例外封島（【11D奇門RL判別·封島】匹配度 92.3% (陰）",
+      "hs": 1.52,
+      "hs_pier_north": 1.34,
+      "tp": 5.8,
+      "weff": 3.07,
+      "pressure_3h": 0.9,
+      "tide": 0.53,
+      "cv_rate": 0.42,
+      "south_closed": 1,
+      "wufu_in_port": 1,
+      "q_heaven_tide": 0.488,
+      "q_earth_berth": 0.15,
+      "q_human_gate": 0.12,
+      "q_deity_anomaly": 0.25,
+      "qimen_summary": "陰遁·小雪中元｜死門/驚門｜太陰/六合",
+      "veto": 1,
+      "weight": 1.15,
+      "action": "【11D奇門RL判別·封島】匹配度 92.3% (陰遁·小雪中元｜死門/驚門｜太陰/六合) 吻合「例外封島（【四維辯證·實質封島】南岸封閉且北岸浪高 1.36m）」"
     }
   ]
 }
