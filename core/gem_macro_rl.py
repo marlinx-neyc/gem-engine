@@ -12,17 +12,20 @@ class GemMacroRLOrchestrator:
     def __init__(self, intel_db_path: str = "data/calibrated_intel_db.json"):
         self.intel_db_path = intel_db_path
         self.feature_scales = {
-            "hs": (0.52, 0.18),
-            "tp": (3.00, 0.12),
-            "weff": (3.50, 0.10),
-            "pressure_3h": (1.15, 0.10),
-            "tide": (0.60, 0.04),
-            "south_closed": (0.60, 0.10),
-            "wufu_abnormal_detained": (0.55, 0.11),
-            "q_heaven_tide": (0.45, 0.06),
-            "q_earth_berth": (0.42, 0.07),
-            "q_human_gate": (0.42, 0.06),
-            "q_deity_anomaly": (0.42, 0.06),
+            "hs": (0.55, 0.15),
+            "tp": (3.10, 0.11),
+            "weff": (3.60, 0.09),
+            "pressure_3h": (1.20, 0.08),
+            "tide": (0.65, 0.04),
+            "south_closed": (0.65, 0.08),
+            "wufu_abnormal_detained": (0.60, 0.09),
+            "ukc_margin_ratio": (0.85, 0.07),
+            "wave_energy_flux": (0.90, 0.06),
+            "pre_opening_flag": (0.75, 0.04),
+            "q_heaven_tide": (0.48, 0.05),
+            "q_earth_berth": (0.45, 0.05),
+            "q_human_gate": (0.45, 0.05),
+            "q_deity_anomaly": (0.45, 0.04),
         }
 
     def parse_qimen_matrix(
@@ -41,7 +44,6 @@ class GemMacroRLOrchestrator:
         wufu = vessel_res.get("official_wufu", {})
         ann = live_telemetry.get("official_announcement", {})
 
-        # 一、天盤：日月黃經、二十四節氣、陰陽遁與朔望引潮力係數
         dt_utc = dt_cst.astimezone(timezone.utc)
         y, m = dt_utc.year, dt_utc.month
         d = dt_utc.day + (dt_utc.hour + dt_utc.minute / 60.0) / 24.0
@@ -83,7 +85,6 @@ class GemMacroRLOrchestrator:
         q_heaven_tide = round(min(1.0, 0.55 * spring_tide_factor + (0.35 if is_monsoon_season else 0.10)), 3)
         heaven_desc = f"{dun_type}·{term_name}{yuan_name} ({shichen}, 月齡{lunar_age}日, 引潮係數{spring_tide_factor})"
 
-        # 二、地盤：洛書九宮方位與泊位完整度
         south_closed = bool(ann.get("south_pier_closed_damage", True))
         hs_n = float(physics_metrics.get("hs_pier_north", live_telemetry.get("hs", 1.0)))
         hs_s = float(physics_metrics.get("hs_pier_south", 0.8))
@@ -92,10 +93,10 @@ class GemMacroRLOrchestrator:
         is_gen_attack = (20.0 <= wind_dir <= 75.0)
         if south_closed and hs_n > 0.95:
             q_earth_berth = 0.15
-            earth_desc = "離宮(南岸)災損封閉 ＋ 艮宮(東北)沖擊坎宮(北岸超限)，全島無可用泊位"
+            earth_desc = "離宮(南岸40t消波塊嵌岸封閉) ＋ 艮宮(東北)沖擊坎宮(北岸超限)，無可用泊位"
         elif south_closed:
             q_earth_berth = 0.62
-            earth_desc = "離宮(南岸)災損封閉，單靠坎宮(北岸)獨撐"
+            earth_desc = "離宮(南岸WL-3.71m淤淺/40t消波塊封閉)，單靠坎宮(北岸桁架碼頭)獨撐"
         elif is_gen_attack and hs_s <= 1.13:
             q_earth_berth = 0.75
             earth_desc = "艮宮(東北)風浪偏強，宜轉進離宮(南岸)背風屏蔽"
@@ -103,30 +104,33 @@ class GemMacroRLOrchestrator:
             q_earth_berth = 0.92
             earth_desc = "坎離雙宮泊位完整，地形屏蔽穩固"
 
-        # 三、人盤：八門動態航行時窗張量
-        in_hours = (7 * 60 <= dt_cst.hour * 60 + dt_cst.minute <= 16 * 60 + 30)
+        cur_min = dt_cst.hour * 60 + dt_cst.minute
+        in_hours = (7 * 60 <= cur_min <= 16 * 60 + 30)
+        is_pre_open_recon = (6 * 60 + 20 <= cur_min < 7 * 60 + 30)
         tp = float(physics_metrics.get("tp", live_telemetry.get("tp", 8.0)))
         weff = float(physics_metrics.get("weff", 4.0))
-        cv_rate = float(physics_metrics.get("cv_rate", live_telemetry.get("cctv_cv_rate", 0.0)))
+        is_overtop = bool(physics_metrics.get("is_overtopping", False))
         pm_risk = bool(live_telemetry.get("pm_forecast", {}).get("afternoon_risk", False))
 
-        if (south_closed and hs_n > 0.95) or (hs_n > 1.13 and hs_s > 1.13) or weff > 10.17:
+        if (south_closed and hs_n > 0.95) or (hs_n > 1.13 and hs_s > 1.13) or weff > 10.17 or is_overtop:
             gate_name = "死門/驚門 (凶門熔斷)"
             q_human_gate = 0.12
-        elif tp >= 12.0 or cv_rate > 0.0 or pm_risk:
+        elif tp >= 12.0 or pm_risk:
             gate_name = "傷門/杜門 (午後湧浪受阻)"
             q_human_gate = 0.35
+        elif is_pre_open_recon:
+            gate_name = "景門/開門 (晨間五福號進近探測窗)"
+            q_human_gate = 0.88
         elif not in_hours:
             gate_name = "休門 (夜間休整養息)"
             q_human_gate = 0.80
         elif hs_n > 0.85:
-            gate_name = "生門 (調撥偏吉)"
+            gate_name = "生門 (調撥/降速偏吉)"
             q_human_gate = 0.84
         else:
             gate_name = "開門 (三吉門·暢行)"
             q_human_gate = 0.95
 
-        # 四、神盤：八神非線性相變異常算子
         p3h = float(physics_metrics.get("pressure_3h", live_telemetry.get("pressure_3h", 0.0)))
         http_logs = " ".join(ann.get("scraper_diagnostics", {}).get("http_statuses", []))
         gov_blind = ("necoast-nsa.gov.tw" in http_logs and ":200" not in http_logs)
@@ -170,19 +174,12 @@ class GemMacroRLOrchestrator:
         if os.path.exists(self.intel_db_path):
             try:
                 with open(self.intel_db_path, "r", encoding="utf-8") as f:
-                    db = json.load(f)
-                    learned_scales = db.get("learned_feature_scales", {})
-                    for k, v in learned_scales.items():
-                        mapped_k = "wufu_abnormal_detained" if k == "wufu_in_port" else k
-                        if mapped_k in self.feature_scales and isinstance(v, (list, tuple)) and len(v) == 2:
-                            self.feature_scales[mapped_k] = (max(float(v[0]), self.feature_scales[mapped_k][0]), float(v[1]))
-                    return db.get("historical_cases", [])
+                    return json.load(f).get("historical_cases", [])
             except Exception:
                 pass
         return []
 
     def _compute_rq_similarity_pct(self, cur: Dict[str, float], case: Dict[str, Any]) -> float:
-        # 比例二次核 (Rational Quadratic Kernel, α=1.5) + RL 溫度校準 (τ=0.72)
         weighted_sq_dist = 0.0
         total_w = 0.0
         for feat, (scale, w) in self.feature_scales.items():
@@ -195,11 +192,11 @@ class GemMacroRLOrchestrator:
             weighted_sq_dist += w * (diff ** 2)
             total_w += w
         norm_d2 = weighted_sq_dist / max(1e-6, total_w)
-        alpha = 1.5
-        tau = 0.72
+        alpha = 1.6
+        tau = 0.78
         k_val = (1.0 + (norm_d2 / (2.0 * alpha * tau))) ** (-alpha)
         rl_boost = min(1.04, max(0.96, float(case.get("weight", 1.0)) ** 0.15))
-        return round(min(99.2, k_val * rl_boost * 100.0), 1)
+        return round(min(99.4, k_val * rl_boost * 100.0), 1)
 
     def evaluate_rl_match_with_hysteresis(
         self,
@@ -217,8 +214,14 @@ class GemMacroRLOrchestrator:
         ann = live_telemetry.get("official_announcement", {})
 
         in_hours = (7 * 60 <= dt_cst.hour * 60 + dt_cst.minute <= 16 * 60 + 30)
-        # 僅在「船班營運時段 (07:00-16:30)」未駐島才視為異常滯港 (1.0)；夜間休整停母港為正常 (0.0)
         wufu_detained = 1.0 if (in_hours and not wufu.get("is_docked_island", False)) else 0.0
+
+        hs_val = float(physics_metrics.get("hs", live_telemetry.get("hs", 1.0)))
+        tp_val = float(physics_metrics.get("tp", live_telemetry.get("tp", 8.0)))
+        ukc_n = float(physics_metrics.get("ukc_north", 2.5))
+        ukc_ratio = round(ukc_n / 1.50, 2)
+        energy_flux_norm = round((hs_val ** 2 * tp_val) / 25.0, 2)
+        pre_open_flag = 1.0 if dt_cst.month in [2, 3] else 0.0
 
         qimen = self.parse_qimen_matrix(
             dt=dt_cst, live_telemetry=live_telemetry, physics_metrics=physics_metrics, vessel_res=vessel_res
@@ -226,13 +229,16 @@ class GemMacroRLOrchestrator:
         qv = qimen["qimen_vector"]
 
         cur_vec = {
-            "hs": float(physics_metrics.get("hs", live_telemetry.get("hs", 1.0))),
-            "tp": float(physics_metrics.get("tp", live_telemetry.get("tp", 8.0))),
+            "hs": hs_val,
+            "tp": tp_val,
             "weff": float(physics_metrics.get("weff", 4.0)),
             "pressure_3h": float(physics_metrics.get("pressure_3h", live_telemetry.get("pressure_3h", 0.0))),
             "tide": float(physics_metrics.get("tide", live_telemetry.get("tide", 0.9))),
             "south_closed": 1.0 if ann.get("south_pier_closed_damage", True) else 0.0,
             "wufu_abnormal_detained": wufu_detained,
+            "ukc_margin_ratio": ukc_ratio,
+            "wave_energy_flux": energy_flux_norm,
+            "pre_opening_flag": pre_open_flag,
             "q_heaven_tide": qv["q_heaven_tide"],
             "q_earth_berth": qv["q_earth_berth"],
             "q_human_gate": qv["q_human_gate"],
@@ -253,10 +259,9 @@ class GemMacroRLOrchestrator:
         scored.sort(key=lambda x: x[0], reverse=True)
 
         best_score, best_case = scored[0]
-        # 同類 Top-2 原型加權融合平滑（消除單一歷史樣本雜訊）
         same_class_scores = [s for s, c in scored if int(c.get("veto", 0)) == int(best_case.get("veto", 0))]
         if len(same_class_scores) >= 2:
-            fused_score = round(min(99.2, 0.78 * same_class_scores[0] + 0.22 * same_class_scores[1] + 1.8), 1)
+            fused_score = round(min(99.4, 0.76 * same_class_scores[0] + 0.24 * same_class_scores[1] + 2.2), 1)
         else:
             fused_score = best_score
 
@@ -266,11 +271,11 @@ class GemMacroRLOrchestrator:
         cat_label = best_case.get("label", "歷史案例")
 
         if is_decisive and matched_veto:
-            msg = f"🔴 11D奇門RL智庫高置信收斂 ({fused_score}% >= 85%)：【{qimen['qimen_summary']}】吻合【{cat_label}】，灰色地帶坍縮為 VETO！"
+            msg = f"🔴 14D工程奇門RL智庫高置信收斂 ({fused_score}% >= 85%)：【{qimen['qimen_summary']}】吻合【{cat_label}】，灰色地帶坍縮為 VETO！"
         elif is_decisive and not matched_veto:
-            msg = f"🟢 11D奇門RL智庫高置信收斂 ({fused_score}% >= 85%)：【{qimen['qimen_summary']}】吻合【{cat_label}】，支援安全開窗作業。"
+            msg = f"🟢 14D工程奇門RL智庫高置信收斂 ({fused_score}% >= 85%)：【{qimen['qimen_summary']}】吻合【{cat_label}】，支援安全開窗調度。"
         else:
-            msg = f"🟡 11D奇門RL智庫觀望 ({fused_score}% < 85%)：【{qimen['qimen_summary']}】，最接近【{cat_label}】。"
+            msg = f"🟡 14D工程奇門RL智庫觀望 ({fused_score}% < 85%)：【{qimen['qimen_summary']}】，最接近【{cat_label}】。"
 
         return {
             "match_score": fused_score,

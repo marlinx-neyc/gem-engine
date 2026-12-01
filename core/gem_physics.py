@@ -1,34 +1,24 @@
-import os
-import json
 import math
-import numpy as np
+from core.guishan_engineering_params import GUISHAN_ENG_CONSTANTS
 
 class GemPhysicsEngine:
     def __init__(self):
-        self.d_chart_north = 8.50
-        self.d_chart_south = 9.80
-        self.d_draft = 1.20
+        cfg = GUISHAN_ENG_CONSTANTS
+        self.d_chart_north = cfg["north_pier"]["design_depth_m"]               # 8.50 m
+        self.d_chart_south_design = cfg["south_pier"]["design_depth_m"]        # 9.80 m
+        self.d_chart_south_silted = cfg["south_pier"]["silted_berth_depth_m"]  # 3.71 m
+        self.tetrapod_obstruction_m = cfg["south_pier"]["displaced_tetrapod"]["standoff_from_quay_m"] # 1.50 m
+        self.d_draft_wufu = cfg["vessels"]["official_wufu"]["draft_m"]         # 1.20 m
+        self.d_draft_ferry = cfg["vessels"]["tourist_ferry"]["draft_m"]        # 2.00 m
         self.c_b = 0.65
 
     @staticmethod
-    def compute_squat(v_speed_kts: float, d_chart: float, d_draft: float = 1.20, c_b: float = 0.65) -> float:
+    def compute_squat(v_speed_kts: float, d_chart: float, d_draft: float = 2.00, c_b: float = 0.65) -> float:
         g = 9.80665
         v_ms = v_speed_kts * 0.514444
         fh = min(0.95, v_ms / math.sqrt(g * max(0.5, d_chart)))
         squat = (c_b * (v_speed_kts ** 2)) / (30.0 * (d_chart / d_draft)) * (1.0 / math.sqrt(max(0.05, 1.0 - fh ** 2))) * 0.50
         return round(squat, 2)
-
-    @staticmethod
-    def _load_learned_key_values(db_path: str = "data/calibrated_intel_db.json") -> dict:
-        defaults = {"hs_pier_north_crit": 0.95, "hs_pier_south_crit": 1.13, "tp_swell_crit": 12.0, "weff_north_crit": 8.50, "weff_south_crit": 10.17}
-        if os.path.exists(db_path):
-            try:
-                with open(db_path, "r", encoding="utf-8") as f:
-                    kv = json.load(f).get("learned_key_values", {})
-                    defaults.update(kv)
-            except Exception:
-                pass
-        return defaults
 
     def evaluate_physics(self, telemetry: dict, cctv_res: dict) -> dict:
         if telemetry.get("tsunami_pulse_alert"):
@@ -46,34 +36,38 @@ class GemPhysicsEngine:
         w = float(telemetry["w"])
         delta_theta = float(telemetry["monsoon_angle"])
         tide = float(telemetry["tide"])
-        v_speed_kts = float(telemetry.get("v_speed_kts", 12.5))
-        cv_rate = float(cctv_res.get("cctv_cv_rate", telemetry.get("cctv_cv_rate", 0.0)))
+        v_speed_kts = float(telemetry.get("v_speed_kts", 12.0))
+        cv_rate = float(cctv_res.get("cctv_cv_rate", 0.0))
         passenger_count = int(telemetry.get("passenger_count", 150))
         high_tide_hour = float(telemetry.get("high_tide_hour", 10.0))
         alpha_tune = float(telemetry.get("alpha_tune", 0.85))
-        south_closed = bool(telemetry.get("official_announcement", {}).get("south_pier_closed_damage", True))
-        kv = self._load_learned_key_values()
-        hs_n_crit = float(kv.get("hs_pier_north_crit", 0.95))
-        tp_crit = float(kv.get("tp_swell_crit", 12.0))
-        weff_n_crit = float(kv.get("weff_north_crit", 8.50))
+        ann = telemetry.get("official_announcement", {})
+        south_closed = bool(ann.get("south_pier_closed_damage", True))
+        south_dredged = bool(telemetry.get("south_pier_dredged_cleared", False) or ann.get("south_pier_dredged_cleared", False))
 
-        kd_north = 1.00 if tp >= tp_crit else 0.883
-        kd_south = 1.00 if tp >= tp_crit else 0.72
+        kd_north = 1.00 if tp >= 12.0 else 0.883
+        kd_south = 1.00 if tp >= 12.0 else 0.72
         hs_pier_north = round(hs * kd_north, 2)
         hs_pier_south = round(hs * kd_south, 2)
 
         kw = 0.78 if delta_theta < 35.0 else (0.88 if delta_theta < 45.0 else 1.00)
         weff = round(w * abs(math.cos(math.radians(delta_theta))) * kw, 2)
 
-        squat_north = self.compute_squat(v_speed_kts, self.d_chart_north, self.d_draft, self.c_b)
-        squat_south_3kt = self.compute_squat(3.0, self.d_chart_south, self.d_draft, self.c_b)
-        ukc_north = round((self.d_chart_north + tide) - (self.d_draft + squat_north) - hs_pier_north, 2)
-        ukc_south = round((self.d_chart_south + tide) - (self.d_draft + squat_south_3kt) - hs_pier_south, 2)
+        # 南岸有效水深：未清淤移除40t消波塊前，有效水深為 3.71m - 1.50m = 2.21m
+        d_south_eff = self.d_chart_south_design if south_dredged else (self.d_chart_south_silted - self.tetrapod_obstruction_m)
 
-        fb_north = float(cctv_res.get("fb_north_override", 0.15 if cv_rate > 0.0 else round(3.20 - tide, 2)))
-        fb_south = float(cctv_res.get("fb_south_override", 0.15 if cv_rate > 0.0 else round(3.20 - tide, 2)))
+        squat_north = self.compute_squat(v_speed_kts, self.d_chart_north, self.d_draft_ferry, self.c_b)
+        squat_south_3kt = self.compute_squat(3.0, max(2.2, d_south_eff), self.d_draft_ferry, self.c_b)
+        squat_wufu_n = self.compute_squat(v_speed_kts, self.d_chart_north, self.d_draft_wufu, self.c_b)
 
-        north_usable = (hs_pier_north <= hs_n_crit) and (weff <= weff_n_crit) and (ukc_north >= 1.50) and (fb_north >= 0.50)
+        ukc_north = round((self.d_chart_north + tide) - (self.d_draft_ferry + squat_north) - hs_pier_north, 2)
+        ukc_south = round((d_south_eff + tide) - (self.d_draft_ferry + squat_south_3kt) - hs_pier_south, 2)
+        ukc_wufu_north = round((self.d_chart_north + tide) - (self.d_draft_wufu + squat_wufu_n) - hs_pier_north, 2)
+
+        fb_north = float(cctv_res.get("fb_north_override", round(3.20 - tide, 2)))
+        fb_south = float(cctv_res.get("fb_south_override", round(2.50 - tide, 2)))
+
+        north_usable = (hs_pier_north <= 0.95) and (weff <= 8.50) and (ukc_north >= 1.50) and (fb_north >= 0.50)
         south_hydro_ok = (not south_closed) and (hs_pier_south <= 1.13) and (weff <= 10.17) and (ukc_south >= 1.50)
         south_usable = south_hydro_ok and (fb_south >= 0.50)
 
@@ -90,20 +84,28 @@ class GemPhysicsEngine:
         p_veto = round(1.0 / (1.0 + math.exp(-(e_net - 1.00) / (0.25 * alpha_tune))), 4)
 
         if hard_veto or p_veto > 0.80:
-            if cv_rate > 1.0 and south_hydro_ok:
+            if cctv_res.get("is_real_cctv") and cv_rate > 1.0 and south_hydro_ok:
                 action_id = 3
                 action_mode = "⏱️ Q3 動態開窗 (11:20 剛性止登 / 14:20 強制清島)"
                 badge = "⏱️ Q3 動態開窗"
             else:
                 action_id = 0
-                reason_tag = "南岸災損封閉且北岸浪/風超標" if south_closed and not north_usable else "禁止靠泊"
+                reason_tag = "南岸災損/40t消波塊淤淺封閉且北岸浪風超標" if south_closed and not north_usable else "禁止靠泊"
                 action_mode = f"🔴 0.0% 物理 VETO 熔斷（{reason_tag}）"
                 badge = "🔴 0.0% 物理 VETO 熔斷"
-        elif (not north_usable and south_usable) or (0.20 <= p_veto <= 0.80) or (tide < 0.40) or (35.0 <= delta_theta < 45.0):
-            if south_usable:
+        elif (not north_usable and south_usable) or (0.20 <= p_veto <= 0.80) or (tide < -0.20) or (35.0 <= delta_theta < 45.0):
+            if south_usable and not north_usable:
                 action_id = 1
                 action_mode = "🟡 Q2 游擊調撥 (移防南岸靠泊 / 限速 <= 3.0 kts)"
                 badge = "🟡 Q2 游擊調撥"
+            elif north_usable and tide < -0.20:
+                action_id = 1
+                action_mode = "🟡 Q2 大潮低潮彈性調度 (北岸單泊位進近限速 <= 5.0 kts 防蹲沉)"
+                badge = "🟡 Q2 大潮低潮限速"
+            elif north_usable:
+                action_id = 1
+                action_mode = "🟡 Q2 灰色過渡戒護通航 (北岸單泊位限速 <= 8.0 kts)"
+                badge = "🟡 Q2 戒護通航"
             else:
                 action_id = 0
                 action_mode = "🔴 0.0% 物理 VETO 熔斷（南岸封閉且北岸超限）"
@@ -127,6 +129,7 @@ class GemPhysicsEngine:
             "badge": badge,
             "metrics": {
                 "hs": round(hs, 2), "tp": round(tp, 1),
+                "data_source": telemetry.get("data_source", "live"),
                 "pressure": round(telemetry.get("pressure", 1013.0), 1),
                 "pressure_3h": round(telemetry.get("pressure_3h", 0.0), 1),
                 "hs_pier_north": hs_pier_north, "hs_pier_south": hs_pier_south,
@@ -135,8 +138,12 @@ class GemPhysicsEngine:
                 "tide": round(tide, 2),
                 "squat_north": squat_north, "squat_south_3kt": squat_south_3kt,
                 "ukc_north": ukc_north, "ukc_south": ukc_south,
+                "ukc_wufu_north": ukc_wufu_north,
+                "d_south_eff_m": round(d_south_eff, 2),
                 "fb_north": fb_north, "fb_south": fb_south,
                 "cv_rate": cv_rate,
+                "cctv_mode": cctv_res.get("cctv_mode", "PHYSICS_RUNUP_PROXY"),
+                "is_overtopping": cctv_res.get("is_overtopping", False),
                 "south_pier_closed": south_closed,
                 "k_flux": k_flux, "v_impedance": v_impedance,
                 "e_net": e_net, "p_veto": p_veto,

@@ -8,7 +8,9 @@ class GemMultiSourceConsensus:
     def get_official_window(dt: datetime = None) -> Dict[str, Any]:
         dt = dt or datetime.now(CST)
         cur_min = dt.hour * 60 + dt.minute
-        if 6 * 60 + 30 <= cur_min <= 9 * 60 + 30:
+        if 6 * 60 + 20 <= cur_min < 7 * 60 + 30:
+            return {"id": "W0_RECON", "name": "晨間五福號進近探測窗 (06:20-07:30)", "target_time": "07:00", "is_window": True}
+        elif 7 * 60 + 30 <= cur_min <= 9 * 60 + 30:
             return {"id": "W1", "name": "晨間首航巡查窗 (07:30)", "target_time": "07:30", "is_window": True}
         elif 10 * 60 + 30 <= cur_min <= 13 * 60 + 30:
             return {"id": "W2", "name": "午間巡查防禦窗 (11:30)", "target_time": "11:30", "is_window": True}
@@ -64,98 +66,101 @@ class GemMultiSourceConsensus:
 
         http_logs = " ".join(announcement.get("scraper_diagnostics", {}).get("http_statuses", []))
         gov_unreachable = ("necoast-nsa.gov.tw" in http_logs and ":200" not in http_logs)
-
         ais_logs = " ".join(wufu.get("ais_diagnostics", []))
         tdx_connected = any(tag in ais_logs for tag in ["tdx_auth:200", "tdx_mqtt:rc=Success", "tdx_mqtt:rc=0"])
         ais_absent_in_hours = in_boat_hours and (not vessel_docked) and (is_real_ais or tdx_connected or dock_code == "BERTHED_WUSHI_CLOSED")
         bh_rough = bool(blue_highway.get("is_rough_sea", False))
+        real_cctv_veto = bool(cctv_res.get("is_real_cctv") and cctv_res.get("is_overtopping"))
 
         active_ov = self._check_active_manual_override(existing_state, dt)
         if active_ov.get("active"):
             ov_reason = active_ov.get("reason", "值班指揮官啟動人工緊急覆寫鎖")
             ov_scope = active_ov.get("scope", "FULL_DAY")
-            ov_action = int(active_ov.get("action", 0))
-            is_ov_veto = (ov_action == 0)
-            scope_tag = "下午封島半天 (12:00-17:30)" if ov_scope == "AFTERNOON" else "全日封島管制"
+            is_ov_veto = (int(active_ov.get("action", 0)) == 0)
+            scope_tag = "下午封島半天" if ov_scope == "AFTERNOON" else "全日封島管制"
             return {
                 "current_window": win, "manual_override": active_ov,
                 "web_official_veto": 1 if is_ov_veto else 0, "announcement_scope": ov_scope,
                 "effective_official_veto": 1 if is_ov_veto else 0,
                 "effective_official_label": f"🔴 現場覆寫·{scope_tag}" if is_ov_veto else "🟢 現場覆寫開島",
-                "effective_official_title": f"【現場群組緊急通告】{ov_reason}",
-                "consensus_status": f"🔒【人工覆寫鎖生效中】{ov_reason} (鎖定至 {active_ov.get('expires_at', '17:30 CST')})",
+                "effective_official_title": f"【現場緊急通告】{ov_reason}",
+                "consensus_status": f"🔒【人工覆寫鎖生效中】{ov_reason}",
                 "trust_score": "100.0% (指揮官人工覆寫鎖)",
                 "final_action": f"🔴 0.0% 物理 VETO 熔斷（{scope_tag}）" if is_ov_veto else "🟢 現場放行（覆寫解鎖）",
                 "vessel_docked": vessel_docked, "dock_desc": dock_desc, "vector_desc": vector_desc,
                 "four_way_summary": {"pos": dock_desc, "traj": vector_desc, "phys": physics_res["badge"], "off": f"🔒 {scope_tag}"}
             }
 
-        if is_real_ais and in_boat_hours and vector_state in ["RETREATING_TO_WUSHI", "LOITERING_FAILED_DOCK"]:
+        if real_cctv_veto:
+            effective_official_veto = 1
+            effective_official_label = "🔴 實質封島 (CCTV實證引橋越浪)"
+            effective_official_title = "【Vision-PINN視覺熔斷】即時CCTV偵測引橋漫頂越浪，強制壓制乾舷 FB=0.15m"
+            consensus_status = f"🔴【CCTV實證漫頂·封島】{cctv_res.get('visual_eye_status')} ｜ 立即禁止人員登橋！"
+            trust_score, final_action = "99.8% (Vision-PINN視覺實證)", "🔴 0.0% 物理 VETO 熔斷（CCTV引橋越浪）"
+
+        elif is_real_ais and in_boat_hours and vector_state in ["RETREATING_TO_WUSHI", "LOITERING_FAILED_DOCK"]:
             effective_official_veto = 1
             effective_official_label = "🔴 實質封島 (AIS路徑確認撤離)"
-            effective_official_title = "【四維仲裁·臨時封島】五福號實船軌跡顯示返航烏石港/試靠失敗，現場執行封島疏散"
+            effective_official_title = "【四維仲裁·臨時封島】五福號實船軌跡顯示返航烏石港/試靠失敗"
             consensus_status = f"🔴【四維路徑鐵證·封島】{vector_desc} ｜ 官網文字未更新前提前觸發熔斷！"
             trust_score, final_action = "99.5% (真實AIS路徑實證)", "🔴 0.0% 物理 VETO 熔斷（路徑確認撤離）"
 
-        elif is_real_ais and in_boat_hours and vessel_docked:
+        elif is_real_ais and in_boat_hours and vessel_docked and not phys_veto:
             effective_official_veto = 0
             effective_official_label = "🟢 實質開島 (五福號駐島戒護)"
-            effective_official_title = announcement.get("title", "【風管處通告】五福號駐島戒護，全島正常開放登島")
+            effective_official_title = announcement.get("title", "【風管處通告】五福號駐島戒護，正常開放登島")
             consensus_status = f"🟢【四維驗證一致·開島】五福號駐泊戒護 ({dock_code}) ｜ 物理合規 (Hs={m.get('hs')}m)"
-            trust_score = "100.0% (四維吻合)"
-            final_action = physics_res["action_mode"] if not phys_veto else "🟡 實船駐島開窗"
+            trust_score, final_action = "100.0% (四維吻合)", physics_res["action_mode"]
 
         elif web_veto:
             effective_official_veto = 1
-            scope_txt = "下午封島半天" if ann_scope == "AFTERNOON" else "官方公告封島"
+            scope_txt = "冬令歲修清淤封島期" if ann_scope == "WINTER_MAINTENANCE" else ("下午封島半天" if ann_scope == "AFTERNOON" else "官方公告封島")
             effective_official_label = f"🔴 {scope_txt}"
             effective_official_title = announcement.get("title", "【風管處公告】今日龜山島實施封島")
-            consensus_status = f"🔴【官方公告封島】{effective_official_title} ｜ 日期面板 D0 已同步修正為封島！"
-            trust_score, final_action = "100.0% (官方正式公告)", f"🔴 0.0% 物理 VETO 熔斷（{scope_txt}）"
+            consensus_status = f"🔴【官方制度/公告封島】{effective_official_title} ｜ 水動力同步持續演練校核 (Hs={m.get('hs')}m)"
+            trust_score, final_action = "100.0% (官方公告/制度期)", f"🔴 0.0% 物理 VETO 熔斷（{scope_txt}）"
 
         elif rl_res.get("rl_veto_triggered"):
             effective_official_veto = 1
-            rl_score = rl_res.get("match_score", 80.0)
+            rl_score = rl_res.get("match_score", 85.0)
             rl_label = rl_res.get("matched_label", "例外封島原型")
             qm_sum = rl_res.get("qimen_matrix", {}).get("qimen_summary", "")
-            effective_official_label = f"🔴 實質封島 (11D奇門RL {rl_score}% 收斂)"
-            effective_official_title = f"【11D奇門RL判別·封島】匹配度 {rl_score}% ({qm_sum}) 吻合「{rl_label}」"
-            consensus_status = f"🧠【11D奇門RL智庫收斂 {rl_score}% ≥ 85%】[{qm_sum}] 吻合「{rl_label}」，六十二卦灰色地帶坍縮為剛性封島！"
-            trust_score = f"{rl_score}% (11D奇門+RL智庫>=85%精準判別)"
-            final_action = "🔴 0.0% 物理 VETO 熔斷（11D奇門RL例外封島收斂）" if in_boat_hours else "🌙 夜間休整期（預警：🔴 11D奇門RL封島）"
+            effective_official_label = f"🔴 實質封島 (14D奇門RL {rl_score}% 收斂)"
+            effective_official_title = f"【14D奇門RL判別·封島】匹配度 {rl_score}% ({qm_sum}) 吻合「{rl_label}」"
+            consensus_status = f"🧠【14D奇門RL智庫收斂 {rl_score}% ≥ 85%】[{qm_sum}] 吻合「{rl_label}」，灰色地帶坍縮為剛性封島！"
+            trust_score = f"{rl_score}% (14D工程奇門RL>=85%高置信判別)"
+            final_action = "🔴 0.0% 物理 VETO 熔斷（14D奇門RL例外封島收斂）" if in_boat_hours else "🌙 夜間休整期（預警：🔴 14D奇門RL封島）"
 
         elif phys_veto or bh_rough or (ais_absent_in_hours and (gov_unreachable or float(m.get("hs_pier_north", 0)) > 0.90)):
             effective_official_veto = 1
             dialectic_reasons = []
             if south_closed and float(m.get("hs_pier_north", 0)) > 0.95:
-                dialectic_reasons.append(f"南岸封閉且北岸浪高 {m.get('hs_pier_north')}m > 0.95m")
+                dialectic_reasons.append(f"南岸40t消波塊淤淺封閉且北岸浪高 {m.get('hs_pier_north')}m > 0.95m")
             if ais_absent_in_hours:
                 dialectic_reasons.append("營運時段五福號滯留烏石港未出港")
-            if gov_unreachable:
-                dialectic_reasons.append("官網404無法驗證開放")
             if bh_rough:
                 dialectic_reasons.append("氣象署藍色公路預報大浪")
-            reason_join = " ＋ ".join(dialectic_reasons) or "海象與船位交叉辯證異常"
-
+            reason_join = " ＋ ".join(dialectic_reasons) or "水動力與工程包絡超限熔斷"
             effective_official_label = "🔴 實質封島 (四維矛盾辯證熔斷)"
             effective_official_title = f"【四維辯證·實質封島】{reason_join}"
-            consensus_status = f"🔴【四維矛盾辯證·封島】{reason_join}（修正單點盲區）！"
-            trust_score = "98.2% (水動力+泊位+船位交叉辯證)"
+            consensus_status = f"🔴【四維矛盾辯證·封島】{reason_join}！"
+            trust_score = "98.2% (水動力+工程裕深+船位交叉辯證)"
             final_action = "🔴 0.0% 物理 VETO 熔斷（禁止靠泊）" if in_boat_hours else "🌙 夜間休整期（預警：🔴 物理 VETO 熔斷）"
 
         else:
             effective_official_veto = 0
             effective_official_label = "🟢 常態營運" if in_boat_hours else "🌙 夜間休整 (海象合規)"
-            effective_official_title = announcement.get("title", "【風管處通告】全島常規開放營運中")
+            effective_official_title = announcement.get("title", "【風管處通告】北岸單泊位常規開放營運中")
             if pm_risk and in_boat_hours:
                 consensus_status = f"🟡【午前可航·午後封島預警】{pm_forecast.get('risk_label', '')} ｜ 建議縮短上午登島時窗"
                 trust_score, final_action = "95.5% (逐時波譜前瞻預警)", "⏱️ Q3 動態開窗 (11:20 剛性止登 / 14:20 強制清島)"
             elif not in_boat_hours:
-                consensus_status = f"🌙【夜間休整離峰期】非船班時段 ｜ 實時浪高 Hs={m.get('hs')}m、週期 Tp={m.get('tp')}s 符合安全基準"
-                trust_score, final_action = "94.5% (夜間水動力持續監測)", f"🌙 夜間休整期（預估開窗：{physics_res['action_mode']}）"
+                consensus_status = f"🌙【非船班時段/晨間整備】{win['name']} ｜ 實時浪高 Hs={m.get('hs')}m、週期 Tp={m.get('tp')}s 符合基準"
+                trust_score, final_action = "94.5% (全天候水動力監測)", f"🌙 非營運時段（預估：{physics_res['action_mode']}）"
             else:
-                consensus_status = f"🟢【四維綜合校核】時段: {win['name']} ｜ {vector_desc} ｜ 實時浪高 Hs={m.get('hs')}m"
-                trust_score, final_action = "94.0% (水動力+公告融合)", physics_res["action_mode"]
+                rl_sc = rl_res.get("match_score", 90.0)
+                consensus_status = f"🟢【四維綜合校核】{win['name']} ｜ 14D智庫匹配 {rl_sc}% ｜ 北岸UKC={m.get('ukc_north')}m"
+                trust_score, final_action = f"{max(94.0, rl_sc):.1f}% (14D工程水動力融合)", physics_res["action_mode"]
 
         return {
             "current_window": win, "manual_override": {"active": False},

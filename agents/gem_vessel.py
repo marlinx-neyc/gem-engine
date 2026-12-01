@@ -36,7 +36,7 @@ class GemVesselAgent:
         self._tdx_token_cache = {"token": None, "expires_at": 0.0}
         self.official_vessel = {
             "name": "東北角五福號", "mmsi": "416017708", "call_sign": "BR5216",
-            "kind": "公務小船", "draft_m": 1.20
+            "kind": "公務巡查小船", "draft_m": 1.20
         }
         self.pier_wushi = {"lat": 24.86872, "lon": 121.84154}
         self.pier_north = {"lat": 24.843727, "lon": 121.943732}
@@ -48,12 +48,17 @@ class GemVesselAgent:
         cur_min = dt.hour * 60 + dt.minute
         return (7 * 60 <= cur_min <= 16 * 60 + 30)
 
+    @staticmethod
+    def is_morning_recon_window(dt: datetime = None) -> bool:
+        dt = dt or datetime.now(CST)
+        cur_min = dt.hour * 60 + dt.minute
+        return (6 * 60 + 20 <= cur_min < 7 * 60 + 30)
+
     def _haversine_distance(self, lat1: float, lon1: float, lat2: float, lon2: float) -> float:
         R = 6371000.0
         phi1, phi2 = math.radians(lat1), math.radians(lat2)
-        dphi = math.radians(lat2 - lat1)
-        dlambda = math.radians(lon2 - lon1)
-        a = math.sin(dphi / 2)**2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2)**2
+        dphi, dlambda = math.radians(lat2 - lat1), math.radians(lon2 - lon1)
+        a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2) ** 2
         return float(R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a)))
 
     def _calculate_bearing(self, lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -74,20 +79,15 @@ class GemVesselAgent:
             resp = requests.post(
                 auth_url,
                 headers={"Content-Type": "application/x-www-form-urlencoded"},
-                data={
-                    "grant_type": "client_credentials",
-                    "client_id": self.tdx_client_id,
-                    "client_secret": self.tdx_client_secret
-                },
+                data={"grant_type": "client_credentials", "client_id": self.tdx_client_id, "client_secret": self.tdx_client_secret},
                 timeout=6
             )
             diag_logs.append(f"tdx_auth:{resp.status_code}")
             if resp.status_code == 200:
                 tok_data = resp.json()
                 token = tok_data.get("access_token")
-                expires_in = int(tok_data.get("expires_in", 86400))
                 if token:
-                    self._tdx_token_cache = {"token": token, "expires_at": now_ts + expires_in}
+                    self._tdx_token_cache = {"token": token, "expires_at": now_ts + int(tok_data.get("expires_in", 86400))}
                     return token
         except Exception as e:
             diag_logs.append(f"tdx_auth:ERR({type(e).__name__})")
@@ -133,10 +133,7 @@ class GemVesselAgent:
                 wushi_fleet.append({"mmsi": mmsi, "name": vessel_name, "sog": sog})
 
             if mmsi == "416017708" or "五福" in vessel_name:
-                wufu_rec = {
-                    "lat": lat_v, "lon": lon_v, "sog": sog, "cog": cog,
-                    "source_tag": source_label, "match_type": "DIRECT_MMSI_416017708"
-                }
+                wufu_rec = {"lat": lat_v, "lon": lon_v, "sog": sog, "cog": cog, "source_tag": source_label, "match_type": "DIRECT_MMSI_416017708"}
 
         if wufu_rec:
             wufu_rec["island_fleet_count"] = len(island_fleet)
@@ -147,18 +144,13 @@ class GemVesselAgent:
             return {
                 "lat": self.pier_north["lat"], "lon": self.pier_north["lon"], "sog": 0.2,
                 "source_tag": f"{source_label}·賞鯨船隊群集({len(island_fleet)}艘駐島)",
-                "match_type": "FLEET_CLUSTER_OPEN",
-                "island_fleet_count": len(island_fleet),
-                "wushi_fleet_count": len(wushi_fleet)
+                "match_type": "FLEET_CLUSTER_OPEN", "island_fleet_count": len(island_fleet), "wushi_fleet_count": len(wushi_fleet)
             }
-
         if records:
             return {
                 "lat": self.pier_wushi["lat"], "lon": self.pier_wushi["lon"], "sog": 0.0,
                 "source_tag": f"{source_label}·島周0船(船隊滯港)",
-                "match_type": "FLEET_CLUSTER_CLOSED",
-                "island_fleet_count": 0,
-                "wushi_fleet_count": len(wushi_fleet)
+                "match_type": "FLEET_CLUSTER_CLOSED", "island_fleet_count": 0, "wushi_fleet_count": len(wushi_fleet)
             }
         return None
 
@@ -166,13 +158,11 @@ class GemVesselAgent:
         token = self._get_tdx_access_token(diag_logs)
         if not token:
             return None
-
         headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
         tdx_endpoints = [
             "https://tdx.transportdata.tw/api/basic/v3/Shipping/AIS/RealTime?$filter=MMSI eq '416017708'&$format=JSON",
             "https://tdx.transportdata.tw/api/basic/v2/Shipping/AIS/RealTime?$filter=MMSI eq '416017708'&$format=JSON",
             "https://tdx.transportdata.tw/api/basic/v3/Ship/AIS/RealTime?$filter=MMSI eq '416017708'&$format=JSON",
-            "https://tdx.transportdata.tw/api/basic/v2/Ship/AIS/RealTime?$filter=MMSI eq '416017708'&$format=JSON",
             "https://tdx.transportdata.tw/api/basic/v3/Shipping/AIS/RealTime?$top=200&$format=JSON"
         ]
         for idx, ep in enumerate(tdx_endpoints):
@@ -189,27 +179,17 @@ class GemVesselAgent:
                 diag_logs.append(f"tdx_ais_{idx+1}:ERR({type(e).__name__})")
         return None
 
-    def fetch_tdx_mqtt_ais_burst(self, diag_logs: list, listen_sec: float = 3.5) -> Optional[dict]:
-        if not (self.tdx_mm_id and self.tdx_mm_username and self.tdx_mm_pw):
-            diag_logs.append("tdx_mqtt:NO_CREDENTIALS")
+    def fetch_tdx_mqtt_ais_burst(self, diag_logs: list, listen_sec: float = 3.0) -> Optional[dict]:
+        if not (self.tdx_mm_id and self.tdx_mm_username and self.tdx_mm_pw) or not HAS_PAHO_MQTT:
+            diag_logs.append("tdx_mqtt:SKIPPED")
             return None
-        if not HAS_PAHO_MQTT:
-            diag_logs.append("tdx_mqtt:NO_PAHO_LIB")
-            return None
-
         collected_records = []
         conn_state = {"rc": None}
 
         def on_connect(client, userdata, flags, reason_code, properties=None):
             conn_state["rc"] = str(reason_code)
             if str(reason_code) in ["0", "Success"]:
-                for topic in [
-                    "TDX/Shipping/#",
-                    "TDX/Ship/#",
-                    "TDX/Maritime/#",
-                    "v2/Shipping/#",
-                    "v3/Shipping/#"
-                ]:
+                for topic in ["TDX/Shipping/#", "TDX/Ship/#", "TDX/Maritime/#"]:
                     client.subscribe(topic, qos=0)
 
         def on_message(client, userdata, msg):
@@ -219,10 +199,7 @@ class GemVesselAgent:
                     collected_records.extend(payload)
                 elif isinstance(payload, dict):
                     recs = payload.get("AIS") or payload.get("data") or payload.get("value")
-                    if isinstance(recs, list):
-                        collected_records.extend(recs)
-                    else:
-                        collected_records.append(payload)
+                    collected_records.extend(recs if isinstance(recs, list) else [payload])
             except Exception:
                 pass
 
@@ -251,31 +228,25 @@ class GemVesselAgent:
             diag_logs.append(f"tdx_mqtt:ERR({type(e).__name__})")
             return None
 
-        if collected_records:
-            return self._parse_ais_vessel_records(collected_records, "TDX_MQTT即時推播")
-        return None
+        return self._parse_ais_vessel_records(collected_records, "TDX_MQTT即時推播") if collected_records else None
 
     def fetch_realtime_ais_api(self, diag_logs: list) -> Optional[dict]:
         tdx_res = self.fetch_tdx_ais_realtime(diag_logs)
         if tdx_res:
             return tdx_res
-
         mqtt_res = self.fetch_tdx_mqtt_ais_burst(diag_logs)
         if mqtt_res:
             return mqtt_res
-
-        if not self.ais_api_url:
-            diag_logs.append("custom_ais:NO_URL")
-            return None
-        try:
-            resp = requests.get(self.ais_api_url, timeout=4)
-            diag_logs.append(f"custom_ais:{resp.status_code}")
-            if resp.status_code == 200:
-                payload = resp.json()
-                records = payload if isinstance(payload, list) else payload.get("data", [payload])
-                return self._parse_ais_vessel_records(records, "自訂AIS即時API")
-        except Exception as e:
-            diag_logs.append(f"custom_ais:ERR({type(e).__name__})")
+        if self.ais_api_url:
+            try:
+                resp = requests.get(self.ais_api_url, timeout=4)
+                diag_logs.append(f"custom_ais:{resp.status_code}")
+                if resp.status_code == 200:
+                    payload = resp.json()
+                    records = payload if isinstance(payload, list) else payload.get("data", [payload])
+                    return self._parse_ais_vessel_records(records, "自訂AIS即時API")
+            except Exception as e:
+                diag_logs.append(f"custom_ais:ERR({type(e).__name__})")
         return None
 
     def _update_and_load_track(self, lat: float, lon: float, sog: float, tag: str, is_real_ais: bool, dt: datetime) -> List[dict]:
@@ -287,22 +258,13 @@ class GemVesselAgent:
                     history = json.load(f)
             except Exception:
                 history = []
-
         should_append = True
         if history:
             last = history[-1]
             if abs(last.get("lat", 0) - round(lat, 6)) < 1e-5 and abs(last.get("lon", 0) - round(lon, 6)) < 1e-5 and last.get("tag") == tag:
                 should_append = False
-
         if should_append:
-            history.append({
-                "ts": dt.isoformat(),
-                "lat": round(lat, 6),
-                "lon": round(lon, 6),
-                "sog": round(sog, 2),
-                "tag": tag,
-                "is_real_ais": is_real_ais
-            })
+            history.append({"ts": dt.isoformat(), "lat": round(lat, 6), "lon": round(lon, 6), "sog": round(sog, 2), "tag": tag, "is_real_ais": is_real_ais})
             history = history[-15:]
             tmp_path = f"{self.track_db_path}.tmp_{os.getpid()}"
             with open(tmp_path, "w", encoding="utf-8") as f:
@@ -310,21 +272,14 @@ class GemVesselAgent:
             os.replace(tmp_path, self.track_db_path)
         return history
 
-    def analyze_trajectory_vector(self, track_history: List[dict], is_real_ais: bool, ais_diag: List[str] = None) -> Dict[str, Any]:
+    def analyze_trajectory_vector(self, track_history: List[dict], is_real_ais: bool, ais_diag: List[str] = None, dt: datetime = None) -> Dict[str, Any]:
         ais_diag = ais_diag or []
+        dt = dt or datetime.now(CST)
         if not is_real_ais:
-            has_rest = bool(self.tdx_client_id and self.tdx_client_secret)
-            has_mqtt = bool(self.tdx_mm_id and self.tdx_mm_username and self.tdx_mm_pw)
-            if not has_rest and not has_mqtt:
-                desc = "🛰️ 未設定TDX(REST/MQTT)金鑰 (水文推演備援)"
-            elif any("tdx_auth:200" in d or "tdx_mqtt:rc=0" in d or "tdx_mqtt:rc=Success" in d for d in ais_diag):
-                desc = "📡 TDX雙通道已連線·海域暫無AIS回傳 (水文推演備援)"
-            else:
-                desc = f"⚠️ TDX認證/連線異常 ({','.join(ais_diag[:3])}) · 水文推演備援"
-            return {"vector_state": "HYDRO_FALLBACK", "vector_desc": desc, "delta_dist_m": 0.0, "cog_deg": None}
-
+            recon_note = " · 06:20-07:30晨間進近探測窗" if self.is_morning_recon_window(dt) else ""
+            return {"vector_state": "HYDRO_FALLBACK", "vector_desc": f"🛰️ 水文與工程包絡推演備援{recon_note}", "delta_dist_m": 0.0, "cog_deg": None}
         if len(track_history) < 2:
-            return {"vector_state": "INITIAL_POINT", "vector_desc": "📡 TDX/AIS首筆定位建立中 (待累積軌跡)", "delta_dist_m": 0.0, "cog_deg": None}
+            return {"vector_state": "INITIAL_POINT", "vector_desc": "📡 TDX/AIS首筆定位建立中", "delta_dist_m": 0.0, "cog_deg": None}
 
         p_prev, p_curr = track_history[-2], track_history[-1]
         d_prev = min(
@@ -345,9 +300,9 @@ class GemVesselAgent:
         elif delta_d > 300.0 and sog >= 3.0 and (cog is not None and 235.0 <= cog <= 320.0):
             state, desc = "RETREATING_TO_WUSHI", f"🔴 軌跡返航烏石港 (COG {cog}°, Δd=+{delta_d}m) [早退/封島鐵證]"
         elif delta_d < -300.0 and sog >= 3.0 and (cog is not None and 80.0 <= cog <= 140.0):
-            state, desc = "APPROACHING_ISLAND", f"🚢 軌跡駛向龜山島 (COG {cog}°, Δd={delta_d}m) [準備開島]"
+            state, desc = "APPROACHING_ISLAND", f"🚢 軌跡進近龜山島探測/準備開島 (COG {cog}°, Δd={delta_d}m)"
         elif 200.0 < d_curr <= 1000.0 and sog > 2.0 and abs(delta_d) < 150.0:
-            state, desc = "LOITERING_FAILED_DOCK", f"⚠️ 島周繞行無法靠泊 (距岸 {round(d_curr)}m, SOG {sog}kt)"
+            state, desc = "LOITERING_FAILED_DOCK", f"⚠️ 島周繞行試靠失敗 (距岸 {round(d_curr)}m, SOG {sog}kt)"
         else:
             state, desc = "BERTHED_OR_IDLE", f"⚓ 靜止待命 (距島 {round(d_curr)}m, Δd={delta_d}m)"
 
@@ -373,7 +328,7 @@ class GemVesselAgent:
                 return {"lat": 24.84375, "lon": 121.94378, "sog": 0.1, "source_tag": "水文推演備援·北岸"}
             elif not south_closed and hs_s <= 1.13 and weff <= 10.17:
                 return {"lat": 24.84048, "lon": 121.93985, "sog": 0.1, "source_tag": "水文推演備援·南岸"}
-        return {"lat": 24.86872, "lon": 121.84154, "sog": 0.0, "source_tag": "水文推演備援·母港"}
+        return {"lat": 24.86872, "lon": 121.84154, "sog": 0.0, "source_tag": "水文推演備援·烏石母港"}
 
     def evaluate_docking_status(self, off_lat: float, off_lon: float, sog: float, source_tag: str, is_real_ais: bool, dt: datetime = None) -> Dict[str, Any]:
         dt = dt or datetime.now(CST)
@@ -398,9 +353,9 @@ class GemVesselAgent:
                 state_desc, dock_code = f"🌙 五福號非營運時段停泊烏石港母港 ({source_tag})", "BERTHED_WUSHI_OFFHOURS"
             implied_open = False
         elif dist_north <= 900.0 or dist_south <= 900.0:
-            state_desc, dock_code, implied_open = f"⚠️ 五福號島周繞行無法靠泊 ({source_tag})", "PATROLLING_FAILED", False
+            state_desc, dock_code, implied_open = f"⚠️ 五福號島周進近繞行/無法靠泊 ({source_tag})", "PATROLLING_FAILED", False
         else:
-            state_desc, dock_code, implied_open = f"🚢 五福號航道往返航行中 ({source_tag})", "EN_ROUTE", False
+            state_desc, dock_code, implied_open = f"🚢 五福號航道往返進近中 ({source_tag})", "EN_ROUTE", False
 
         return {
             "lat": round(off_lat, 6), "lon": round(off_lon, 6),
@@ -427,15 +382,14 @@ class GemVesselAgent:
                 lat, lon, sog, tag, is_real_ais = inferred["lat"], inferred["lon"], inferred["sog"], inferred["source_tag"], False
 
         track_history = self._update_and_load_track(lat, lon, sog, tag, is_real_ais, dt)
-        traj_eval = self.analyze_trajectory_vector(track_history, is_real_ais, ais_diag)
+        traj_eval = self.analyze_trajectory_vector(track_history, is_real_ais, ais_diag, dt)
         dock_eval = self.evaluate_docking_status(lat, lon, sog, tag, is_real_ais, dt)
 
         return {
             "official_wufu": {
                 "name": off["name"], "mmsi": off["mmsi"],
                 "coord_str": f"{lat:.5f}° N, {lon:.5f}° E", "sog_knots": sog,
-                "island_fleet_count": fleet_cnt,
-                "ais_diagnostics": ais_diag,
+                "island_fleet_count": fleet_cnt, "ais_diagnostics": ais_diag,
                 **dock_eval, **traj_eval
             },
             "wushi_port_fleet_flux": {"v_flux_ships_per_hour": 42.0 if dock_eval["implied_official_open"] else 0.0}

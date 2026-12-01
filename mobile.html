@@ -1,1382 +1,161 @@
 <!DOCTYPE html>
-<html lang="zh-TW" class="w-full overflow-x-hidden">
+<html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
-    <title>🌊 GEM Engine v105.0 龜山島全域戰術指揮中樞</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>龜山島海事戰術指揮中樞 (☯️ v116.0×V66.5 工程水動力 × 雙軌CCTV × 14D奇門RL≥85%旗艦版)</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        :root {
-            --bg-dark: #080e1a; --card-bg: #111c2e; --card-border: #1e2d4a;
-            --accent-blue: #38bdf8; --text-main: #f8fafc; --status-pass: #10b981;
-            --status-danger: #ef4444; --status-yellow: #facc15;
-        }
-        body.high-contrast { --bg-dark: #000000; --card-bg: #0f172a; --card-border: #38bdf8; --text-main: #ffffff; }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            background-color: var(--bg-dark); color: var(--text-main);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            font-variant-numeric: tabular-nums;
-        }
-        @keyframes heartbeat-pulse-green {
-            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.8); }
-            70% { transform: scale(1.2); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
-            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-        }
-        .heartbeat-dot-green { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background-color: #34d399; animation: heartbeat-pulse-green 1.2s infinite; }
-        @keyframes heartbeat-pulse-yellow {
-            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.8); }
-            70% { transform: scale(1.25); box-shadow: 0 0 0 8px rgba(250, 204, 21, 0); }
-            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
-        }
-        .heartbeat-dot-yellow { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background-color: #facc15; animation: heartbeat-pulse-yellow 0.8s infinite; }
-        @keyframes heartbeat-pulse-red {
-            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.9); }
-            70% { transform: scale(1.3); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
-            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-        }
-        .heartbeat-dot-red { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background-color: #ef4444; animation: heartbeat-pulse-red 0.6s infinite; }
-        @keyframes halo-pulse-blue {
-            0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.95), 0 0 14px #38bdf8; transform: scale(1); }
-            70% { box-shadow: 0 0 0 14px rgba(56, 189, 248, 0), 0 0 24px #60a5fa; transform: scale(1.18); }
-            100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0), 0 0 10px #38bdf8; transform: scale(1); }
-        }
-        .flash-indicator-blue { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background-color: #38bdf8; border: 2px solid #ffffff; animation: halo-pulse-blue 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
-
-        @media (max-width: 639px) {
-            .mt-iframe-unblocked {
-                width: 154% !important;
-                height: 154% !important;
-                transform: scale(0.649);
-                transform-origin: top left;
-            }
-        }
-        .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 10px; padding: 10px; margin-bottom: 8px; width: 100%; }
-        .canvas-box { width: 100%; height: 230px; background: #050a14; border-radius: 6px; border: 1px solid #1e2d4a; }
-        @keyframes marquee-anim { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
-        .marquee-txt { display: inline-block; white-space: nowrap; animation: marquee-anim 24s linear infinite; }
-        .marquee-txt:hover { animation-play-state: paused; }
+        body { background-color: #060b16; color: #e2e8f0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
+        .card { background: rgba(15, 23, 42, 0.88); border-width: 1px; border-radius: 0.75rem; padding: 0.85rem; box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
     </style>
-    <script id="initial-live-data" type="application/json">{"updated_at": "2026-11-30 21:40:30 CST", "decision": "🌙 夜間休整期（預估開窗：🟢 100.0% Q1 全線開放 (靠泊北岸主泊位)）", "consensus_status": "🌙【夜間休整離峰期】非船班時段 ｜ 實時浪高 Hs=1.0m、週期 Tp=6.2s 符合安全基準", "trust_score": "94.5% (夜間水動力持續監測)", "p_veto": 0.0362, "web_official_veto": 0, "announcement_scope": "FULL_DAY", "official_veto": 0, "tomorrow_veto": 0, "manual_override": {"active": false}, "four_way_summary": {"pos": "🌙 五福號非營運時段停泊烏石港母港 (水文推演備援·母港)", "traj": "📡 TDX雙通道已連線·海域暫無AIS回傳 (水文推演備援)", "phys": "🟢 100.0% Q1 全線開放", "off": "🌙 夜間休整 (海象合規)"}, "effective_official_label": "🌙 夜間休整 (海象合規)", "official_title": "【風管處通告】北岸開放常規營運（南岸碼頭災損封閉中）", "official_body": "東北角暨宜蘭海岸國家風景區管理處：今日未檢出全島封島通告（註：南岸碼頭及401步道因薔琵颱風災損暫停開放）。", "announcement_source": "official_web", "scraper_diagnostics": {"checked_at": "2026-11-30 21:39:46 CST", "matched_url": "none", "http_statuses": ["fb_graph:NO_TOKEN", "fb_mbasic:200", "events.necoast-nsa.gov.tw/coas:200", "events.necoast-nsa.gov.tw/coas:200", "www.necoast-nsa.gov.tw/News.as:404", "r.jina.ai/https::200", "www.necoast-nsa.gov.tw/Article:200", "www.necoast-nsa.gov.tw/Article:200", "www.necoast-nsa.gov.tw/:200", "events.necoast-nsa.gov.tw/coas:200", "events.necoast-nsa.gov.tw/coas:200", "events.necoast-nsa.gov.tw/coas:200", "events.necoast-nsa.gov.tw/coas:200", "events.necoast-nsa.gov.tw/coas:200", "www.necoast-nsa.gov.tw/Article:200", "www.necoast-nsa.gov.tw/News-Co:200", "www.necoast-nsa.gov.tw/Article:200", "www.necoast-nsa.gov.tw/Article:200", "www.necoast-nsa.gov.tw/Article:200", "www.necoast-nsa.gov.tw/Article:200", "www.necoast-nsa.gov.tw/Article:200", "rss_1:200", "rss_2:200"], "raw_snippet": "未檢出今日全島封島公告", "filter_reason": "no_active_closure_found"}, "official_wufu_lat": 24.86872, "official_wufu_lon": 121.84154, "official_wufu_position": "24.86872° N, 121.84154° E", "official_wufu_status": "🌙 五福號非營運時段停泊烏石港母港 (水文推演備援·母港)", "official_wufu_vector": "📡 TDX雙通道已連線·海域暫無AIS回傳 (水文推演備援)", "official_wufu_is_real_ais": false, "ais_diagnostics": ["tdx_auth:200", "tdx_ais_1:404", "tdx_ais_2:404", "tdx_ais_3:404", "tdx_ais_4:404", "tdx_ais_5:404", "tdx_mqtt:rc=Success,msgs=0", "custom_ais:NO_URL"], "official_wufu_dist_wushi": "0.0 km", "official_wufu_dist_piers": "10678.6m / 10400.2m", "current_window_name": "夜間休整離峰期", "wushi_port_flux_ships_hr": 0.0, "cctv_status": {"cctv_cv_rate": 0.0, "t_overtop_pct": 0.0, "fb_north_override": 2.8, "fb_south_override": 2.8, "is_overtopping": false, "north_cam_status": "🟢 LIVE 30FPS (FB 2.8m)", "south_cam_status": "🟢 LIVE 30FPS (FB 2.8m)", "visual_eye_status": "🟢 Vision-PINN 畫面顯示碼頭乾舷合規"}, "typhoon_info": {"warning": "🟡 低壓擾動注意", "name": "熱帶/鋒面低壓系統", "distance": "< 450 km", "dist_km": 450.0, "eta": "約 12.0 小時", "emergency_centers": {"central": "未開設", "yilan": "未開設", "new_taipei": "未開設"}}, "blue_highway": {"status": "NO_KEY", "is_rough_sea": false}, "daily_forecast": [{"date": "11-30", "hs_max": 1.32, "tp_max": 7.8, "w_max": 4.6}, {"date": "12-01", "hs_max": 0.98, "tp_max": 7.6, "w_max": 4.6}, {"date": "12-02", "hs_max": 1.04, "tp_max": 7.3, "w_max": 4.6}, {"date": "12-03", "hs_max": 1.16, "tp_max": 8.4, "w_max": 3.0}, {"date": "12-04", "hs_max": 1.42, "tp_max": 8.3, "w_max": 4.8}, {"date": "12-05", "hs_max": 1.58, "tp_max": 7.2, "w_max": 4.2}, {"date": "12-06", "hs_max": 1.62, "tp_max": 6.9, "w_max": 2.2}], "pm_forecast": {"pm_hs_max": 1.12, "pm_tp_max": 7.0, "hs_slope_3h": -0.02, "afternoon_risk": false, "risk_label": "🟢 午後海象受控 (PM Hs=1.12m, Tp=7.0s)"}, "swell_forecast": {"is_swell_alert": false, "status_tag": "🟢 海象平穩受控", "impact_window_str": "無明顯長浪湧浪漫頂威脅", "advice": "目前外海波高 Hs=1.0m、週期 Tp=6.2s，經地形折算後符合靠泊安全線，可維持常規登島作業。", "cg_speed_ms": 4.84, "cg_knots": 9.4, "energy_flux": 6.2}, "metrics": {"hs": 1.0, "tp": 6.2, "pressure": 994.9, "pressure_3h": 0.4, "hs_pier_north": 0.88, "hs_pier_south": 0.72, "kd_north": 0.883, "kd_south": 0.72, "w": 2.8, "weff": 1.84, "kw": 1.0, "delta_theta": 131.0, "tide": 0.4, "squat_north": 0.34, "squat_south_3kt": 0.01, "ukc_north": 6.48, "ukc_south": 8.27, "fb_north": 2.8, "fb_south": 2.8, "cv_rate": 0.0, "south_pier_closed": true, "k_flux": 1.404, "v_impedance": 4.64, "e_net": 0.3026, "p_veto": 0.0362, "evac_minutes": 20, "milk_sea_peak": "13:30"}, "marquee_msg": "📢 官方實質判定：【風管處通告】北岸開放常規營運（南岸碼頭災損封閉中） ｜ 🚢 位置與路徑：🌙 五福號非營運時段停泊烏石港母港 (水文推演備援·母港) / 📡 TDX雙通道已連線·海域暫無AIS回傳 (水文推演備援) ｜ 🤖 GEM 四維仲裁：🌙 夜間休整期（預估開窗：🟢 100.0% Q1 全線開放 (靠泊北岸主泊位)） (Hs:1.0m, Tp:6.2s, 南/北折算:0.72/0.88m) ｜ ⏱️ 校核：2026-11-30 21:40:30 CST", "spec_version": "GEM-ENG-SPEC-2026-V66.5-QIMEN-RL-V110", "rl_intel_match": {"match_score": 94.4, "has_suggestion": true, "is_decisive_80": true, "is_decisive_85": true, "rl_veto_triggered": false, "rl_open_triggered": true, "matched_category": "GRAY_ZONE_OPEN", "matched_case_id": "DECADE_2025_0415", "matched_label": "2025清明穀雨交界開島（南岸封閉但北岸波低穩態）", "qimen_matrix": {"w_qimen": 0.703, "qimen_gate": "休門 (夜間休整養息)", "qimen_deity": "值符 (八神之首·海象清朗)", "qimen_heaven": "陰遁·小雪中元 (亥時, 月齡21.3日, 引潮係數0.035)", "qimen_earth": "離宮(南岸)災損封閉，單靠坎宮(北岸)獨撐", "qimen_summary": "陰遁·小雪中元｜休門｜值符", "qimen_vector": {"q_heaven_tide": 0.369, "q_earth_berth": 0.62, "q_human_gate": 0.8, "q_deity_anomaly": 0.15}}, "suggestion": "🟢 11D奇門RL智庫高置信收斂 (94.4% >= 85%)：【陰遁·小雪中元｜休門｜值符】吻合【2025清明穀雨交界開島（南岸封閉但北岸波低穩態）】，支援安全開窗作業。"}, "rl_training_plan": {"last_trained_at": "2026-11-30 21:39:43 CST", "last_deep_trained_date": "2026-11-30", "time_horizon_span": "2016–2026 (近十年跨尺度樣本庫)", "years_covered": [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026], "schedule_policy": "即時線上增量學習 ＋ 每日 18:00 CST 近十年 (2016-2026) 四源深度回溯訓練", "total_training_samples": 38, "category_breakdown": {"routine_closure": 17, "exception_closure": 17, "gray_zone_open": 4}, "new_mined_official_cases": 0, "tdx_behavior_summary": {"total_points": 15, "docked_ratio": 0.53, "in_port_ratio": 0.47, "retreat_events": 0}, "loocv_accuracy_pct": 100.0, "key_value_youden_j": {"hs_pier_north_crit": "0.91m (J=0.932)", "tp_swell_crit": "11.2s (J=0.318)", "pressure_3h_crit": "-1.2hPa/3h (J=0.368)", "weff_north_crit": "7.5m/s (J=0.253)"}}, "learned_key_values": {"hs_pier_north_crit": 0.91, "hs_pier_south_crit": 1.13, "tp_swell_crit": 11.2, "weff_north_crit": 7.5, "weff_south_crit": 10.17, "pressure_3h_crit": -1.2, "cv_overtop_crit": 0.1, "rl_decisive_match_pct": 85.0}, "qimen_matrix": {"w_qimen": 0.703, "qimen_gate": "休門 (夜間休整養息)", "qimen_deity": "值符 (八神之首·海象清朗)", "qimen_heaven": "陰遁·小雪中元 (亥時, 月齡21.3日, 引潮係數0.035)", "qimen_earth": "離宮(南岸)災損封閉，單靠坎宮(北岸)獨撐", "qimen_summary": "陰遁·小雪中元｜休門｜值符", "qimen_vector": {"q_heaven_tide": 0.369, "q_earth_berth": 0.62, "q_human_gate": 0.8, "q_deity_anomaly": 0.15}}, "action_id": 2, "decision_code": "Q2", "emergency_centers": {"central": "未開設", "yilan": "未開設", "new_taipei": "未開設"}, "physics_metrics": {"hs_pier_m": 0.72, "hs_pier_north_m": 0.88, "w_local_ms": 1.84, "ukc_m": 8.27, "ukc_north_m": 6.48, "fb_pier_m": 2.8, "s_squat_m": 0.01, "s_squat_north_m": 0.34, "k_flux": 1.404, "v_impedance": 4.64, "e_net": 0.3026, "p_veto": 0.0362, "evac_minutes": 20, "milk_sea_peak": "13:30", "has_veto": false, "is_tier0": false}, "state_hash": "f61da2815a67bb525a7575c3dc2b77625ccb998c4eab23c12d5d7bee39eaa191"}</script>
 </head>
-<body class="p-2 max-w-[1200px] mx-auto">
-
-    <!-- 1. 即時動態四維多重驗證跑馬燈 -->
-    <div id="marqueeContainer" class="bg-emerald-900/90 border border-emerald-500 text-white rounded-lg p-2 mb-2 shadow-lg flex items-center overflow-hidden transition-colors">
-        <span class="mr-2 text-base shrink-0 font-bold">📢 即時動態：</span>
-        <div class="overflow-hidden w-full relative">
-            <span class="marquee-txt text-xs font-mono font-bold" id="marqueeText">📢 雙軌情報：正在載入快照與即時海氣象數據...</span>
+<body class="p-3 sm:p-5 max-w-5xl mx-auto space-y-3">
+    <header class="card border-sky-500/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+        <div>
+            <div class="text-[11px] font-mono text-sky-400">GEM-ENG-SPEC-2026-V66.5-DEEMPIRICAL-14D-RL-V116</div>
+            <h1 class="text-base sm:text-lg font-bold text-white">🌊 龜山島海事戰術指揮中樞 (☯️ v116.0 旗艦版)</h1>
         </div>
-    </div>
-
-    <!-- 2. 戰術 Header -->
-    <header id="tacticalHeader" class="card border-l-[5px] border-l-[#10b981] mb-2">
-        <div class="flex flex-wrap justify-between items-center gap-2">
-            <div class="flex items-center gap-2">
-                <span class="text-2xl">🌊</span>
-                <div>
-                    <h1 class="text-base font-extrabold text-white flex items-center gap-2">
-                        龜山島戰術指揮中樞 <span class="text-[10px] text-[#38bdf8] font-mono">(☯️ v110.0×V66.5 奇門四盤11D智庫 × 四維辯證旗艦版)</span>
-                    </h1>
-                    <div class="text-[11px] text-[#cbd5e1] mt-1 flex flex-wrap gap-2 items-center font-mono">
-                        <span id="badgeHeartbeatContainer" class="inline-flex items-center gap-1.5 bg-emerald-950 border border-emerald-500/60 px-2 py-0.5 rounded text-emerald-300 font-bold transition-colors">
-                            <span id="dotHeartbeat" class="heartbeat-dot-green"></span>
-                            <span>數據同步: <b id="lblHeartbeat">初始化 (#0)</b></span>
-                        </span>
-                        <span>時間: <b id="liveClock" class="text-sky-300 font-bold">--:--:-- CST</b></span>
-                        <span>| 日期: <b id="liveDate" class="text-emerald-300">--</b></span>
-                        <span>| 驗證信任度: <b class="text-fuchsia-400 bg-fuchsia-950/80 px-1.5 py-0.5 rounded border border-fuchsia-500/50" id="lblTrustScore">--</b></span>
-                        <span class="text-[10px] text-slate-400" id="lblStateHash">HASH: --</span>
-                    </div>
-                </div>
-            </div>
-            <div class="flex flex-wrap gap-1.5">
-                <button id="btnForceSync" onclick="forceSyncOfficialWeb()" class="bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400 px-2.5 py-1 rounded text-xs font-bold flex items-center gap-1 shadow-md transition-all active:scale-95">
-                    <span id="lblSyncIcon">🔄</span> 實時同步海象與船位
-                </button>
-                <button onclick="copyV665TacticalBrief()" class="bg-fuchsia-700/80 hover:bg-fuchsia-600 text-white border border-fuchsia-400/60 px-2.5 py-1 rounded text-xs font-bold">📋 複製 V66.5 裁示</button>
-                <button onclick="toggleFullScreen()" class="bg-sky-500/20 text-sky-300 border border-sky-500/50 px-2.5 py-1 rounded text-xs font-bold">⛶ 全螢幕</button>
-                <button onclick="toggleContrastMode()" class="bg-amber-500/20 text-amber-300 border border-amber-500/50 px-2.5 py-1 rounded text-xs font-bold">☀️ 戶外</button>
-            </div>
-        </div>
-
-        <div class="mt-2 pt-2 border-t border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px] font-mono">
-            <div class="bg-slate-900/90 p-1.5 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">① 公務船位置:</span><br/><b class="text-sky-300" id="txt4WayPos">--</b></div>
-            <div class="bg-slate-900/90 p-1.5 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">② 路徑向量 / 午後預警:</span><br/><b class="text-amber-300" id="txt4WayTraj">--</b></div>
-            <div class="bg-slate-900/90 p-1.5 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">③ 水動力物理與相變:</span><br/><b class="text-emerald-300" id="txt4WayPhys">--</b></div>
-            <div class="bg-slate-900/90 p-1.5 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">④ 官方/覆寫裁定:</span><br/><b class="text-fuchsia-300" id="txt4WayOff">--</b></div>
+        <div class="text-right font-mono text-xs">
+            <span id="txtTrustBadge" class="px-2 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-500/50">--</span>
+            <div id="txtUpdatedAt" class="text-[10px] text-slate-400 mt-1">--</div>
         </div>
     </header>
 
-    <!-- 🚨 現場群組緊急覆寫 / 官方爬蟲稽核與雙重持久化覆寫鎖控制台 -->
-    <details id="manualOverrideCard" class="card border-red-500/70" open>
-        <summary class="text-xs font-bold text-red-300 flex justify-between items-center cursor-pointer outline-none">
+    <div class="bg-slate-900/90 border border-amber-500/40 rounded-lg px-3 py-2 text-xs font-mono text-amber-200 overflow-x-auto whitespace-nowrap" id="txtMarquee">
+        載入即時海事戰術遙測數據中...
+    </div>
+
+    <!-- 1. 總體戰術裁決與四維辯證摘要 -->
+    <section class="card border-emerald-500/50 space-y-2">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+            <span class="text-xs font-mono text-slate-400">總體戰術裁定 (Decision Collapse)</span>
+            <span id="txtWindowName" class="text-[11px] font-mono text-cyan-300">--</span>
+        </div>
+        <div id="txtFinalDecision" class="text-base sm:text-xl font-extrabold text-white">--</div>
+        <div id="txtConsensusStatus" class="text-xs font-mono text-slate-300 bg-slate-950/80 p-2 rounded border border-slate-800">--</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs font-mono pt-1">
+            <div class="bg-slate-900 p-2 rounded border border-slate-800"><span class="text-slate-400 text-[10px]">🏛️ 官方實質判定:</span><br/><b id="txtOffLabel" class="text-amber-300">--</b></div>
+            <div class="bg-slate-900 p-2 rounded border border-slate-800"><span class="text-slate-400 text-[10px]">🚢 五福號駐泊狀態:</span><br/><b id="txtWufuPos" class="text-sky-300">--</b></div>
+            <div class="bg-slate-900 p-2 rounded border border-slate-800"><span class="text-slate-400 text-[10px]">🧭 航跡向量與進近:</span><br/><b id="txtWufuVec" class="text-emerald-300">--</b></div>
+            <div class="bg-slate-900 p-2 rounded border border-slate-800"><span class="text-slate-400 text-[10px]">⚡ 四層物理防線:</span><br/><b id="txtPhysBadge" class="text-rose-300">--</b></div>
+        </div>
+    </section>
+
+    <!-- 2. 港灣工程地質、南岸40t消波塊裕深與大潮低潮監控卡 -->
+    <details id="engBerthCard" class="card border-cyan-500/60" open>
+        <summary class="text-xs font-bold text-cyan-300 flex justify-between items-center cursor-pointer outline-none">
             <span class="flex items-center gap-2">
-                <span class="px-1.5 py-0.5 rounded bg-red-950 text-red-300 border border-red-500/60 text-[10px] font-mono">🚨 緊急覆寫 & 爬蟲稽核</span>
-                現場公告貼上直寫 (本機持久化鎖定至 17:30 CST + 可選同步雲端 API)
+                <span class="px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/60 text-[10px] font-mono">🏗️ 港灣工程 × 潮位吃水</span>
+                南北岸地形坡度、南岸 WL-3.71m 淤積與 40t 消波塊裕深安全包絡
             </span>
-            <span class="text-[10px] text-amber-300 border border-amber-500/50 px-1.5 py-0.5 rounded" id="lblOverrideBadge">未啟用覆寫</span>
+            <span class="text-[10px] text-amber-300 border border-amber-500/50 px-1.5 py-0.5 rounded font-mono" id="txtEngBerthBadge">工程包絡校核中</span>
         </summary>
-        <div class="pt-2 mt-2 border-t border-slate-800 space-y-2 text-xs font-mono">
-            <div class="bg-slate-950/90 border border-slate-700 p-2 rounded text-[11px] flex flex-wrap justify-between gap-1">
-                <span class="text-sky-300">🔍 <b>官網爬蟲稽核狀態：</b><span id="txtScraperAudit" class="text-slate-200">等待同步...</span></span>
-                <span class="text-slate-400" id="txtScraperCheckedAt">--</span>
-            </div>
-            <p class="text-[11px] text-slate-300">💡 若風管處剛發布封島而排程尚未輪詢，直接貼上 LINE/官網公告並點擊「🔴 強制封島覆寫」；系統將立即鎖定本機面板（60秒輪詢不會洗掉）並同步更新 D0 對比表。</p>
-            <textarea id="txtLineNoticeInput" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-xs text-white focus:border-sky-400 outline-none" placeholder="貼上群組或風管處公告，例如：受鋒面通過及長浪影響，龜山島今日封島一日..."></textarea>
-            <div class="flex flex-wrap gap-2 items-center justify-between">
-                <div class="flex gap-2">
-                    <button onclick="submitManualOverride(0)" class="bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 rounded font-bold shadow">🔴 強制封島覆寫 (本機+雲端)</button>
-                    <button onclick="submitManualOverride(1)" class="bg-emerald-700 hover:bg-emerald-600 text-white px-3 py-1.5 rounded font-bold shadow">🟢 解除覆寫 (恢復全自動)</button>
-                </div>
-                <button onclick="configureGithubToken()" class="text-[11px] text-sky-400 underline">🔑 設定本機 GitHub PAT (可選)</button>
-            </div>
+        <div class="pt-2 mt-2 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs font-mono">
+            <div class="bg-slate-900 p-2 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">🧱 南岸沉箱 (28x25x7.8m):</span><br/><b class="text-rose-300 text-[11px]" id="txtSouthEngStatus">WL-3.71m淤淺＋40t消波塊突入1.5m (1/5陡坡)</b></div>
+            <div class="bg-slate-900 p-2 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">🌉 北岸桁架碼頭 (透水樁):</span><br/><b class="text-emerald-300 text-[11px]" id="txtNorthEngStatus">設計水深 -8.50m / 甲板 +3.20m (1/15緩坡)</b></div>
+            <div class="bg-slate-900 p-2 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">🚢 客輪(2.0m)/五福號(1.2m) UKC:</span><br/><b class="text-sky-300 text-[11px]" id="txtFerryUkcPair">北: --m / 南: --m</b></div>
+            <div class="bg-slate-900 p-2 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">🌊 潮位與牛奶海熱泉峰值:</span><br/><b class="text-amber-300 text-[11px]" id="txtTideDatumInfo">--</b></div>
         </div>
     </details>
 
-    <!-- 2.5 ☯️ 奇門四盤宏觀張量 × 11D Safe RL 智庫 (≥85% 灰色地帶精確坍縮) -->
+    <!-- 3. 奇門四盤宏觀張量 × 14D Safe RL 智庫 (≥85% 灰色地帶精確坍縮) -->
     <details id="qimenRlCard" class="card border-fuchsia-500/60" open>
         <summary class="text-xs font-bold text-fuchsia-300 flex justify-between items-center cursor-pointer outline-none">
             <span class="flex items-center gap-2">
-                <span class="px-1.5 py-0.5 rounded bg-fuchsia-950 text-fuchsia-300 border border-fuchsia-500/60 text-[10px] font-mono">☯️ 奇門四盤 × 11D RL智庫</span>
-                天地人神宏觀天文張量與六十二卦灰色地帶坍縮引擎 (≥85% 精確判別)
+                <span class="px-1.5 py-0.5 rounded bg-fuchsia-950 text-fuchsia-300 border border-fuchsia-500/60 text-[10px] font-mono">☯️ 奇門四盤 × 14D RL智庫</span>
+                十年開島整備原型與灰色地帶比例二次核收斂引擎 (≥85% 剛性判別)
             </span>
             <span class="text-[10px] text-amber-300 border border-amber-500/50 px-1.5 py-0.5 rounded font-mono" id="txtRlMatchBadge">匹配度: --%</span>
         </summary>
         <div class="pt-2 mt-2 border-t border-slate-800 space-y-2 text-xs font-mono">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                 <div class="bg-slate-900 p-2 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">🌌 天盤 (節氣/月相引潮):</span><br/><b class="text-sky-300 text-[11px]" id="txtQimenHeaven">--</b></div>
-                <div class="bg-slate-900 p-2 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">🏔️ 地盤 (九宮地形屏蔽):</span><br/><b class="text-emerald-300 text-[11px]" id="txtQimenEarth">--</b></div>
-                <div class="bg-slate-900 p-2 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">🚪 人盤 (八門航行時窗):</span><br/><b class="text-amber-300 text-[11px]" id="txtQimenGate">--</b></div>
+                <div class="bg-slate-900 p-2 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">🏔️ 地盤 (九宮泊位完整度):</span><br/><b class="text-emerald-300 text-[11px]" id="txtQimenEarth">--</b></div>
+                <div class="bg-slate-900 p-2 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">🚪 人盤 (八門航行/進近窗):</span><br/><b class="text-amber-300 text-[11px]" id="txtQimenGate">--</b></div>
                 <div class="bg-slate-900 p-2 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">⚡ 神盤 (八神非線性突變):</span><br/><b class="text-fuchsia-300 text-[11px]" id="txtQimenDeity">--</b></div>
             </div>
-            <div class="bg-slate-950/90 border border-fuchsia-500/40 p-2 rounded text-[11px] text-slate-200" id="txtRlSuggestion">
-                🧠 11D Safe RL 智庫正在載入例行性封島與例外封島向量原型...
-            </div>
-            <div class="bg-slate-900/90 border border-sky-500/40 p-2 rounded text-[11px] text-sky-200 flex flex-wrap justify-between gap-1" id="txtRlTrainingPlan">
-                📊 近十年智庫 (2016–2026) 自主訓練與關鍵值校準載入中...
-            </div>
+            <div class="bg-slate-950/90 border border-fuchsia-500/40 p-2 rounded text-[11px] text-slate-200" id="txtRlSuggestion">--</div>
         </div>
     </details>
 
-    <!-- 3. CCTV 雙岸眼睛卡片 -->
-    <section id="cctvCard" class="card">
-        <div class="text-xs font-bold text-sky-300 mb-2 flex justify-between items-center">
-            <span>📹 CCTV 雙岸眼睛態勢傳輸狀態：</span>
-            <span class="text-[10px] font-mono text-amber-300" id="txtCctvEyeSummary">CV 影像分析校核中...</span>
-        </div>
-        <div class="space-y-1.5 font-mono text-xs">
-            <div class="bg-emerald-950/80 border border-emerald-500/60 p-1.5 rounded flex justify-between items-center text-emerald-300 font-bold">
-                <span><span class="h-2 w-2 inline-block rounded-full bg-emerald-400 mr-1.5"></span>CCTV IP N 燈號 (北岸):</span>
-                <span class="text-white" id="lblCctvNorthStatus">🟢 LIVE (30 FPS)</span>
-            </div>
-            <div class="bg-emerald-950/80 border border-emerald-500/60 p-1.5 rounded flex justify-between items-center text-emerald-300 font-bold">
-                <span><span class="h-2 w-2 inline-block rounded-full bg-emerald-400 mr-1.5"></span>CCTV IP S 燈號 (南岸):</span>
-                <span class="text-white" id="lblCctvSouthStatus">🟢 LIVE (30 FPS)</span>
-            </div>
-        </div>
-    </section>
-
-    <!-- 4. 🌀 颱風即時動態專區 -->
-    <details id="typhoonCard" class="card border-amber-500/60" open>
+    <!-- 4. CCTV 雙岸眼睛與水動力溯上雙軌監控卡 -->
+    <details id="cctvDualCard" class="card border-amber-500/50" open>
         <summary class="text-xs font-bold text-amber-300 flex justify-between items-center cursor-pointer outline-none">
-            <span class="flex items-center gap-2">
-                <span class="px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/60 text-[10px] font-mono">🌀 颱風專區</span>
-                即時颱風路徑動態與暴風圈影響警戒 (點擊收合/展開)
-            </span>
-            <span class="text-[10px] text-amber-400 border border-amber-500/50 px-1.5 py-0.5 rounded">▼ 點擊收合</span>
+            <span>📷 雙軌 CCTV 視覺 (Vision-PINN) × 波浪溯上乾舷監控</span>
+            <span id="txtCctvModeBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-amber-500/40">--</span>
         </summary>
-        <div class="pt-2 mt-2 border-t border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
-            <div class="bg-slate-900 p-2 rounded border border-slate-800"><span class="text-slate-400 text-[10px]">颱風警報狀態:</span><br/><b class="text-emerald-400" id="txtTyphoonWarning">🟢 無警報 (未發布)</b></div>
-            <div class="bg-slate-900 p-2 rounded border border-slate-800"><span class="text-slate-400 text-[10px]">近臺颱風名稱:</span><br/><b class="text-sky-300" id="txtTyphoonName">無近臺熱帶氣旋</b></div>
-            <div class="bg-slate-900 p-2 rounded border border-slate-800"><span class="text-slate-400 text-[10px]">中心距龜山島:</span><br/><b class="text-amber-300" id="txtTyphoonDist">&gt; 1,200 km</b></div>
-            <div class="bg-slate-900 p-2 rounded border border-slate-800"><span class="text-slate-400 text-[10px]">暴風圈邊緣接觸倒數:</span><br/><b class="text-fuchsia-300" id="txtTyphoonEta">無暴風圈威脅</b></div>
+        <div class="pt-2 mt-2 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-mono">
+            <div class="bg-slate-900 p-2 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">北岸引橋鏡頭 / 有效乾舷:</span><br/><b id="txtNorthCam" class="text-emerald-300">--</b></div>
+            <div class="bg-slate-900 p-2 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">南岸沉箱鏡頭 / 有效乾舷:</span><br/><b id="txtSouthCam" class="text-sky-300">--</b></div>
+            <div class="bg-slate-900 p-2 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">雙軌判定狀態:</span><br/><b id="txtVisualEye" class="text-amber-200">--</b></div>
         </div>
     </details>
 
-    <!-- 5. 🌊 浪湧與氣壓監測視窗 -->
-    <details id="swellForecastCard" class="card border-sky-500/60" open>
-        <summary class="text-xs font-bold text-sky-300 flex justify-between items-center cursor-pointer outline-none">
-            <span class="flex items-center gap-2">
-                <span class="px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-500/60 text-[10px] font-mono">🌊 浪湧與能量張量監測</span>
-                季風、氣壓、長浪週期與 V66.5 相變機率視窗 (點擊收合/展開)
-            </span>
-            <span class="text-[10px] text-emerald-400 border border-emerald-500/50 px-1.5 py-0.5 rounded">▼ 點擊收合</span>
-        </summary>
-        <div class="pt-2 mt-2 border-t border-slate-800 space-y-2 text-xs font-mono">
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div class="bg-slate-900 p-2 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">海平面氣壓 / 3h變化:</span><br/><b class="text-sky-300" id="txtPressureVal">-- hPa</b> (<b class="text-amber-400" id="txtPressureTrend">-- hPa/3h</b>)</div>
-                <div class="bg-slate-900 p-2 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">東北季風攻角 / 有效風:</span><br/><b class="text-amber-300" id="txtMonsoonAngle">Δθ=--°</b> (<b class="text-emerald-400" id="txtWeffVal">Weff: -- m/s</b>)</div>
-                <div class="bg-slate-900 p-2 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">湧浪週期 (Tp) / 波高:</span><br/><b class="text-sky-300" id="txtTpVal">Tp: -- s</b> / <b class="text-amber-300" id="txtHsVal">Hs: --m</b></div>
-                <div class="bg-slate-900 p-2 rounded border border-slate-700"><span class="text-slate-400 text-[10px]">能量張量 E_net / P_veto:</span><br/><b class="text-fuchsia-300" id="txtEnergyTensor">E=-- / P=--</b></div>
-            </div>
-            <div id="swellAlertBox" class="bg-slate-900/90 border border-sky-500/60 p-2.5 rounded-lg space-y-1 transition-colors">
-                <div class="flex justify-between items-center text-sky-200 font-bold border-b border-slate-700 pb-1">
-                    <span>⏱️ 長浪湧浪衝擊與午後封島風險推估 (Hourly Slope Forecast):</span>
-                    <span class="bg-slate-800 text-sky-200 border border-sky-400 px-1.5 py-0.5 rounded text-[10px]" id="lblSwellTag">校核中</span>
-                </div>
-                <div class="text-white font-bold">預估浪潮高峰 / 午後趨勢：<span class="text-amber-300 font-mono text-sm" id="txtImpactWindow">--</span></div>
-                <p class="text-slate-300 text-[11px]" id="txtSwellAdvice">💡 預警說明：正在同步即時波浪週期與逐時斜率推估...</p>
-            </div>
-        </div>
-    </details>
-
-    <!-- 6. MarineTraffic 原生鎖定公務船「東北角五福號」(MMSI: 416017708) 海圖與 HUD -->
-    <details class="card border-sky-500/60" open>
-        <summary class="text-xs font-bold text-sky-300 flex justify-between items-center cursor-pointer outline-none">
-            <span class="flex items-center gap-2">
-                <span class="px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-500/60 text-[10px] font-mono">🌐 MarineTraffic AIS</span>
-                公務船「東北角五福號」原生位置鎖定與動態 HUD (點擊收合/展開)
-            </span>
-            <span class="text-[10px] text-emerald-400 border border-emerald-500/50 px-1.5 py-0.5 rounded">▼ 點擊收合/展開</span>
-        </summary>
-        <div class="pt-2 mt-2 border-t border-slate-800 space-y-2">
-            <div class="bg-[#0d1b2a] border border-sky-500/60 rounded-lg p-2 shadow-[0_0_15px_rgba(56,189,248,0.25)]">
-                <div class="flex flex-wrap justify-between items-center mb-1.5 text-xs font-bold text-sky-300 border-b border-sky-500/30 pb-1.5 gap-1.5">
-                    <span class="flex items-center gap-2">
-                        <span class="flash-indicator-blue"></span>公務船「東北角五福號」態勢：
-                        <b class="text-emerald-300 ml-1" id="txtWufuDockDesc">[五福號狀態對齊中]</b>
-                    </span>
-                    <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
-                        <button onclick="centerOnWufu()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2 py-0.5 rounded font-bold shadow">🎯 重新鎖定五福號</button>
-                        <a href="https://www.marinetraffic.com/en/ais/home/shipid:6181762/zoom:13" target="_blank" rel="noopener" class="bg-sky-700 hover:bg-sky-600 text-white px-2 py-0.5 rounded font-bold">🔗 全螢幕追蹤</a>
-                        <span class="bg-sky-950 px-1.5 py-0.5 rounded border border-sky-500/50">MMSI: 416017708</span>
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono bg-slate-900 p-2 rounded border border-slate-700">
-                    <div><span class="text-slate-400 text-[10px]">📍 五福號座標:</span><br/><b class="text-sky-300 text-xs font-bold" id="txtCoordWufu">24.86872° N, 121.84154° E</b></div>
-                    <div><span class="text-slate-400 text-[10px]">距烏石港母港:</span><br/><b class="text-sky-300" id="txtDistWushi">-- km</b></div>
-                    <div><span class="text-slate-400 text-[10px]">距北岸 / 南岸反算:</span><br/><b class="text-amber-300" id="txtDistPiers">-- m / -- m</b></div>
-                    <div><span class="text-slate-400 text-[10px]">路徑向量狀態:</span><br/><b class="text-emerald-400" id="txtWufuVector">--</b></div>
-                </div>
-            </div>
-            <div class="w-full h-[380px] sm:h-[460px] rounded-lg border border-slate-700 overflow-hidden bg-slate-950 relative">
-                <iframe id="marineTrafficIframe" src="https://www.marinetraffic.com/en/ais/embed/zoom:13/centerv:24.85500/centerh:121.89500/mmsi:416017708" class="w-full h-full border-0 mt-iframe-unblocked" loading="eager"></iframe>
-            </div>
-        </div>
-    </details>
-
-    <!-- 7. 7-Day 對比表 -->
-    <details class="card" open>
-        <summary class="text-xs font-bold text-sky-300 flex justify-between items-center cursor-pointer outline-none">
-            <span>🌅 官方實質判定 vs 各戰術方 7-Day 完整對比表 (含逐時午後封島預警)</span>
-            <span class="text-[10px] text-amber-300 border border-amber-500/50 px-1.5 py-0.5 rounded">▼ 點擊收合</span>
-        </summary>
-        <div class="flex gap-1.5 my-2 text-[10px] font-bold">
-            <button id="btnTabD0" onclick="switchDateTab('d0')" class="date-tab-btn bg-slate-800 text-slate-300 px-2.5 py-1 rounded border border-slate-700">🌅 今日 D0 (三時段)</button>
-            <button id="btnTab3Day" onclick="switchDateTab('3day')" class="date-tab-btn bg-slate-800 text-slate-300 px-2.5 py-1 rounded border border-slate-700">📅 3-Day</button>
-            <button id="btnTab7Day" onclick="switchDateTab('7day')" class="date-tab-btn bg-sky-500 text-white px-2.5 py-1 rounded">📈 7-Day</button>
-            <button id="btnTabAll" onclick="switchDateTab('all')" class="date-tab-btn bg-slate-800 text-slate-300 px-2.5 py-1 rounded border border-slate-700">全部</button>
-        </div>
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-[11px] font-mono border-collapse whitespace-nowrap">
-                <thead>
-                    <tr class="bg-sky-950/60 text-sky-300 border-b border-slate-700">
-                        <th class="p-1.5">時段/日期</th><th class="p-1.5">預估海象</th><th class="p-1.5">🏛️ 官方實質判定</th><th class="p-1.5">🚢 五福號軌跡</th><th class="p-1.5">⚡ 游擊調撥</th><th class="p-1.5">🤖 GEM 仲裁</th>
-                    </tr>
-                </thead>
-                <tbody id="scheduleTableBody" class="divide-y divide-slate-800">
-                    <tr class="schedule-row row-d0 hover:bg-slate-800/50"><td class="p-1.5 font-bold text-teal-300">🌅 D0 07:30</td><td class="p-1.5 col-wx">--</td><td class="p-1.5 col-off">--</td><td class="p-1.5 col-vessel">--</td><td class="p-1.5 col-guer">--</td><td class="p-1.5 col-gem">--</td></tr>
-                    <tr class="schedule-row row-d0 hover:bg-slate-800/50"><td class="p-1.5 font-bold text-amber-300">☀️ D0 11:30</td><td class="p-1.5 col-wx">--</td><td class="p-1.5 col-off">--</td><td class="p-1.5 col-vessel">--</td><td class="p-1.5 col-guer">--</td><td class="p-1.5 col-gem">--</td></tr>
-                    <tr class="schedule-row row-d0 hover:bg-slate-800/50"><td class="p-1.5 font-bold text-red-300">🌇 D0 16:30</td><td class="p-1.5 col-wx">--</td><td class="p-1.5 col-off">--</td><td class="p-1.5 col-vessel">--</td><td class="p-1.5 col-guer">--</td><td class="p-1.5 col-gem">--</td></tr>
-                    <tr class="schedule-row row-d1 hover:bg-slate-800/50"><td class="p-1.5 font-bold text-sky-300 col-date">📅 D+1</td><td class="p-1.5 col-wx">--</td><td class="p-1.5 col-off">--</td><td class="p-1.5 col-vessel">--</td><td class="p-1.5 col-guer">--</td><td class="p-1.5 col-gem">--</td></tr>
-                    <tr class="schedule-row row-d2 hover:bg-slate-800/50"><td class="p-1.5 font-bold text-emerald-300 col-date">📅 D+2</td><td class="p-1.5 col-wx">--</td><td class="p-1.5 col-off">--</td><td class="p-1.5 col-vessel">--</td><td class="p-1.5 col-guer">--</td><td class="p-1.5 col-gem">--</td></tr>
-                    <tr class="schedule-row row-d3 hover:bg-slate-800/50"><td class="p-1.5 font-bold text-slate-300 col-date">📅 D+3</td><td class="p-1.5 col-wx">--</td><td class="p-1.5 col-off">--</td><td class="p-1.5 col-vessel">--</td><td class="p-1.5 col-guer">--</td><td class="p-1.5 col-gem">--</td></tr>
-                    <tr class="schedule-row row-d4 hover:bg-slate-800/50"><td class="p-1.5 font-bold text-slate-300 col-date">📅 D+4</td><td class="p-1.5 col-wx">--</td><td class="p-1.5 col-off">--</td><td class="p-1.5 col-vessel">--</td><td class="p-1.5 col-guer">--</td><td class="p-1.5 col-gem">--</td></tr>
-                    <tr class="schedule-row row-d5 hover:bg-slate-800/50"><td class="p-1.5 font-bold text-slate-300 col-date">📅 D+5</td><td class="p-1.5 col-wx">--</td><td class="p-1.5 col-off">--</td><td class="p-1.5 col-vessel">--</td><td class="p-1.5 col-guer">--</td><td class="p-1.5 col-gem">--</td></tr>
-                    <tr class="schedule-row row-d6 hover:bg-slate-800/50"><td class="p-1.5 font-bold text-slate-300 col-date">📅 D+6</td><td class="p-1.5 col-wx">--</td><td class="p-1.5 col-off">--</td><td class="p-1.5 col-vessel">--</td><td class="p-1.5 col-guer">--</td><td class="p-1.5 col-gem">--</td></tr>
-                </tbody>
-            </table>
-        </div>
-    </details>
-
-    <!-- 8. 雙岸關鍵物理數值側向比對表 -->
-    <details class="card border-sky-500/60" open>
-        <summary class="text-xs font-bold text-sky-300 flex justify-between items-center cursor-pointer outline-none mb-2">
-            <span>🌅 D0 即時雙岸關鍵物理數值側向比對 (V66.5 四層一票否決防線)</span>
-            <span class="bg-emerald-950 text-emerald-300 border border-emerald-500 px-1.5 py-0.5 rounded text-[10px]">含蹲沉 Squat & CCTV 驗證</span>
-        </summary>
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs font-mono border-collapse whitespace-nowrap">
-                <thead>
-                    <tr class="bg-sky-950/60 text-sky-300 border-b border-slate-700">
-                        <th class="p-2">指標參數</th><th class="p-2">南岸 (-9.8m)</th><th class="p-2">北岸 (-8.5m)</th><th class="p-2 text-amber-300">檢核門檻值 (南 / 北)</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-800">
-                    <tr><td class="p-2 font-bold">折算波高 (Hs,pier)</td><td class="p-2 font-bold text-white" id="txtHsPierSouth">-- m</td><td class="p-2 font-bold text-amber-300" id="txtHsPierNorth">-- m</td><td class="p-2 text-amber-300 font-bold">≤ 1.13m / ≤ 0.95m (Tp≥12s Kd=1.0)</td></tr>
-                    <tr><td class="p-2 font-bold">折算有效風速 (Weff)</td><td class="p-2 font-bold text-white" id="txtWeffValSouth">-- m/s</td><td class="p-2 font-bold text-white" id="txtWeffValNorth">-- m/s</td><td class="p-2 text-amber-300 font-bold">≤ 10.17m/s / ≤ 8.50m/s</td></tr>
-                    <tr><td class="p-2 font-bold">動態裕深 (UKC 含蹲沉)</td><td class="p-2 font-bold text-emerald-400" id="txtUkcSouth">-- m</td><td class="p-2 font-bold text-emerald-400" id="txtUkcNorth">-- m</td><td class="p-2 text-amber-300 font-bold">≥ 1.50m / ≥ 1.50m</td></tr>
-                    <tr><td class="p-2 font-bold">預留乾舷 (FB)</td><td class="p-2 font-bold text-emerald-400" id="txtFbSouth">-- m</td><td class="p-2 font-bold text-amber-300" id="txtFbNorth">-- m</td><td class="p-2 text-amber-300 font-bold">≥ 0.50m / ≥ 0.50m</td></tr>
-                </tbody>
-            </table>
-        </div>
-    </details>
-
-    <!-- 9. 2D 風場向量羅盤 Canvas -->
-    <section class="card">
-        <div class="text-xs font-bold text-sky-300 mb-2 flex justify-between items-center border-b border-slate-700 pb-1">
-            <span>🧭 動態風場 2D 向量羅盤與攻角投影分析</span>
-            <span id="badgeCompassStatus" class="bg-emerald-950 text-emerald-300 border border-emerald-500 px-1.5 py-0.5 rounded text-[10px]">🟢 風速合規</span>
-        </div>
-        <div class="bg-slate-900 p-2 rounded text-[11px] font-mono flex justify-around text-slate-300 mb-2">
-            <span>即時風速 (W): <b class="text-sky-300" id="lblCompassW">-- m/s</b></span>
-            <span>風向攻角 (Δθ): <b class="text-amber-300" id="lblCompassTheta">--°</b></span>
-            <span>折算有效風速 (Weff): <b class="text-emerald-400 font-extrabold" id="lblCompassWeff">-- m/s</b></span>
-        </div>
-        <canvas id="compassCanvas" class="canvas-box"></canvas>
+    <!-- 5. 實時水文與能量指標矩陣 -->
+    <section class="card border-slate-700 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
+        <div class="bg-slate-900 p-2 rounded"><span class="text-slate-400 text-[10px]">外海 Hs / Tp:</span><br/><b id="txtWaveRaw" class="text-white">--</b></div>
+        <div class="bg-slate-900 p-2 rounded"><span class="text-slate-400 text-[10px]">北/南折算波高 Hs,pier:</span><br/><b id="txtWavePier" class="text-sky-300">--</b></div>
+        <div class="bg-slate-900 p-2 rounded"><span class="text-slate-400 text-[10px]">有效風速 Weff (Δθ):</span><br/><b id="txtWindEff" class="text-emerald-300">--</b></div>
+        <div class="bg-slate-900 p-2 rounded"><span class="text-slate-400 text-[10px]">相變風險 P_veto (E_net):</span><br/><b id="txtPveto" class="text-rose-300">--</b></div>
     </section>
 
-    <!-- 10. Windy 圖場 -->
-    <section class="card">
-        <div class="text-xs font-bold text-sky-300 mb-2 flex justify-between items-center border-b border-slate-700 pb-1">
-            <span class="flex items-center gap-1.5">
-                <span>🌀 實時 Windy 動態圖場</span>
-                <a href="https://www.windy.com/24.842/121.951?24.842,121.951,11" target="_blank" rel="noopener" class="text-[10px] text-sky-400 hover:underline bg-sky-950 px-1.5 py-0.5 rounded border border-sky-500/40">🔗 全螢幕視窗</a>
-            </span>
-            <div class="flex gap-1 text-[10px]">
-                <button onclick="changeWindyLayer('wind')" id="btnWindyWind" class="bg-sky-600 text-white px-2 py-0.5 rounded font-bold">⚡ 風速</button>
-                <button onclick="changeWindyLayer('gust')" id="btnWindyGust" class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded">💨 陣風</button>
-                <button onclick="changeWindyLayer('waves')" id="btnWindyWaves" class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded">🌊 浪高</button>
-                <button onclick="changeWindyLayer('rain')" id="btnWindyRain" class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded">🌧️ 降雨</button>
-                <button onclick="changeWindyLayer('pressure')" id="btnWindyPressure" class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded">🌡️ 氣壓</button>
-            </div>
-        </div>
-        <div class="w-full h-[360px] rounded border border-slate-700 overflow-hidden bg-slate-950 relative">
-            <iframe id="windyIframe" src="https://embed.windy.com/embed2.html?lat=24.842&lon=121.951&detailLat=24.842&detailLon=121.951&width=100%25&height=360&zoom=11&level=surface&overlay=wind&product=ecmwf&menu=&message=true&marker=true&calendar=now&pressure=&type=map&location=coordinates&detail=true&metricWind=m%2Fs&metricTemp=%C2%B0C&radarRange=-1" class="w-full h-full border-0" allow="geolocation; fullscreen" referrerpolicy="no-referrer-when-downgrade"></iframe>
-        </div>
-    </section>
-
-    <!-- 11 & 12. 碼頭剖面與 5 軸態勢雷達圖 Canvas -->
-    <details class="card" open>
-        <summary class="text-xs font-bold text-sky-300 cursor-pointer outline-none mb-2">
-            📐 碼頭剖面與 5 軸態勢雷達圖 (南岸 -9.8m vs 北岸 -8.5m 獨立結構與越浪比對)
-        </summary>
-        <div class="space-y-4">
-            <div class="bg-slate-900/90 border border-slate-700 p-2 rounded-lg">
-                <div class="flex justify-between items-center mb-2 text-xs font-bold text-sky-300 border-b border-slate-800 pb-1">
-                    <span>📐 碼頭動態剖面與越浪分析</span>
-                    <div class="flex gap-1 text-[10px]">
-                        <button id="btnProf_south" onclick="switchProfileTab('south')" class="bg-emerald-600 text-white px-2 py-0.5 rounded font-bold">南岸</button>
-                        <button id="btnProf_north" onclick="switchProfileTab('north')" class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded">北岸</button>
-                        <button id="btnProf_compare" onclick="switchProfileTab('compare')" class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded">雙岸對比</button>
-                    </div>
-                </div>
-                <canvas id="profileCanvas" class="canvas-box"></canvas>
-            </div>
-            <div class="bg-slate-900/90 border border-slate-700 p-2 rounded-lg">
-                <div class="flex justify-between items-center mb-2 text-xs font-bold text-sky-300 border-b border-slate-800 pb-1">
-                    <span>🎯 態勢雷達圖與 5 大算子即時警戒比對</span>
-                    <div class="flex gap-1 text-[10px]">
-                        <button id="btnRadar_south" onclick="switchRadarTab('south')" class="bg-emerald-600 text-white px-2 py-0.5 rounded font-bold">南岸</button>
-                        <button id="btnRadar_north" onclick="switchRadarTab('north')" class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded">北岸</button>
-                        <button id="btnRadar_compare" onclick="switchRadarTab('compare')" class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded">雙岸對比</button>
-                    </div>
-                </div>
-                <canvas id="radarCanvas" class="canvas-box"></canvas>
-            </div>
-        </div>
-    </details>
-
+    <script id="initial-live-data" type="application/json">{"updated_at": "2026-12-01 12:55:57 CST", "decision": "🔴 0.0% 物理 VETO 熔斷（冬令歲修清淤封島期）", "consensus_status": "🔴【官方制度/公告封島】【例行性冬令封島與開島前清淤整備期】12/1–2/28 暫停一般遊客登島（僅開放專案巡查與海氣象演練） ｜ 水動力同步持續演練校核 (Hs=0.94m)", "trust_score": "100.0% (官方公告/制度期)", "p_veto": 0.0416, "web_official_veto": 1, "announcement_scope": "WINTER_MAINTENANCE", "official_veto": 1, "tomorrow_veto": 1, "manual_override": {"active": false}, "four_way_summary": {"pos": "🔴 五福號船班時段停泊烏石港未出港 (水文推演備援·烏石母港)", "traj": "🛰️ 水文與工程包絡推演備援", "phys": "🟢 100.0% Q1 全線開放", "off": "🔴 冬令歲修清淤封島期"}, "effective_official_label": "🔴 冬令歲修清淤封島期", "official_title": "【例行性冬令封島與開島前清淤整備期】12/1–2/28 暫停一般遊客登島（僅開放專案巡查與海氣象演練）", "official_body": "東北角暨宜蘭海岸國家風景區管理處通告。", "announcement_source": "seasonal_rule", "scraper_diagnostics": {"checked_at": "2026-12-01 12:55:41 CST", "matched_url": "seasonal_winter_rule", "http_statuses": ["fb_graph:NO_TOKEN"], "filter_reason": "winter_maintenance_period"}, "official_wufu_lat": 24.86872, "official_wufu_lon": 121.84154, "official_wufu_position": "24.86872° N, 121.84154° E", "official_wufu_status": "🔴 五福號船班時段停泊烏石港未出港 (水文推演備援·烏石母港)", "official_wufu_vector": "🛰️ 水文與工程包絡推演備援", "official_wufu_is_real_ais": false, "ais_diagnostics": ["tdx_auth:200", "tdx_ais_1:404", "tdx_ais_2:404", "tdx_ais_3:404", "tdx_ais_4:404", "tdx_mqtt:rc=Success,msgs=0"], "official_wufu_dist_wushi": "0.0 km", "official_wufu_dist_piers": "10678.6m / 10400.2m", "current_window_name": "午間巡查防禦窗 (11:30)", "wushi_port_flux_ships_hr": 0.0, "cctv_status": {"cctv_mode": "PHYSICS_RUNUP_PROXY", "is_real_cctv": false, "cctv_cv_rate": 0.0, "t_overtop_pct": 0.0, "fb_north_override": 2.38, "fb_south_override": 1.68, "is_overtopping": false, "north_cam_status": "🟢 PHYSICS_RUNUP_PROXY (FB 2.38m)", "south_cam_status": "🟢 PHYSICS_RUNUP_PROXY (FB 1.68m)", "visual_eye_status": "📡 溯上物理推估 (未接串流·北/南有效乾舷 2.38m / 1.68m)"}, "engineering_profile": {"island_geo": {"center_lat": 24.8425, "center_lon": 121.951, "length_km": 3.3, "width_km": 1.7, "area_km2": 2.85, "coastline_km": 10.0, "dist_to_wushi_km": 10.8, "buoy_guishan": {"station_id": "46708A", "lat": 24.84944, "lon": 121.92556, "depth_m": 22.0}, "buoy_longdong": {"station_id": "46694A", "lat": 25.09833, "lon": 121.92444, "depth_m": 32.0}, "gauge_suao": {"lat": 24.62472, "lon": 121.87583}}, "tidal_datum_msl": {"HHWL_m": 2.5, "MHWL_spring_m": 1.45, "MWL_m": 0.93, "MLWL_spring_m": 0.0, "LWL_wushi_m": 0.38, "lowest_astro_tide_m": -0.2, "spring_low_tide_2026_min_m": -0.53}, "north_pier": {"name": "北岸碼頭 (基樁式鋼構桁架透水碼頭)", "lat": 24.843727, "lon": 121.943732, "built_roc_year": 92, "structure_type": "PERMEABLE_STEEL_TRESTLE", "seabed_slope": 0.05, "design_depth_m": 8.5, "seasonal_scour_fluctuation_m": 1.0, "hs_berth_ideal_m": 0.5, "hs_berth_limit_m": 0.95, "weff_limit_ms": 8.5, "deck_elevation_m": 3.2, "runup_coeff": 0.95}, "south_pier": {"name": "南岸碼頭 (重力式實體沉箱碼頭)", "lat": 24.840441, "lon": 121.939794, "built_roc_year": 98, "structure_type": "SOLID_GRAVITY_CAISSON", "caisson_dim_m": [28.0, 25.0, 7.8], "seabed_slope": 0.2, "geology_layers": "安山岩質粗礫石層(10-25cm, 偶見50cm~5m/30t巨礫, SPT-N>100)", "design_depth_m": 9.8, "silted_berth_depth_m": 3.71, "channel_shoal_min_m": 2.43, "displaced_tetrapod": {"weight_tons": 40.0, "height_m": 4.0, "width_m": 4.3, "volume_m3": 17.4, "standoff_from_quay_m": 1.5, "top_elevation_wl_m": -0.2}, "annual_siltation_m3": 10000.0, "annual_dredging_cost_twd_million": [4.0, 6.0], "extreme_dredging_cost_twd_million": 10.0, "hs_berth_limit_m": 1.13, "weff_limit_ms": 10.17, "deck_elevation_m": 2.5, "runup_coeff": 1.35}, "vessels": {"official_wufu": {"name": "東北角五福號", "mmsi": "416017708", "call_sign": "BR5216", "draft_m": 1.2, "c_b": 0.65}, "tourist_ferry": {"name": "常態賞鯨載客船隊", "draft_m": 2.0, "c_b": 0.68}}, "wave_climate_mike21": {"summer_baseline": {"hs_m": 1.05, "tp_s": 7.6, "dir": "ESE"}, "winter_baseline": {"hs_m": 1.45, "tp_s": 8.1, "dir": "NE"}, "typhoon_50yr": {"hs_m": 11.19, "tp_s": 13.85}, "soulik_2013_max_hs_m": 9.72}}, "typhoon_info": {"warning": "🟡 低壓擾動注意", "name": "熱帶/鋒面低壓系統", "distance": "< 450 km", "dist_km": 450.0, "eta": "約 12.0 小時", "emergency_centers": {"central": "未開設", "yilan": "未開設", "new_taipei": "未開設"}}, "blue_highway": {"status": "UNAVAILABLE", "is_rough_sea": false}, "daily_forecast": [{"date": "12-01", "hs_max": 1.0, "tp_max": 7.5, "w_max": 4.3}, {"date": "12-02", "hs_max": 1.02, "tp_max": 7.4, "w_max": 4.5}, {"date": "12-03", "hs_max": 1.1, "tp_max": 8.4, "w_max": 2.9}, {"date": "12-04", "hs_max": 1.44, "tp_max": 8.3, "w_max": 5.3}, {"date": "12-05", "hs_max": 1.46, "tp_max": 6.8, "w_max": 5.0}, {"date": "12-06", "hs_max": 1.46, "tp_max": 6.9, "w_max": 2.2}, {"date": "12-07", "hs_max": 1.46, "tp_max": 7.2, "w_max": 1.9}], "pm_forecast": {"pm_hs_max": 0.98, "pm_tp_max": 6.2, "hs_slope_3h": 0.04, "afternoon_risk": false, "risk_label": "🟢 午後海象受控 (PM Hs=0.98m, Tp=6.2s)"}, "swell_forecast": {"is_swell_alert": false, "status_tag": "🟢 海象平穩受控", "impact_window_str": "無明顯長浪湧浪漫頂威脅", "advice": "目前外海波高 Hs=0.94m、週期 Tp=6.2s，經地形折算後符合靠泊安全線。", "cg_speed_ms": 4.84, "cg_knots": 9.4, "energy_flux": 5.48}, "metrics": {"hs": 0.94, "tp": 6.2, "data_source": "cwa_buoy(龜山島浮標)+open_meteo", "pressure": 993.9, "pressure_3h": -1.6, "hs_pier_north": 0.83, "hs_pier_south": 0.68, "kd_north": 0.883, "kd_south": 0.72, "w": 4.2, "weff": 0.66, "kw": 1.0, "delta_theta": 99.0, "tide": 0.82, "squat_north": 0.5, "squat_south_3kt": 0.09, "ukc_north": 5.99, "ukc_south": 0.26, "ukc_wufu_north": 6.99, "d_south_eff_m": 2.21, "fb_north": 2.38, "fb_south": 1.68, "cv_rate": 0.0, "cctv_mode": "PHYSICS_RUNUP_PROXY", "is_overtopping": false, "south_pier_closed": true, "k_flux": 1.396, "v_impedance": 4.185, "e_net": 0.3336, "p_veto": 0.0416, "evac_minutes": 20, "milk_sea_peak": "13:30"}, "marquee_msg": "📢 實質判定：【例行性冬令封島與開島前清淤整備期】12/1–2/28 暫停一般遊客登島（僅開放專案巡查與海氣象演練） ｜ 🚢 五福號：🔴 五福號船班時段停泊烏石港未出港 (水文推演備援·烏石母港) (🛰️ 水文與工程包絡推演備援) ｜ 🏗️ 工程裕深：北UKC=5.99m / 南有效UKC=0.26m ｜ 🤖 裁決：🔴 0.0% 物理 VETO 熔斷（冬令歲修清淤封島期） (Hs:0.94m, Tp:6.2s) ｜ ⏱️ 2026-12-01 12:55:57 CST", "spec_version": "GEM-ENG-SPEC-2026-V66.5-DEEMPIRICAL-14D-RL-V116", "rl_intel_match": {"match_score": 87.9, "has_suggestion": true, "is_decisive_80": true, "is_decisive_85": true, "rl_veto_triggered": true, "rl_open_triggered": false, "matched_category": "EXCEPTION_CLOSURE", "matched_case_id": "RL_20261123", "matched_label": "例外封島（【風管處公告】受海象影響，(23)日龜山島實施封島）", "qimen_matrix": {"w_qimen": 0.636, "qimen_gate": "開門 (三吉門·暢行)", "qimen_deity": "白虎/玄武 (鋒面氣壓驟降/藍色公路大浪)", "qimen_heaven": "陰遁·小雪中元 (午時, 月齡22.0日, 引潮係數0.002)", "qimen_earth": "離宮(南岸WL-3.71m淤淺/40t消波塊封閉)，單靠坎宮(北岸桁架碼頭)獨撐", "qimen_summary": "陰遁·小雪中元｜開門｜白虎/玄武", "qimen_vector": {"q_heaven_tide": 0.351, "q_earth_berth": 0.62, "q_human_gate": 0.95, "q_deity_anomaly": 0.88}}, "suggestion": "🔴 14D工程奇門RL智庫高置信收斂 (87.9% >= 85%)：【陰遁·小雪中元｜開門｜白虎/玄武】吻合【例外封島（【風管處公告】受海象影響，(23)日龜山島實施封島）】，灰色地帶坍縮為 VETO！"}, "qimen_matrix": {"w_qimen": 0.636, "qimen_gate": "開門 (三吉門·暢行)", "qimen_deity": "白虎/玄武 (鋒面氣壓驟降/藍色公路大浪)", "qimen_heaven": "陰遁·小雪中元 (午時, 月齡22.0日, 引潮係數0.002)", "qimen_earth": "離宮(南岸WL-3.71m淤淺/40t消波塊封閉)，單靠坎宮(北岸桁架碼頭)獨撐", "qimen_summary": "陰遁·小雪中元｜開門｜白虎/玄武", "qimen_vector": {"q_heaven_tide": 0.351, "q_earth_berth": 0.62, "q_human_gate": 0.95, "q_deity_anomaly": 0.88}}, "action_id": 2, "decision_code": "Q2", "emergency_centers": {"central": "未開設", "yilan": "未開設", "new_taipei": "未開設"}, "physics_metrics": {"hs_pier_m": 0.68, "hs_pier_north_m": 0.83, "w_local_ms": 0.66, "ukc_m": 0.26, "ukc_north_m": 5.99, "ukc_wufu_north_m": 6.99, "fb_pier_m": 1.68, "fb_north_m": 2.38, "s_squat_m": 0.09, "s_squat_north_m": 0.5, "k_flux": 1.396, "v_impedance": 4.185, "e_net": 0.3336, "p_veto": 0.0416, "evac_minutes": 20, "milk_sea_peak": "13:30", "has_veto": false, "is_tier0": false}, "state_hash": "9999afda487e65aae2b440c36327a328826f41c0c36cc3edcb9ceb48443fb036"}</script>
     <script>
-        var syncSuccessCount = 0;
-        var currentProfileMode = 'south';
-        var currentRadarMode = 'south';
-        var cachedMetrics = null;
-        var cachedLivePayload = null;
-        var currentWufuCoords = [24.85500, 121.89500];
-        const GITHUB_REPO_SLUG = 'marlinx-neyc/gem-engine';
-
-        function toggleFullScreen() {
-            if (!document.fullscreenElement) document.documentElement.requestFullscreen();
-            else document.exitFullscreen();
-        }
-        function toggleContrastMode() {
-            document.body.classList.toggle('high-contrast');
-        }
-
-        function centerOnWufu() {
-            const mtIframe = document.getElementById('marineTrafficIframe');
-            if (mtIframe) {
-                const [lat, lon] = currentWufuCoords;
-                mtIframe.src = `https://www.marinetraffic.com/en/ais/embed/zoom:13/centerv:${lat.toFixed(5)}/centerh:${lon.toFixed(5)}/mmsi:416017708`;
-            }
-        }
-
-        function parseCoordsFromPayload(data) {
-            if (typeof data.official_wufu_lat === 'number' && typeof data.official_wufu_lon === 'number') {
-                return [data.official_wufu_lat, data.official_wufu_lon];
-            }
-            const posStr = data.official_wufu_position || '';
-            const m = posStr.match(/([\d.]+)°\s*N,\s*([\d.]+)°\s*E/);
-            if (m) return [parseFloat(m[1]), parseFloat(m[2])];
-            return [24.85500, 121.89500];
-        }
-
-        function configureGithubToken() {
-            const existing = localStorage.getItem('GEM_GH_PAT') || '';
-            const token = prompt('請輸入具備 repo 寫入權限的 GitHub Personal Access Token (僅存於本機瀏覽器):', existing);
-            if (token && token.trim().length > 10) {
-                localStorage.setItem('GEM_GH_PAT', token.trim());
-                alert('✅ 本機 GitHub Token 已儲存，現在可直接同步寫入雲端 API！');
-            }
-        }
-
-        function parseLineAnnouncementScope(text) {
-            if (/(下午封島|封島半天|午後封島|12:00)/.test(text)) {
-                return { scope: 'AFTERNOON', label: '下午封島半天 (12:00-17:30)' };
-            }
-            return { scope: 'FULL_DAY', label: '全日封島管制 (07:00-17:30)' };
-        }
-
-        function getActiveLocalOverride() {
-            try {
-                const raw = localStorage.getItem('GEM_LOCAL_OVERRIDE');
-                if (!raw) return null;
-                const ov = JSON.parse(raw);
-                if (!ov || !ov.active) return null;
-                if (ov.expires_at && new Date() >= new Date(ov.expires_at)) {
-                    localStorage.removeItem('GEM_LOCAL_OVERRIDE');
-                    return null;
-                }
-                return ov;
-            } catch (e) {
-                return null;
-            }
-        }
-
-        async function putGithubJsonFile(pat, filePath, payloadObj, commitMsg) {
-            const apiUrl = `https://api.github.com/repos/${GITHUB_REPO_SLUG}/contents/${filePath}`;
-            let sha = undefined;
-            const getRes = await fetch(apiUrl, {
-                headers: { 'Authorization': `Bearer ${pat}`, 'Accept': 'application/vnd.github+json' }
-            });
-            if (getRes.ok) {
-                const fileMeta = await getRes.json();
-                sha = fileMeta.sha;
-            }
-            const jsonStr = JSON.stringify(payloadObj, null, 2);
-            const b64Content = btoa(unescape(encodeURIComponent(jsonStr)));
-            const bodyObj = { message: commitMsg, content: b64Content };
-            if (sha) bodyObj.sha = sha;
-
-            const putRes = await fetch(apiUrl, {
-                method: 'PUT',
-                headers: {
-                    'Authorization': `Bearer ${pat}`,
-                    'Accept': 'application/vnd.github+json',
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(bodyObj)
-            });
-            return putRes.ok;
-        }
-
-        function applyOverrideLockToPayload(payload, ov) {
-            const parsedScope = {
-                scope: ov.scope || 'FULL_DAY',
-                label: (ov.scope === 'AFTERNOON') ? '下午封島半天 (12:00-17:30)' : '全日封島管制 (07:00-17:30)'
-            };
-            const reason = ov.reason || '值班指揮官啟動手動強制封島';
-            payload.manual_override = ov;
-            payload.web_official_veto = 1;
-            payload.official_veto = 1;
-            payload.announcement_scope = parsedScope.scope;
-            payload.decision = `🔴 0.0% 物理 VETO 熔斷（${parsedScope.label}）`;
-            payload.effective_official_label = `🔴 現場覆寫·${parsedScope.label}`;
-            payload.official_title = `【現場群組緊急通告】${reason}`;
-            payload.official_body = reason;
-            payload.trust_score = '100.0% (指揮官雙重覆寫鎖)';
-            payload.four_way_summary = { ...(payload.four_way_summary || {}), off: `🔒 ${parsedScope.label}` };
-            payload.marquee_msg = `🔒 人工覆寫鎖生效 (${parsedScope.label})：${reason} ｜ 🤖 GEM 仲裁：🔴 全線剛性熔斷 ｜ ⏱️ 鎖定至 17:30 CST`;
-            return payload;
-        }
-
-        async function submitManualOverride(actionCode) {
-            const rawText = (document.getElementById('txtLineNoticeInput')?.value || '').trim();
-            const isClose = (actionCode === 0);
-            const parsedScope = parseLineAnnouncementScope(rawText);
-            const reason = rawText || (isClose ? '值班指揮官啟動手動強制封島' : '解除覆寫鎖，恢復四維全自動巡航');
-
-            const cstNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Taipei' }));
-            const yyyy = cstNow.getFullYear();
-            const mm = String(cstNow.getMonth() + 1).padStart(2, '0');
-            const dd = String(cstNow.getDate()).padStart(2, '0');
-            const expiresAt = `${yyyy}-${mm}-${dd}T17:30:00+08:00`;
-
-            const overrideObj = isClose ? {
-                active: true, action: 0, scope: parsedScope.scope,
-                reason: reason, operator: 'Duty_Officer', expires_at: expiresAt
-            } : { active: false };
-
-            // 1. 立即寫入本機持久化鎖（確保無 PAT 時 60 秒輪詢也絕不還原）
-            if (isClose) {
-                localStorage.setItem('GEM_LOCAL_OVERRIDE', JSON.stringify(overrideObj));
-            } else {
-                localStorage.removeItem('GEM_LOCAL_OVERRIDE');
-            }
-
-            let updatedPayload = cachedLivePayload ? JSON.parse(JSON.stringify(cachedLivePayload)) : {};
-            updatedPayload.state_hash = 'ov_' + Date.now().toString(36);
-
-            if (isClose) {
-                applyOverrideLockToPayload(updatedPayload, overrideObj);
-            } else {
-                updatedPayload.manual_override = { active: false };
-                updatedPayload.web_official_veto = 0;
-                updatedPayload.official_veto = 0;
-                updatedPayload.announcement_scope = 'FULL_DAY';
-                updatedPayload.decision = '🟢 解除覆寫（同步恢復自動巡航）';
-                updatedPayload.effective_official_label = '🟢 自動巡航模式';
-            }
-            applyLiveData(updatedPayload);
-
-            // 2. 若本機已設定 GitHub PAT，則同步寫入雲端 JSON
-            const pat = localStorage.getItem('GEM_GH_PAT');
-            if (!pat) {
-                setHeartbeatStatus('active', isClose ? '本機覆寫鎖定至 17:30' : '已解除本機覆寫鎖');
-                if (!isClose) fetchLiveStatus();
-                return;
-            }
-
-            setHeartbeatStatus('syncing', '寫入雲端 API...');
-            const commitMsg = isClose
-                ? `🚨 [Manual Override] ${parsedScope.label}: ${reason.slice(0, 30)}`
-                : '🟢 [Manual Override] 解除手動覆寫鎖';
-
-            try {
-                const [ok1, ok2] = await Promise.all([
-                    putGithubJsonFile(pat, 'data/live_status.json', updatedPayload, commitMsg),
-                    putGithubJsonFile(pat, 'latest_decision.json', updatedPayload, commitMsg)
-                ]);
-                if (ok1 || ok2) {
-                    setHeartbeatStatus('active', '本機+雲端雙端覆寫成功');
-                } else {
-                    setHeartbeatStatus('active', '本機已鎖定 (雲端權限不足)');
-                }
-            } catch (err) {
-                setHeartbeatStatus('active', '本機已鎖定 (離線模式)');
-            }
-        }
-
-        function setHeartbeatStatus(state, customLabel) {
-            const dot = document.getElementById('dotHeartbeat');
-            const badge = document.getElementById('badgeHeartbeatContainer');
-            const lbl = document.getElementById('lblHeartbeat');
-            if (!dot || !badge) return;
-
-            if (state === 'active') {
-                dot.className = 'heartbeat-dot-green';
-                badge.className = 'inline-flex items-center gap-1.5 bg-emerald-950 border border-emerald-500/60 px-2 py-0.5 rounded text-emerald-300 font-bold transition-colors';
-            } else if (state === 'syncing') {
-                dot.className = 'heartbeat-dot-yellow';
-                badge.className = 'inline-flex items-center gap-1.5 bg-amber-950 border border-amber-500/60 px-2 py-0.5 rounded text-amber-300 font-bold transition-colors';
-            } else if (state === 'error') {
-                dot.className = 'heartbeat-dot-red';
-                badge.className = 'inline-flex items-center gap-1.5 bg-red-950 border border-red-500/60 px-2 py-0.5 rounded text-red-300 font-bold transition-colors';
-            }
-            if (lbl && customLabel) lbl.textContent = customLabel;
-        }
-
-        function updateLiveClock() {
-            var now = new Date();
-            var cstStr = now.toLocaleTimeString('zh-TW', { hour12: false, timeZone: 'Asia/Taipei' });
-            var clockEl = document.getElementById('liveClock');
-            if (clockEl) clockEl.textContent = cstStr + ' CST';
-
-            var cstDate = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Taipei' }));
-            var y = cstDate.getFullYear();
-            var mo = String(cstDate.getMonth() + 1).padStart(2, '0');
-            var d = String(cstDate.getDate()).padStart(2, '0');
-            var days = ['日', '一', '二', '三', '四', '五', '六'];
-            var dateEl = document.getElementById('liveDate');
-            if (dateEl) dateEl.textContent = y + '-' + mo + '-' + d + ' (' + days[cstDate.getDay()] + ')';
-        }
-
-        function isCstBoatHours() {
-            var cstDate = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Taipei' }));
-            var curMin = cstDate.getHours() * 60 + cstDate.getMinutes();
-            return (curMin >= 420 && curMin <= 990);
-        }
-
-        function isOverrideActive(data) {
-            if (getActiveLocalOverride()) return true;
-            const ov = data?.manual_override;
-            if (!ov || !ov.active) return false;
-            if (ov.expires_at) return new Date() < new Date(ov.expires_at);
-            return true;
-        }
-
-        // V66.5 第 2.2 節：動態淺水蹲沉方程 (Squat) 與 Python 100% 統一
-        function computeSquatJs(vSpeedKts, dChart, dDraft = 1.20, cB = 0.65) {
-            const g = 9.80665;
-            const vMs = vSpeedKts * 0.514444;
-            const fh = Math.min(0.95, vMs / Math.sqrt(g * Math.max(0.5, dChart)));
-            const squat = (cB * (vSpeedKts ** 2)) / (30.0 * (dChart / dDraft)) * (1.0 / Math.sqrt(Math.max(0.05, 1.0 - fh ** 2))) * 0.50;
-            return Number(squat.toFixed(2));
-        }
-
-        function updateScheduleTable(data) {
-            if (!data) return;
-            const m = data.metrics || {};
-            const webOfficialClosed = (data.web_official_veto === 1);
-            const isOfficialClosed = (data.official_veto === 1 || webOfficialClosed);
-            const isTmrClosed = (data.tomorrow_veto === 1);
-            const activeOv = getActiveLocalOverride() || (data?.manual_override?.active ? data.manual_override : null);
-            const scope = activeOv ? (activeOv.scope || 'FULL_DAY') : (data.announcement_scope || 'FULL_DAY');
-            const pmFc = data.pm_forecast || {};
-            const isPmRisk = Boolean(pmFc.afternoon_risk);
-            const isRealAis = Boolean(data.official_wufu_is_real_ais);
-            const wufuMsg = data.official_wufu_status || "待同步";
-            const vectorMsg = data.official_wufu_vector || "";
-            const isWufuDocked = wufuMsg.includes("靠泊");
-            const dec = data.decision || "";
-
-            const d0Multipliers = [0.96, 1.02, 0.92];
-            document.querySelectorAll('.row-d0').forEach(function(row, idx) {
-                const factor = d0Multipliers[idx] || 1.0;
-                const rowHs = (idx > 0 && pmFc.pm_hs_max) ? Number(pmFc.pm_hs_max).toFixed(2) : ((m.hs || 1.0) * factor).toFixed(2);
-                const rowW = ((m.w || 5.0) * factor).toFixed(1);
-                const slotClosed = isOfficialClosed && !(scope === 'AFTERNOON' && idx === 0);
-                const slotPmWarn = (!slotClosed && isPmRisk && idx > 0);
-
-                const wxCell = row.querySelector('.col-wx');
-                if (wxCell) wxCell.textContent = `🌊 ${rowHs}m 💨 ${rowW}m/s`;
-
-                const offCell = row.querySelector('.col-off');
-                if (offCell) {
-                    if (slotClosed) {
-                        const offTag = (webOfficialClosed || isOverrideActive(data)) ? '🔴 公告封島' : '🔴 實質封島';
-                        offCell.innerHTML = `<span class="bg-red-950 border border-red-500 text-red-300 px-1.5 py-0.5 rounded font-bold">${offTag}</span>`;
-                    } else if (isRealAis && isWufuDocked) {
-                        offCell.innerHTML = '<span class="bg-emerald-950 border border-emerald-500 text-emerald-300 px-1.5 py-0.5 rounded font-bold">🟢 實質開島</span>';
-                    } else {
-                        offCell.innerHTML = '<span class="bg-emerald-950 border border-emerald-500 text-emerald-300 px-1.5 py-0.5 rounded font-bold">🟢 常態營運</span>';
-                    }
-                }
-
-                const vCell = row.querySelector('.col-vessel');
-                if (vCell) {
-                    if (slotClosed && (vectorMsg.includes("返航") || webOfficialClosed || isOverrideActive(data))) {
-                        vCell.innerHTML = '<span class="bg-red-950 border border-red-500 text-red-300 px-1.5 py-0.5 rounded font-bold">🔴 返航/待命</span>';
-                    } else if (!isRealAis) {
-                        vCell.innerHTML = '<span class="bg-slate-800 border border-slate-600 text-slate-300 px-1.5 py-0.5 rounded font-bold">🛰️ 水文推演</span>';
-                    } else if (wufuMsg.includes("北岸")) {
-                        vCell.innerHTML = '<span class="bg-emerald-950 border border-emerald-500 text-emerald-300 px-1.5 py-0.5 rounded font-bold">🟢 北岸駐泊</span>';
-                    } else if (wufuMsg.includes("南岸")) {
-                        vCell.innerHTML = '<span class="bg-amber-950 border border-amber-500 text-amber-300 px-1.5 py-0.5 rounded font-bold">🟡 南岸駐泊</span>';
-                    } else if (wufuMsg.includes("烏石港")) {
-                        vCell.innerHTML = '<span class="bg-red-950 border border-red-500 text-red-300 px-1.5 py-0.5 rounded font-bold">🔴 滯烏石港</span>';
-                    } else {
-                        vCell.innerHTML = '<span class="bg-amber-950 border border-amber-500 text-amber-300 px-1.5 py-0.5 rounded font-bold">🟡 島周巡弋</span>';
-                    }
-                }
-
-                const gCell = row.querySelector('.col-guer');
-                if (gCell) {
-                    if (slotClosed || Number(rowHs) > 1.85) gCell.innerHTML = '<span class="bg-red-950 border border-red-500 text-red-300 px-1.5 py-0.5 rounded font-bold">🔴 停航避浪</span>';
-                    else if (slotPmWarn) gCell.innerHTML = '<span class="bg-amber-950 border border-amber-500 text-amber-300 px-1.5 py-0.5 rounded font-bold">🟡 準備早退</span>';
-                    else if (Number(rowHs) > 0.95) gCell.innerHTML = '<span class="bg-amber-950 border border-amber-500 text-amber-300 px-1.5 py-0.5 rounded font-bold">🟡 移防南岸</span>';
-                    else gCell.innerHTML = '<span class="bg-emerald-950 border border-emerald-500 text-emerald-300 px-1.5 py-0.5 rounded font-bold">🟢 北岸靠泊</span>';
-                }
-
-                const gemCell = row.querySelector('.col-gem');
-                if (gemCell) {
-                    if (slotClosed || dec.includes("剛性熔斷")) gemCell.innerHTML = '<span class="bg-red-950 border border-red-500 text-red-300 px-1.5 py-0.5 rounded font-bold">🔴 VETO</span>';
-                    else if (slotPmWarn) gemCell.innerHTML = '<span class="bg-amber-950 border border-amber-500 text-amber-300 px-1.5 py-0.5 rounded font-bold">⏱️ Q3 動態開窗</span>';
-                    else if (dec.includes("南岸") || Number(rowHs) > 0.95) gemCell.innerHTML = '<span class="bg-amber-950 border border-amber-500 text-amber-300 px-1.5 py-0.5 rounded font-bold">🟡 Q2 游擊調撥</span>';
-                    else gemCell.innerHTML = '<span class="bg-emerald-950 border border-emerald-500 text-emerald-300 px-1.5 py-0.5 rounded font-bold">🟢 Q1 全線開放</span>';
-                }
-            });
-
-            const forecasts = data.daily_forecast || [];
-            for (let d = 1; d <= 6; d++) {
-                const row = document.querySelector('.row-d' + d);
-                if (!row) continue;
-                const fc = forecasts[d] || {};
-                const dDate = fc.date ? `📅 D+${d} (${fc.date})` : `📅 D+${d}`;
-                const fHs = fc.hs_max !== undefined ? fc.hs_max : (1.10 - d * 0.08).toFixed(2);
-                const fW = fc.w_max !== undefined ? fc.w_max : (8.0 - d * 0.4).toFixed(1);
-
-                const dateCell = row.querySelector('.col-date');
-                if (dateCell) dateCell.textContent = dDate;
-                const wxCell = row.querySelector('.col-wx');
-                if (wxCell) wxCell.textContent = `🌊 ${Number(fHs).toFixed(2)}m 💨 ${Number(fW).toFixed(1)}m/s`;
-
-                const isHigh = Number(fHs) > 1.85;
-                const isMed = Number(fHs) > 0.95;
-
-                const offCell = row.querySelector('.col-off');
-                if (offCell) {
-                    if (d === 1 && isTmrClosed) offCell.innerHTML = '<span class="bg-red-950 border border-red-500 text-red-300 px-1.5 py-0.5 rounded font-bold">🔴 官方公告封島</span>';
-                    else if (isHigh) offCell.innerHTML = '<span class="bg-red-950 border border-red-500 text-red-300 px-1.5 py-0.5 rounded font-bold">🔴 預警封島</span>';
-                    else if (isMed) offCell.innerHTML = '<span class="bg-amber-950 border border-amber-500 text-amber-300 px-1.5 py-0.5 rounded font-bold">🟡 條件評估</span>';
-                    else offCell.innerHTML = '<span class="bg-emerald-950 border border-emerald-500 text-emerald-300 px-1.5 py-0.5 rounded font-bold">🟢 正常開放</span>';
-                }
-                const vCell = row.querySelector('.col-vessel');
-                if (vCell) vCell.innerHTML = isHigh ? '<span class="bg-red-950 border border-red-500 text-red-300 px-1.5 py-0.5 rounded font-bold">🔴 難靠泊</span>' : (isMed ? '<span class="bg-amber-950 border border-amber-500 text-amber-300 px-1.5 py-0.5 rounded font-bold">🟡 南岸試靠</span>' : '<span class="bg-emerald-950 border border-emerald-500 text-emerald-300 px-1.5 py-0.5 rounded font-bold">🟢 北岸靠泊</span>');
-                const gCell = row.querySelector('.col-guer');
-                if (gCell) gCell.innerHTML = isHigh ? '<span class="bg-red-950 border border-red-500 text-red-300 px-1.5 py-0.5 rounded font-bold">🔴 全線避浪</span>' : (isMed ? '<span class="bg-amber-950 border border-amber-500 text-amber-300 px-1.5 py-0.5 rounded font-bold">🟡 移防南岸</span>' : '<span class="bg-emerald-950 border border-emerald-500 text-emerald-300 px-1.5 py-0.5 rounded font-bold">🟢 全線開窗</span>');
-                const gemCell = row.querySelector('.col-gem');
-                if (gemCell) gemCell.innerHTML = isHigh ? '<span class="bg-red-950 border border-red-500 text-red-300 px-1.5 py-0.5 rounded font-bold">🔴 VETO</span>' : (isMed ? '<span class="bg-amber-950 border border-amber-500 text-amber-300 px-1.5 py-0.5 rounded font-bold">🟡 Q2 游擊調撥</span>' : '<span class="bg-emerald-950 border border-emerald-500 text-emerald-300 px-1.5 py-0.5 rounded font-bold">🟢 Q1 全線開放</span>');
-            }
-        }
-
         function applyLiveData(data) {
-            if (!data) return;
-            cachedLivePayload = data;
-            currentWufuCoords = parseCoordsFromPayload(data);
-
-            const marqueeEl = document.getElementById('marqueeText');
-            const marqueeBox = document.getElementById('marqueeContainer');
-            const headerEl = document.getElementById('tacticalHeader');
-            const dec = data.decision || '';
-            if (marqueeEl) marqueeEl.textContent = data.marquee_msg || '';
-
-            if (marqueeBox && headerEl) {
-                if (dec.includes('剛性熔斷') || data.official_veto === 1 || data.web_official_veto === 1) {
-                    marqueeBox.className = 'bg-red-900/90 border border-red-500 text-white rounded-lg p-2 mb-2 shadow-lg flex items-center overflow-hidden transition-colors';
-                    headerEl.style.borderLeftColor = '#ef4444';
-                } else if (dec.includes('調撥') || dec.includes('南岸') || dec.includes('觀望') || dec.includes('預警') || dec.includes('開窗')) {
-                    marqueeBox.className = 'bg-amber-900/90 border border-amber-500 text-white rounded-lg p-2 mb-2 shadow-lg flex items-center overflow-hidden transition-colors';
-                    headerEl.style.borderLeftColor = '#facc15';
-                } else {
-                    marqueeBox.className = 'bg-emerald-900/90 border border-emerald-500 text-white rounded-lg p-2 mb-2 shadow-lg flex items-center overflow-hidden transition-colors';
-                    headerEl.style.borderLeftColor = '#10b981';
-                }
-            }
-
-            if (data.state_hash && document.getElementById('lblStateHash')) {
-                document.getElementById('lblStateHash').textContent = 'HASH: ' + data.state_hash.slice(0, 8);
-            }
-
-            const ovBadge = document.getElementById('lblOverrideBadge');
-            if (ovBadge) {
-                if (isOverrideActive(data)) {
-                    ovBadge.textContent = '🔒 雙重覆寫鎖生效中 (至 17:30)';
-                    ovBadge.className = 'text-[10px] bg-red-900 text-white border border-red-400 px-1.5 py-0.5 rounded font-bold';
-                } else {
-                    ovBadge.textContent = '未啟用覆寫 (自動仲裁)';
-                    ovBadge.className = 'text-[10px] text-amber-300 border border-amber-500/50 px-1.5 py-0.5 rounded';
-                }
-            }
-
-            const diag = data.scraper_diagnostics || {};
-            if (document.getElementById('txtScraperAudit')) {
-                const snippet = diag.raw_snippet || data.official_body || '尚未取得爬蟲診斷';
-                document.getElementById('txtScraperAudit').textContent = `[${data.announcement_source || 'official_web'}] ${snippet}`;
-            }
-            if (document.getElementById('txtScraperCheckedAt')) {
-                document.getElementById('txtScraperCheckedAt').textContent = diag.checked_at || data.updated_at || '--';
-            }
-
+            if (!data || !data.updated_at) return;
+            const m = data.metrics || {};
             const qm = data.qimen_matrix || (data.rl_intel_match && data.rl_intel_match.qimen_matrix) || {};
             const rl = data.rl_intel_match || {};
-            if (document.getElementById('txtQimenHeaven')) document.getElementById('txtQimenHeaven').textContent = qm.qimen_heaven || '--';
-            if (document.getElementById('txtQimenEarth')) document.getElementById('txtQimenEarth').textContent = qm.qimen_earth || '--';
-            if (document.getElementById('txtQimenGate')) document.getElementById('txtQimenGate').textContent = qm.qimen_gate || '--';
-            if (document.getElementById('txtQimenDeity')) document.getElementById('txtQimenDeity').textContent = qm.qimen_deity || '--';
-            if (document.getElementById('txtRlMatchBadge') && rl.match_score !== undefined) {
-                document.getElementById('txtRlMatchBadge').textContent = `11D匹配度: ${rl.match_score}% ${rl.is_decisive_80 ? '(≥85%收斂)' : '(<85%觀望)'}`;
-            }
-            if (document.getElementById('txtRlSuggestion') && rl.suggestion) {
-                document.getElementById('txtRlSuggestion').textContent = rl.suggestion;
-            }
-            const tpInfo = data.rl_training_plan || {};
-            const kvInfo = data.learned_key_values || {};
-            if (document.getElementById('txtRlTrainingPlan') && tpInfo.total_training_samples) {
-                document.getElementById('txtRlTrainingPlan').textContent = `📊 ${tpInfo.time_horizon_span || '2016–2026'} ｜ 樣本: ${tpInfo.total_training_samples} 筆 (LOOCV準確率: ${tpInfo.loocv_accuracy_pct}%) ｜ 提煉關鍵值: 北岸Hs≤${kvInfo.hs_pier_north_crit ?? 0.95}m, 長浪Tp≥${kvInfo.tp_swell_crit ?? 12.0}s, 氣壓ΔP≤${kvInfo.pressure_3h_crit ?? -1.4}hPa`;
-            }
-            const fw = data.four_way_summary || {};
-            const pmFc = data.pm_forecast || {};
-            const m = data.metrics || {};
-            cachedMetrics = m;
-
-            if (document.getElementById('txt4WayPos')) document.getElementById('txt4WayPos').textContent = fw.pos || data.official_wufu_status || '--';
-            if (document.getElementById('txt4WayTraj')) document.getElementById('txt4WayTraj').textContent = pmFc.afternoon_risk ? pmFc.risk_label : (fw.traj || data.official_wufu_vector || '--');
-            if (document.getElementById('txt4WayPhys')) {
-                const pStr = m.p_veto !== undefined ? ` (P_veto=${Number(m.p_veto).toFixed(2)})` : '';
-                document.getElementById('txt4WayPhys').textContent = (fw.phys || '--') + pStr;
-            }
-            if (document.getElementById('txt4WayOff')) document.getElementById('txt4WayOff').textContent = fw.off || data.effective_official_label || '--';
-
-            const trustEl = document.getElementById('lblTrustScore');
-            if (trustEl) trustEl.textContent = data.trust_score || '96.0%';
-
-            const wufuEl = document.getElementById('txtWufuDockDesc');
-            if (wufuEl) wufuEl.textContent = data.official_wufu_status || '';
-
-            if (data.official_wufu_position) document.getElementById('txtCoordWufu').textContent = data.official_wufu_position;
-            if (data.official_wufu_dist_wushi) document.getElementById('txtDistWushi').textContent = data.official_wufu_dist_wushi;
-            if (data.official_wufu_dist_piers) document.getElementById('txtDistPiers').textContent = data.official_wufu_dist_piers;
-            if (data.official_wufu_vector) document.getElementById('txtWufuVector').textContent = data.official_wufu_vector;
-
             const cctv = data.cctv_status || {};
-            if (cctv.north_cam_status) document.getElementById('lblCctvNorthStatus').textContent = cctv.north_cam_status;
-            if (cctv.south_cam_status) document.getElementById('lblCctvSouthStatus').textContent = cctv.south_cam_status;
-            if (cctv.visual_eye_status) document.getElementById('txtCctvEyeSummary').textContent = cctv.visual_eye_status;
+            const fw = data.four_way_summary || {};
 
-            const ty = data.typhoon_info || {};
-            if (ty.warning) document.getElementById('txtTyphoonWarning').textContent = ty.warning;
-            if (ty.name) document.getElementById('txtTyphoonName').textContent = ty.name;
-            if (ty.distance) document.getElementById('txtTyphoonDist').textContent = ty.distance;
-            if (ty.eta) document.getElementById('txtTyphoonEta').textContent = ty.eta;
+            document.getElementById('txtTrustBadge').textContent = data.trust_score || '--';
+            document.getElementById('txtUpdatedAt').textContent = `更新: ${data.updated_at} | 來源: ${m.data_source || 'LIVE'}`;
+            document.getElementById('txtMarquee').textContent = data.marquee_msg || '--';
+            document.getElementById('txtWindowName').textContent = data.current_window_name || '--';
+            document.getElementById('txtFinalDecision').textContent = data.decision || '--';
+            document.getElementById('txtConsensusStatus').textContent = data.consensus_status || '--';
 
-            if (m.pressure !== undefined) document.getElementById('txtPressureVal').textContent = m.pressure + ' hPa';
-            if (m.pressure_3h !== undefined) {
-                const sign = m.pressure_3h > 0 ? '+' : '';
-                document.getElementById('txtPressureTrend').textContent = sign + m.pressure_3h + ' hPa/3h';
-            }
-            if (m.tp !== undefined) {
-                const tpEl = document.getElementById('txtTpVal');
-                tpEl.textContent = 'Tp: ' + m.tp + ' s' + (m.tp >= 12.0 ? ' (消能瓦解)' : (m.tp >= 11.5 ? ' (長浪)' : ''));
-                tpEl.className = m.tp >= 12.0 ? 'text-red-400' : 'text-sky-300';
-            }
-            if (m.hs !== undefined) {
-                const hsEl = document.getElementById('txtHsVal');
-                hsEl.textContent = 'Hs: ' + m.hs + 'm';
-                hsEl.className = m.hs >= 1.60 ? 'text-red-400' : 'text-amber-300';
-            }
-            if (m.e_net !== undefined && m.p_veto !== undefined && document.getElementById('txtEnergyTensor')) {
-                document.getElementById('txtEnergyTensor').textContent = `E=${Number(m.e_net).toFixed(2)} / P=${Number(m.p_veto).toFixed(2)}`;
-            }
+            document.getElementById('txtOffLabel').textContent = fw.off || data.effective_official_label || '--';
+            document.getElementById('txtWufuPos').textContent = fw.pos || data.official_wufu_status || '--';
+            document.getElementById('txtWufuVec').textContent = fw.traj || data.official_wufu_vector || '--';
+            document.getElementById('txtPhysBadge').textContent = fw.phys || '--';
 
-            if (m.hs_pier_north !== undefined) document.getElementById('txtHsPierNorth').textContent = m.hs_pier_north + ' m';
-            if (m.hs_pier_south !== undefined) document.getElementById('txtHsPierSouth').textContent = m.hs_pier_south + ' m';
-            if (m.weff !== undefined) {
-                document.getElementById('txtWeffValNorth').textContent = m.weff + ' m/s';
-                document.getElementById('txtWeffValSouth').textContent = (m.weff * 0.85).toFixed(2) + ' m/s';
-                document.getElementById('txtWeffVal').textContent = 'Weff: ' + m.weff + ' m/s';
-            }
-            if (m.delta_theta !== undefined) document.getElementById('txtMonsoonAngle').textContent = 'Δθ=' + m.delta_theta + '°';
-            if (m.ukc_north !== undefined) document.getElementById('txtUkcNorth').textContent = m.ukc_north + ' m';
-            if (m.ukc_south !== undefined) document.getElementById('txtUkcSouth').textContent = m.ukc_south + ' m';
-            if (m.fb_north !== undefined) document.getElementById('txtFbNorth').textContent = m.fb_north + ' m';
-            if (m.fb_south !== undefined) document.getElementById('txtFbSouth').textContent = m.fb_south + ' m';
+            document.getElementById('txtEngBerthBadge').textContent = m.south_pier_closed ? '南岸災損封閉｜北岸單泊位' : '南北雙泊位可用';
+            document.getElementById('txtFerryUkcPair').textContent = `客輪北:${m.ukc_north}m / 南:${m.ukc_south}m (五福北:${m.ukc_wufu_north}m)`;
+            document.getElementById('txtTideDatumInfo').textContent = `潮位 η=${m.tide}m | 熱泉峰值 ${m.milk_sea_peak || '--'}`;
 
-            const sw = data.swell_forecast || {};
-            const swellBox = document.getElementById('swellAlertBox');
-            if (sw.status_tag) document.getElementById('lblSwellTag').textContent = sw.status_tag;
-            if (sw.impact_window_str) document.getElementById('txtImpactWindow').textContent = sw.impact_window_str;
-            if (sw.advice) document.getElementById('txtSwellAdvice').textContent = '💡 預警說明：' + sw.advice;
-            if (swellBox) {
-                swellBox.className = sw.is_swell_alert
-                    ? 'bg-red-950/80 border border-red-500/80 p-2.5 rounded-lg space-y-1 transition-colors'
-                    : 'bg-emerald-950/40 border border-emerald-500/50 p-2.5 rounded-lg space-y-1 transition-colors';
+            document.getElementById('txtQimenHeaven').textContent = qm.qimen_heaven || '--';
+            document.getElementById('txtQimenEarth').textContent = qm.qimen_earth || '--';
+            document.getElementById('txtQimenGate').textContent = qm.qimen_gate || '--';
+            document.getElementById('txtQimenDeity').textContent = qm.qimen_deity || '--';
+            if (rl.match_score !== undefined) {
+                document.getElementById('txtRlMatchBadge').textContent = `14D匹配度: ${rl.match_score}% ${rl.is_decisive_85 ? '(≥85%高置信收斂)' : '(<85%觀望)'}`;
             }
+            document.getElementById('txtRlSuggestion').textContent = rl.suggestion || '--';
 
-            updateScheduleTable(data);
-            drawCompass(m);
-            drawPierProfile(currentProfileMode, m);
-            drawRadarChart(currentRadarMode, m);
+            document.getElementById('txtCctvModeBadge').textContent = cctv.cctv_mode || '--';
+            document.getElementById('txtNorthCam').textContent = cctv.north_cam_status || '--';
+            document.getElementById('txtSouthCam').textContent = cctv.south_cam_status || '--';
+            document.getElementById('txtVisualEye').textContent = cctv.visual_eye_status || '--';
+
+            document.getElementById('txtWaveRaw').textContent = `${m.hs}m / ${m.tp}s`;
+            document.getElementById('txtWavePier').textContent = `北 ${m.hs_pier_north}m / 南 ${m.hs_pier_south}m`;
+            document.getElementById('txtWindEff').textContent = `${m.weff} m/s (${m.delta_theta}°)`;
+            document.getElementById('txtPveto').textContent = `${(Number(m.p_veto || 0) * 100).toFixed(1)}% (E=${m.e_net})`;
         }
 
-        async function fetchLiveStatus() {
-            setHeartbeatStatus('syncing', 'API 同步中...');
-            let baseData = cachedLivePayload ? JSON.parse(JSON.stringify(cachedLivePayload)) : {};
-            let gotAnyData = Object.keys(baseData).length > 0;
-
-            if (window.location.protocol.startsWith('http')) {
-                try {
-                    const cacheBuster = Date.now() + '_' + Math.random().toString(36).substring(2, 6);
-                    const res = await fetch(`data/live_status.json?v=${cacheBuster}`, { cache: 'no-store' });
-                    if (res.ok) {
-                        baseData = await res.json();
-                        gotAnyData = true;
-                    }
-                } catch (e) {}
-            }
-
-            // 檢查本機持久化覆寫鎖或雲端覆寫鎖
-            const localOv = getActiveLocalOverride();
-            if (localOv) {
-                baseData.manual_override = localOv;
-                baseData.web_official_veto = 1;
-                baseData.announcement_scope = localOv.scope || 'FULL_DAY';
-                baseData.official_body = localOv.reason || baseData.official_body;
-            }
-
-            const lockedByOverride = isOverrideActive(baseData);
-            const webOfficialVeto = (baseData.web_official_veto === 1);
-            const isRealAis = Boolean(baseData.official_wufu_is_real_ais);
-
-            const lat = 24.8425, lon = 121.9510;
-            const marineUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}&current=wave_height,wave_period,swell_wave_height,swell_wave_period&hourly=wave_height,wave_period,swell_wave_period&daily=wave_height_max,wave_period_max&forecast_days=7&timezone=Asia%2FTaipei`;
-            const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=wind_speed_10m,wind_direction_10m,surface_pressure&hourly=surface_pressure,wind_speed_10m&daily=wind_speed_10m_max&wind_speed_unit=ms&forecast_days=7&timezone=Asia%2FTaipei`;
-
+        (function init() {
             try {
-                const [marineRes, weatherRes] = await Promise.all([fetch(marineUrl), fetch(weatherUrl)]);
-                if (marineRes.ok && weatherRes.ok) {
-                    const marine = await marineRes.json();
-                    const weather = await weatherRes.json();
-
-                    const hs = Number((marine.current?.wave_height ?? 1.0).toFixed(2));
-                    const tp = Number((marine.current?.swell_wave_period || marine.current?.wave_period || 8.0).toFixed(1));
-                    const w = Number((weather.current?.wind_speed_10m ?? 5.0).toFixed(1));
-                    const windDir = weather.current?.wind_direction_10m ?? 45;
-                    const pressure = Number((weather.current?.surface_pressure ?? 1013.0).toFixed(1));
-
-                    const nowCst = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Taipei' }));
-                    const hr = nowCst.getHours();
-                    const hPress = weather.hourly?.surface_pressure || [];
-                    const p3h = (hPress.length > hr && hr >= 3) ? Number((hPress[hr] - hPress[hr - 3]).toFixed(1)) : 0.0;
-
-                    const hHs = marine.hourly?.wave_height || [];
-                    const hTp = marine.hourly?.swell_wave_period || marine.hourly?.wave_period || [];
-                    const hsSlope3h = (hHs.length > hr + 3 && hHs[hr] != null && hHs[hr + 3] != null)
-                        ? Number((hHs[hr + 3] - hHs[hr]).toFixed(2)) : 0.0;
-                    const pmHsVals = hHs.slice(12, 18).filter(v => v != null);
-                    const pmTpVals = hTp.slice(12, 18).filter(v => v != null);
-                    const pmHsMax = Number((pmHsVals.length ? Math.max(hs, ...pmHsVals) : hs).toFixed(2));
-                    const pmTpMax = Number((pmTpVals.length ? Math.max(tp, ...pmTpVals) : tp).toFixed(1));
-
-                    // 與 Python core/gem_physics.py 100% 統一之 V66.5 物理方程
-                    const kdSPm = pmTpMax >= 12.0 ? 1.00 : 0.72;
-                    const afternoonRisk = ((pmTpMax >= 12.0 && pmHsMax * kdSPm > 1.13) || (pmHsMax * kdSPm > 1.13) || (hsSlope3h >= 0.30 && pmHsMax >= 1.45));
-                    const riskLabel = afternoonRisk
-                        ? `🟡 午後封島高風險預警 (PM Hs=${pmHsMax}m, Tp=${pmTpMax}s, 斜率${hsSlope3h >= 0 ? '+' : ''}${hsSlope3h}m/3h)`
-                        : `🟢 午後海象受控 (PM Hs=${pmHsMax}m, Tp=${pmTpMax}s)`;
-
-                    const deltaTheta = Math.round(Math.min(180, Math.abs(((windDir - 45 + 180) % 360) - 180)));
-                    const kw = deltaTheta < 35 ? 0.78 : (deltaTheta < 45 ? 0.88 : 1.00);
-                    const weff = Number((w * Math.abs(Math.cos(deltaTheta * Math.PI / 180)) * kw).toFixed(2));
-                    const kdNorth = tp >= 12.0 ? 1.00 : 0.883;
-                    const kdSouth = tp >= 12.0 ? 1.00 : 0.72;
-                    const hsNorth = Number((hs * kdNorth).toFixed(2));
-                    const hsSouth = Number((hs * kdSouth).toFixed(2));
-
-                    const tideEst = Number((0.85 + 0.45 * Math.sin(2 * Math.PI * (hr + nowCst.getMinutes() / 60) / 12.42)).toFixed(2));
-                    const squatNorth = computeSquatJs(12.5, 8.50);
-                    const squatSouth3kt = computeSquatJs(3.0, 9.80);
-                    const ukcNorth = Number(((8.50 + tideEst) - (1.20 + squatNorth) - hsNorth).toFixed(2));
-                    const ukcSouth = Number(((9.80 + tideEst) - (1.20 + squatSouth3kt) - hsSouth).toFixed(2));
-
-                    const cvRate = Number(Math.max(0, (hs - 1.25) * 1.55 + (tp >= 12.0 && hs >= 1.5 ? 0.60 : 0)).toFixed(2));
-                    const overtopPct = Number(Math.min(100, cvRate * 12.5).toFixed(1));
-                    const baseFb = Number((3.20 - tideEst).toFixed(2));
-                    const fbNorth = cvRate > 0.0 ? 0.15 : baseFb;
-                    const fbSouth = cvRate > 0.0 ? 0.15 : baseFb;
-
-                    const activeHs = hsNorth <= 1.13 ? hsNorth : hsSouth;
-                    const activeUkc = hsNorth <= 1.13 ? ukcNorth : ukcSouth;
-                    const activeFb = hsNorth <= 1.13 ? fbNorth : fbSouth;
-                    const activeSquat = hsNorth <= 1.13 ? squatNorth : squatSouth3kt;
-                    const kFlux = Number((activeHs + weff * 0.1 + activeSquat).toFixed(4));
-                    const vImpedance = Number(Math.max(0.05, 0.5 * activeUkc + 0.5 * activeFb).toFixed(4));
-                    const eNet = Number((kFlux / vImpedance).toFixed(4));
-                    const pVeto = Number((1.0 / (1.0 + Math.exp(-(eNet - 1.00) / (0.25 * 0.85)))).toFixed(4));
-
-                    const dailyForecast = [];
-                    const mDates = marine.daily?.time || [];
-                    for (let i = 0; i < Math.min(7, mDates.length); i++) {
-                        dailyForecast.push({
-                            date: mDates[i].slice(5),
-                            hs_max: marine.daily?.wave_height_max?.[i] ?? hs,
-                            tp_max: marine.daily?.wave_period_max?.[i] ?? tp,
-                            w_max: weather.daily?.wind_speed_10m_max?.[i] ?? w
-                        });
-                    }
-
-                    const cgSpeed = Number(((9.81 * tp) / (4 * Math.PI)).toFixed(2));
-                    const cgKnots = Number((cgSpeed * 1.94384).toFixed(1));
-                    const isSwellAlert = (tp >= 12.0 && hs >= 1.13) || afternoonRisk;
-
-                    baseData.metrics = {
-                        hs: hs, tp: tp, w: w, weff: weff, kw: kw, delta_theta: deltaTheta,
-                        pressure: pressure, pressure_3h: p3h, tide: tideEst,
-                        kd_north: kdNorth, kd_south: kdSouth,
-                        hs_pier_north: hsNorth, hs_pier_south: hsSouth,
-                        squat_north: squatNorth, squat_south_3kt: squatSouth3kt,
-                        ukc_north: ukcNorth, ukc_south: ukcSouth,
-                        fb_north: fbNorth, fb_south: fbSouth, cv_rate: cvRate,
-                        k_flux: kFlux, v_impedance: vImpedance, e_net: eNet, p_veto: pVeto
-                    };
-                    baseData.daily_forecast = dailyForecast;
-                    baseData.pm_forecast = {
-                        pm_hs_max: pmHsMax, pm_tp_max: pmTpMax,
-                        hs_slope_3h: hsSlope3h, afternoon_risk: afternoonRisk, risk_label: riskLabel
-                    };
-                    baseData.swell_forecast = {
-                        is_swell_alert: isSwellAlert,
-                        status_tag: (tp >= 12.0 && hs >= 1.13) ? '🔴 高度漫頂共振期 (Kd=1.00)' : (afternoonRisk ? '🟡 午後長浪湧升預警' : '🟢 海象平穩受控'),
-                        impact_window_str: (tp >= 12.0 && hs >= 1.13) ? '未來 1~4 小時 (長浪共振能量集中)' : (afternoonRisk ? '11:20 止登 / 14:20 清島 (逐時波譜顯示午後轉惡)' : '無明顯長浪湧浪漫頂威脅'),
-                        advice: afternoonRisk ? `目前波高 Hs=${hs}m 尚可，但未來 3h 斜率 ${hsSlope3h >= 0 ? '+' : ''}${hsSlope3h}m，午後預估達 Hs=${pmHsMax}m / Tp=${pmTpMax}s，嚴防下午臨時封島。` : `目前外海波高 Hs=${hs}m、週期 Tp=${tp}s，符合靠泊安全線。`,
-                        cg_speed_ms: cgSpeed, cg_knots: cgKnots
-                    };
-                    baseData.cctv_status = {
-                        north_cam_status: cvRate > 0.0 ? `🔴 越浪覆寫 FB=0.15m (${cvRate} p/min)` : `🟢 LIVE 30FPS (FB ${fbNorth}m)`,
-                        south_cam_status: cvRate > 0.0 ? `🔴 越浪覆寫 FB=0.15m (${cvRate} p/min)` : `🟢 LIVE 30FPS (FB ${fbSouth}m)`,
-                        visual_eye_status: cvRate > 0.0 ? '🔴 Vision-PINN 偵測引橋越浪 (CV>0 強制乾舷壓制 0.15m)' : '🟢 Vision-PINN 畫面顯示碼頭乾舷合規'
-                    };
-
-                    if (lockedByOverride) {
-                        const activeOv = localOv || baseData.manual_override;
-                        applyOverrideLockToPayload(baseData, activeOv);
-                    } else {
-                        const inHours = isCstBoatHours();
-                        const isDocked = Boolean(baseData.official_wufu_status?.includes('靠泊'));
-                        const southClosed = (baseData.metrics?.south_pier_closed !== false);
-                        if (!baseData.official_wufu_status) baseData.official_wufu_status = inHours ? '🔴 五福號船班時段停泊烏石港未出港 (水文推演)' : '🌙 五福號非營運時段停泊烏石港母港 (水文推演)';
-                        if (!baseData.official_wufu_dist_wushi) baseData.official_wufu_dist_wushi = '0.0 km';
-                        if (!baseData.official_wufu_dist_piers) baseData.official_wufu_dist_piers = '10678.6m / 10400.2m';
-                        if (!baseData.official_wufu_vector) baseData.official_wufu_vector = '📡 TDX雙通道監測中 (水文推演備援)';
-                        const northUsable = (hsNorth <= 0.95 && weff <= 8.50 && ukcNorth >= 1.50 && fbNorth >= 0.50);
-                        const southUsable = (!southClosed && hsSouth <= 1.13 && weff <= 10.17 && ukcSouth >= 1.50 && fbSouth >= 0.50);
-                        const hardVeto = (!northUsable && !southUsable);
-                        const effVeto = (isRealAis && inHours && isDocked) ? 0 : ((webOfficialVeto || hardVeto || pVeto > 0.80) ? 1 : 0);
-
-                        let baseMode = '🔴 0.0% 物理 VETO 熔斷（禁止靠泊）';
-                        if (effVeto === 0) {
-                            if (afternoonRisk && inHours) baseMode = '⏱️ Q3 動態開窗 (11:20 剛性止登 / 14:20 強制清島)';
-                            else if ((0.20 <= pVeto && pVeto <= 0.80) || tideEst < 0.40 || (35 <= deltaTheta && deltaTheta < 45) || (hsNorth > 0.95 && hsSouth <= 1.13)) baseMode = '🟡 Q2 游擊調撥 (移防南岸靠泊 / 限速 <= 3.0 kts)';
-                            else baseMode = '🟢 100.0% Q1 全線開放 (靠泊北岸主泊位)';
-                        } else if (webOfficialVeto) {
-                            const scopeLabel = baseData.announcement_scope === 'AFTERNOON' ? '下午封島半天' : '官方公告封島';
-                            baseMode = `🔴 0.0% 物理 VETO 熔斷（${scopeLabel}）`;
-                        }
-
-                        const decision = (!inHours && !webOfficialVeto)
-                            ? (effVeto === 1 ? '🌙 夜間休整期（預警：🔴 物理 VETO 熔斷）' : `🌙 夜間休整期（預估開窗：${baseMode}）`)
-                            : baseMode;
-
-                        baseData.decision = decision;
-                        baseData.official_veto = effVeto;
-                        baseData.effective_official_label = (isRealAis && inHours && isDocked)
-                            ? '🟢 實質開島 (五福號駐島戒護)'
-                            : (webOfficialVeto ? '🔴 官方公告封島' : (effVeto === 1 ? '🔴 物理預警封島' : (inHours ? '🟢 常態營運' : '🌙 夜間休整 (海象合規)')));
-                        baseData.four_way_summary = { ...(baseData.four_way_summary || {}), off: baseData.effective_official_label };
-                        const cstTimeStr = new Date().toLocaleTimeString('zh-TW', { hour12: false, timeZone: 'Asia/Taipei' });
-                        const titleShown = baseData.official_title || baseData.effective_official_label;
-                        const pmTag = afternoonRisk ? ` ｜ ${riskLabel}` : '';
-                        baseData.marquee_msg = `📢 官方實質判定：${titleShown} ｜ 🚢 位置與路徑：${baseData.official_wufu_status} ｜ 🤖 GEM 四維仲裁：${decision} (Hs:${hs}m, Tp:${tp}s, 南/北折算:${hsSouth}/${hsNorth}m)${pmTag} ｜ ⏱️ 校核：${cstTimeStr} CST`;
-                    }
-                    gotAnyData = true;
-                }
-            } catch (apiErr) {}
-
-            if (gotAnyData) {
-                syncSuccessCount++;
-                const syncTime = new Date().toLocaleTimeString('zh-TW', { hour12: false, timeZone: 'Asia/Taipei' });
-                applyLiveData(baseData);
-                setHeartbeatStatus('active', `${syncTime} (#${syncSuccessCount})`);
-            } else {
-                setHeartbeatStatus('error', '連線逾時');
-            }
-        }
-
-        function copyV665TacticalBrief() {
-            const d = cachedLivePayload || {};
-            const m = d.metrics || {};
-            const isVeto = (d.official_veto === 1 || d.web_official_veto === 1 || (d.decision || '').includes('熔斷'));
-            const brief = [
-                '【GEM-V66.5 龜山島海事戰術指揮中樞 權威總裁綜合裁示】',
-                '───────────────────────────────────────────────────────────────────',
-                `總 體 裁 定：${d.decision || '🔴 0.0% 物理 VETO 熔斷'}`,
-                `決 策 坍 縮：${isVeto ? '【不要做（全線封島禁止靠泊）】' : '【要做（依戰術時窗與泊位執行靠泊）】'} (置信度: ${d.trust_score || '96.0%'})`,
-                `碼 頭 配 置：北岸碼頭 ${isVeto ? '全線封閉禁止靠泊' : '主泊位監控中'} ｜ 南岸碼頭 ${isVeto ? '全線封閉禁止靠泊' : '權宜備援泊位'}`,
-                '【立體物理與全域能量量化依據】：',
-                `全域能量指標：陽儀動能 K = ${(m.k_flux ?? 0).toFixed(2)}, 陰儀阻抗 V = ${(m.v_impedance ?? 0).toFixed(2)}, E_net = ${(m.e_net ?? 0).toFixed(2)} (相變風險 P_veto = ${(m.p_veto ?? 0).toFixed(2)})。`,
-                `長浪頻譜消能：外海 Hs = ${(m.hs ?? 0).toFixed(2)}m, Tp = ${(m.tp ?? 0).toFixed(1)}s (Kd = ${(m.kd_south ?? 0.72).toFixed(2)}), 港池 Hs,pier = ${(m.hs_pier_south ?? 0).toFixed(2)}m (門檻 <= 1.13m)。`,
-                `風場掩蔽剪應：外海 W = ${(m.w ?? 0).toFixed(1)}m/s, 攻角 Δθ = ${(m.delta_theta ?? 0).toFixed(1)}° (Kw = ${(m.kw ?? 1.0).toFixed(2)}), 有效風速 Weff = ${(m.weff ?? 0).toFixed(2)}m/s (門檻 <= 10.17m/s)。`,
-                `水下動態裕深：潮位 η = ${(m.tide ?? 0).toFixed(2)}m, 客輪航速 V = ${isVeto ? '0.0' : '12.5'} kts (Squat = ${(m.squat_south_3kt ?? 0.15).toFixed(2)}m), 南/北岸 UKC = ${(m.ukc_south ?? 0).toFixed(2)}m / ${(m.ukc_north ?? 0).toFixed(2)}m (門檻 >= 1.50m)。`,
-                `乾舷越浪覆寫：Vision-PINN 越浪率 CV = ${(m.cv_rate ?? 0).toFixed(2)} p/min, 預留乾舷 FB = ${(m.fb_south ?? 0).toFixed(2)}m (門檻 >= 0.50m)。`,
-                `官方公告狀態：${d.effective_official_label || '--'} ｜ ${d.official_title || '--'}`
-            ].join('\n');
-            navigator.clipboard?.writeText(brief).then(() => {
-                alert('✅ 已複製 GEM-V66.5 標準戰術簡報至剪貼簿！');
-            }).catch(() => {
-                prompt('請手動複製以下 GEM-V66.5 戰術簡報：', brief);
-            });
-        }
-
-        async function forceSyncOfficialWeb() {
-            const btn = document.getElementById('btnForceSync');
-            const icon = document.getElementById('lblSyncIcon');
-            if (!btn) return;
-            btn.disabled = true;
-            btn.classList.add('opacity-75');
-            if (icon) icon.textContent = '⏳';
-            await fetchLiveStatus();
-            btn.disabled = false;
-            btn.classList.remove('opacity-75');
-            if (icon) icon.textContent = '🔄';
-        }
-
-        function changeWindyLayer(layer) {
-            ['Wind', 'Gust', 'Waves', 'Rain', 'Pressure'].forEach(function(l) {
-                var btn = document.getElementById('btnWindy' + l);
-                if (btn) {
-                    btn.className = (l.toLowerCase() === layer) ? 'bg-sky-600 text-white px-2 py-0.5 rounded font-bold' : 'bg-slate-800 text-slate-300 px-2 py-0.5 rounded';
-                }
-            });
-            var iframe = document.getElementById('windyIframe');
-            if (iframe) {
-                iframe.src = 'https://embed.windy.com/embed2.html?lat=24.842&lon=121.951&detailLat=24.842&detailLon=121.951&width=100%25&height=360&zoom=11&level=surface&overlay=' + layer + '&product=ecmwf&menu=&message=true&marker=true&calendar=now&pressure=&type=map&location=coordinates&detail=true&metricWind=m%2Fs&metricTemp=%C2%B0C&radarRange=-1';
-            }
-        }
-
-        function switchDateTab(tab) {
-            document.querySelectorAll('.date-tab-btn').forEach(function(b) {
-                b.classList.remove('bg-sky-500', 'text-white');
-                b.classList.add('bg-slate-800', 'text-slate-300');
-            });
-            const activeBtn = document.getElementById('btnTab' + (tab==='d0'?'D0':tab==='3day'?'3Day':tab==='7day'?'7Day':'All'));
-            if (activeBtn) {
-                activeBtn.classList.remove('bg-slate-800', 'text-slate-300');
-                activeBtn.classList.add('bg-sky-500', 'text-white');
-            }
-            const rows = document.querySelectorAll('.schedule-row');
-            rows.forEach(function(r) {
-                if (tab === 'all' || tab === '7day') r.style.display = 'table-row';
-                else if (tab === 'd0') r.style.display = r.classList.contains('row-d0') ? 'table-row' : 'none';
-                else if (tab === '3day') r.style.display = (r.classList.contains('row-d0') || r.classList.contains('row-d1') || r.classList.contains('row-d2')) ? 'table-row' : 'none';
-            });
-        }
-
-        function drawCompass(m) {
-            m = m || cachedMetrics || { w: 5.5, delta_theta: 35.0, weff: 4.5 };
-            var canvas = document.getElementById('compassCanvas');
-            if (!canvas) return;
-            var ctx = canvas.getContext('2d');
-            canvas.width = canvas.clientWidth * window.devicePixelRatio || 340;
-            canvas.height = canvas.clientHeight * window.devicePixelRatio || 230;
-            ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
-            var w = canvas.clientWidth, h = canvas.clientHeight;
-
-            ctx.fillStyle = '#050a14'; ctx.fillRect(0, 0, w, h);
-            var cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.36;
-
-            ctx.strokeStyle = '#1e2d4a'; ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
-
-            ctx.fillStyle = '#64748b'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
-            ctx.fillText('N (0°)', cx, cy - r - 6); ctx.fillText('S (180°)', cx, cy + r + 14);
-            ctx.fillText('E (90°)', cx + r + 20, cy + 3); ctx.fillText('W (270°)', cx - r - 20, cy + 3);
-
-            var theta = m.delta_theta !== undefined ? m.delta_theta : 35.0;
-            var startAng = -Math.PI / 2;
-            var endAng = -Math.PI / 2 + (theta * Math.PI / 180);
-            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.5; ctx.setLineDash([2, 2]);
-            ctx.beginPath(); ctx.arc(cx, cy, r * 0.45, startAng, endAng); ctx.stroke();
-            ctx.setLineDash([]);
-            ctx.fillStyle = '#facc15'; ctx.fillText('攻角 Δθ=' + theta + '°', cx + 22, cy - r * 0.25);
-
-            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
-            ctx.beginPath(); ctx.moveTo(cx, cy);
-            var endX = cx + Math.cos(endAng) * r * 0.85, endY = cy + Math.sin(endAng) * r * 0.85;
-            ctx.lineTo(endX, endY); ctx.stroke();
-            ctx.fillStyle = '#38bdf8'; ctx.fillText('W: ' + (m.w ?? 5.5) + ' m/s', endX + 15, endY - 5);
-
-            var effLen = r * 0.85 * Math.cos(theta * Math.PI / 180);
-            var isWeffOver = (m.weff ?? 4.5) > 10.17;
-            ctx.strokeStyle = isWeffOver ? '#ef4444' : '#10b981'; ctx.lineWidth = 3.0;
-            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - effLen); ctx.stroke();
-            ctx.setLineDash([]);
-            ctx.fillStyle = isWeffOver ? '#fca5a5' : '#34d399';
-            ctx.fillText('Weff: ' + (m.weff ?? 4.5) + ' m/s', cx - 35, cy - effLen / 2);
-
-            document.getElementById('lblCompassW').textContent = (m.w ?? 5.5) + ' m/s';
-            document.getElementById('lblCompassTheta').textContent = theta + '°';
-            document.getElementById('lblCompassWeff').textContent = (m.weff ?? 4.5) + ' m/s';
-            const badge = document.getElementById('badgeCompassStatus');
-            if (badge) {
-                badge.className = isWeffOver ? 'bg-red-950 text-red-300 border border-red-500 px-1.5 py-0.5 rounded text-[10px]' : 'bg-emerald-950 text-emerald-300 border border-emerald-500 px-1.5 py-0.5 rounded text-[10px]';
-                badge.textContent = isWeffOver ? '🔴 風速超標 (VETO)' : '🟢 風速合規';
-            }
-        }
-
-        function switchProfileTab(mode) {
-            currentProfileMode = mode;
-            ['south', 'north', 'compare'].forEach(function(m) {
-                var btn = document.getElementById('btnProf_' + m);
-                if (btn) {
-                    btn.className = (m === mode) ? 'px-2 py-0.5 rounded font-bold ' + (m==='south'?'bg-emerald-600 text-white':m==='north'?'bg-blue-600 text-white':'bg-purple-600 text-white') : 'bg-slate-800 text-slate-300 px-2 py-0.5 rounded';
-                }
-            });
-            drawPierProfile(mode, cachedMetrics);
-        }
-
-        function drawPierProfile(mode, m) {
-            m = m || cachedMetrics || { hs_pier_north: 0.85, hs_pier_south: 0.55, fb_north: 2.40, fb_south: 2.80 };
-            var canvas = document.getElementById('profileCanvas');
-            if (!canvas) return;
-            var ctx = canvas.getContext('2d');
-            canvas.width = canvas.clientWidth * window.devicePixelRatio || 340;
-            canvas.height = canvas.clientHeight * window.devicePixelRatio || 220;
-            ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
-            var w = canvas.clientWidth, h = canvas.clientHeight;
-
-            ctx.fillStyle = '#050a14'; ctx.fillRect(0, 0, w, h);
-            ctx.fillStyle = '#1e293b'; ctx.fillRect(0, h - 22, w, 22);
-            ctx.fillStyle = '#94a3b8'; ctx.font = '10px monospace'; ctx.textAlign = 'right';
-            ctx.fillText('⚓ 海床地形 (-9.8m / -8.5m)', w - 10, h - 7);
-
-            var isNorthOver = (m.fb_north < 0.50 || m.hs_pier_north > 0.95);
-            var isSouthOver = (m.fb_south < 0.50 || m.hs_pier_south > 1.13);
-
-            if (mode === 'south') {
-                ctx.fillStyle = '#1e3a29'; ctx.fillRect(15, 60, 80, h - 82);
-                ctx.strokeStyle = '#10b981'; ctx.lineWidth = 1.5; ctx.strokeRect(15, 60, 80, h - 82);
-                ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'left';
-                ctx.fillText('🏗️ 南岸墩', 20, h - 45); ctx.fillText('+2.80m CD', 20, h - 30);
-                ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
-                ctx.beginPath(); ctx.moveTo(15, 60); ctx.lineTo(w - 15, 60); ctx.stroke();
-                ctx.fillStyle = '#facc15'; ctx.textAlign = 'right'; ctx.fillText('冠頂: +2.80m CD', w - 15, 52);
-                ctx.strokeStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(15, 90); ctx.lineTo(w - 15, 90); ctx.stroke();
-                ctx.setLineDash([]);
-                ctx.fillStyle = '#fca5a5'; ctx.textAlign = 'left'; ctx.fillText('[南岸門檻] Hs≤1.13m, FB≥0.5m', 105, 82);
-                ctx.fillStyle = isSouthOver ? 'rgba(239, 68, 68, 0.45)' : 'rgba(16, 185, 129, 0.4)';
-                ctx.fillRect(100, isSouthOver ? 48 : 102, w - 110, h - 22 - (isSouthOver ? 48 : 102));
-                ctx.fillStyle = isSouthOver ? '#fca5a5' : '#34d399';
-                ctx.fillText(isSouthOver ? '⚠️ 南岸長湧浪超標: ' + m.hs_pier_south + 'm (VETO)' : '🌊 即時南岸波高: ' + m.hs_pier_south + 'm (安全)', 105, isSouthOver ? 38 : 122);
-            } else if (mode === 'north') {
-                ctx.fillStyle = '#1e293b'; ctx.fillRect(15, 70, 80, h - 92);
-                ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5; ctx.strokeRect(15, 70, 80, h - 92);
-                ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'left';
-                ctx.fillText('🏗️ 北岸墩', 20, h - 45); ctx.fillText('+2.50m CD', 20, h - 30);
-                ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
-                ctx.beginPath(); ctx.moveTo(15, 70); ctx.lineTo(w - 15, 70); ctx.stroke();
-                ctx.fillStyle = '#facc15'; ctx.textAlign = 'right'; ctx.fillText('冠頂: +2.50m CD', w - 15, 62);
-                ctx.strokeStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(15, 100); ctx.lineTo(w - 15, 100); ctx.stroke();
-                ctx.setLineDash([]);
-                ctx.fillStyle = '#fca5a5'; ctx.textAlign = 'left'; ctx.fillText('[北岸門檻] Hs≤0.95m, FB≥0.5m', 105, 92);
-                ctx.fillStyle = isNorthOver ? 'rgba(239, 68, 68, 0.45)' : 'rgba(16, 185, 129, 0.4)';
-                ctx.fillRect(100, isNorthOver ? 48 : 105, w - 110, h - 22 - (isNorthOver ? 48 : 105));
-                ctx.fillStyle = isNorthOver ? '#fca5a5' : '#34d399';
-                ctx.fillText(isNorthOver ? '⚠️ 北岸波高: ' + m.hs_pier_north + 'm (建議移防南岸)' : '🟢 北岸波高: ' + m.hs_pier_north + 'm (合規)', 105, isNorthOver ? 38 : 125);
-            } else {
-                ctx.fillStyle = '#1e3a29'; ctx.fillRect(15, 60, 35, h - 82);
-                ctx.fillStyle = '#1e293b'; ctx.fillRect(55, 70, 35, h - 92);
-                ctx.fillStyle = '#34d399'; ctx.textAlign = 'center'; ctx.fillText('南+2.8m', 32, 52);
-                ctx.fillStyle = '#38bdf8'; ctx.fillText('北+2.5m', 72, 62);
-                var wHalf = (w - 110) / 2;
-                ctx.fillStyle = isSouthOver ? 'rgba(239, 68, 68, 0.45)' : 'rgba(16, 185, 129, 0.35)';
-                ctx.fillRect(100, isSouthOver ? 48 : 102, wHalf, h - 22 - (isSouthOver ? 48 : 102));
-                ctx.fillStyle = isSouthOver ? '#fca5a5' : '#34d399'; ctx.textAlign = 'left'; ctx.fillText('南 (' + m.hs_pier_south + 'm)', 102, isSouthOver ? 38 : 122);
-                ctx.fillStyle = isNorthOver ? 'rgba(239, 68, 68, 0.45)' : 'rgba(16, 185, 129, 0.35)';
-                ctx.fillRect(100 + wHalf + 5, isNorthOver ? 48 : 105, wHalf - 5, h - 22 - (isNorthOver ? 48 : 105));
-                ctx.fillStyle = isNorthOver ? '#fca5a5' : '#34d399'; ctx.fillText((isNorthOver ? '北超標 (' : '北合規 (') + m.hs_pier_north + 'm)', 102 + wHalf + 5, isNorthOver ? 38 : 122);
-            }
-        }
-
-        function switchRadarTab(mode) {
-            currentRadarMode = mode;
-            ['south', 'north', 'compare'].forEach(function(m) {
-                var btn = document.getElementById('btnRadar_' + m);
-                if (btn) {
-                    btn.className = (m === mode) ? 'px-2 py-0.5 rounded font-bold ' + (m==='south'?'bg-emerald-600 text-white':m==='north'?'bg-blue-600 text-white':'bg-purple-600 text-white') : 'bg-slate-800 text-slate-300 px-2 py-0.5 rounded';
-                }
-            });
-            drawRadarChart(mode, cachedMetrics);
-        }
-
-        function drawRadarChart(mode, m) {
-            m = m || cachedMetrics || { hs_pier_north: 0.85, hs_pier_south: 0.55, weff: 4.5, fb_north: 2.40, fb_south: 2.80, ukc_north: 7.40, ukc_south: 9.00, tp: 8.5 };
-            var canvas = document.getElementById('radarCanvas');
-            if (!canvas) return;
-            var ctx = canvas.getContext('2d');
-            canvas.width = canvas.clientWidth * window.devicePixelRatio || 340;
-            canvas.height = canvas.clientHeight * window.devicePixelRatio || 210;
-            ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
-            var w = canvas.clientWidth, h = canvas.clientHeight;
-
-            ctx.fillStyle = '#050a14'; ctx.fillRect(0, 0, w, h);
-            var cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.35;
-            var numAxes = 5;
-
-            ctx.strokeStyle = '#1e2d4a'; ctx.lineWidth = 1;
-            for (var level = 1; level <= 3; level++) {
-                var lr = (r / 3) * level;
-                ctx.beginPath();
-                for (var i = 0; i < numAxes; i++) {
-                    var a = -Math.PI / 2 + (i * 2 * Math.PI / numAxes);
-                    var x = cx + Math.cos(a) * lr, y = cy + Math.sin(a) * lr;
-                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-                }
-                ctx.closePath(); ctx.stroke();
-            }
-
-            var thresholdVals = (mode === 'north') ? [0.70, 0.65, 0.60, 0.50, 0.75] : [0.80, 0.75, 0.60, 0.50, 0.75];
-            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
-            ctx.beginPath();
-            for (var i = 0; i < numAxes; i++) {
-                var a = -Math.PI / 2 + (i * 2 * Math.PI / numAxes);
-                var vr = r * thresholdVals[i];
-                var x = cx + Math.cos(a) * vr, y = cy + Math.sin(a) * vr;
-                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-            }
-            ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
-
-            var normHsS = Math.min(1.0, (m.hs_pier_south ?? 0.55) / 1.5);
-            var normHsN = Math.min(1.0, (m.hs_pier_north ?? 0.85) / 1.5);
-            var normWeff = Math.min(1.0, (m.weff ?? 4.5) / 12.0);
-            var normFbS = Math.min(1.0, Math.max(0.15, 1.0 - ((m.fb_south ?? 2.8) / 3.0)));
-            var normFbN = Math.min(1.0, Math.max(0.15, 1.0 - ((m.fb_north ?? 2.4) / 3.0)));
-            var normUkcS = Math.min(1.0, Math.max(0.15, 1.0 - ((m.ukc_south ?? 9.0) / 11.0)));
-            var normUkcN = Math.min(1.0, Math.max(0.15, 1.0 - ((m.ukc_north ?? 7.4) / 10.0)));
-            var normTp = Math.min(1.0, (m.tp ?? 8.5) / 15.0);
-
-            if (mode === 'south' || mode === 'compare') {
-                var valuesS = [normHsS, normWeff * 0.85, normFbS, normUkcS, normTp * 0.8];
-                ctx.fillStyle = 'rgba(16, 185, 129, 0.25)'; ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2;
-                ctx.beginPath();
-                for (var i = 0; i < numAxes; i++) {
-                    var a = -Math.PI / 2 + (i * 2 * Math.PI / numAxes);
-                    var vr = r * valuesS[i];
-                    var x = cx + Math.cos(a) * vr, y = cy + Math.sin(a) * vr;
-                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-                }
-                ctx.closePath(); ctx.fill(); ctx.stroke();
-            }
-
-            if (mode === 'north' || mode === 'compare') {
-                var valuesN = [normHsN, normWeff, normFbN, normUkcN, normTp];
-                ctx.fillStyle = 'rgba(239, 68, 68, 0.3)'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
-                ctx.beginPath();
-                for (var i = 0; i < numAxes; i++) {
-                    var a = -Math.PI / 2 + (i * 2 * Math.PI / numAxes);
-                    var vr = r * valuesN[i];
-                    var x = cx + Math.cos(a) * vr, y = cy + Math.sin(a) * vr;
-                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-                }
-                ctx.closePath(); ctx.fill(); ctx.stroke();
-            }
-
-            ctx.font = '9px monospace'; ctx.textAlign = 'center';
-            if (mode === 'north') {
-                ctx.fillStyle = '#fca5a5'; ctx.fillText('波高: ' + (m.hs_pier_north ?? 0.85) + 'm [≤0.95m]', cx, cy - r - 6);
-                ctx.fillStyle = '#38bdf8'; ctx.fillText('風速: ' + (m.weff ?? 4.5) + 'm/s', cx + r + 28, cy);
-                ctx.fillStyle = '#fca5a5'; ctx.fillText('乾舷: ' + (m.fb_north ?? 2.4) + 'm [≥0.50m]', cx - r - 28, cy);
-            } else {
-                ctx.fillStyle = '#34d399'; ctx.fillText('波高: ' + (m.hs_pier_south ?? 0.55) + 'm [≤1.13m]', cx, cy - r - 6);
-                ctx.fillStyle = '#34d399'; ctx.fillText('風速: ' + (m.weff ?? 4.5) + 'm/s', cx + r + 28, cy);
-                ctx.fillStyle = '#34d399'; ctx.fillText('乾舷: ' + (m.fb_south ?? 2.8) + 'm [≥0.50m]', cx - r - 28, cy);
-            }
-        }
-
-        window.addEventListener('DOMContentLoaded', function() {
-            updateLiveClock();
-            setInterval(updateLiveClock, 1000);
-
-            const initTag = document.getElementById('initial-live-data');
-            if (initTag && initTag.textContent.trim() !== 'null') {
-                try {
-                    const initData = JSON.parse(initTag.textContent);
-                    const localOv = getActiveLocalOverride();
-                    if (localOv) applyOverrideLockToPayload(initData, localOv);
-                    syncSuccessCount = 1;
-                    applyLiveData(initData);
-                    const initTime = (initData.updated_at || '').split(' ')[1] || '快照就緒';
-                    setHeartbeatStatus('active', `${initTime} (#1)`);
-                } catch (e) {}
-            }
-
-            fetchLiveStatus();
-            setInterval(fetchLiveStatus, 60000);
-        });
+                const raw = document.getElementById('initial-live-data').textContent;
+                if (raw && raw.trim().length > 2) applyLiveData(JSON.parse(raw));
+            } catch (e) {}
+            fetch('data/live_status.json?t=' + Date.now())
+                .then(r => r.ok ? r.json() : null)
+                .then(d => { if (d) applyLiveData(d); })
+                .catch(() => {});
+        })();
     </script>
 </body>
 </html>

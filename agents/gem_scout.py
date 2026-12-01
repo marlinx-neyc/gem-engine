@@ -1,6 +1,5 @@
 import re
 import json
-import time
 import math
 import urllib3
 import requests
@@ -16,7 +15,6 @@ except ImportError:
 from datetime import datetime, timedelta, timezone
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-
 CST = timezone(timedelta(hours=8))
 
 class GemScoutAgent:
@@ -43,8 +41,7 @@ class GemScoutAgent:
     def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
         R = 6371.0
         p1, p2 = math.radians(lat1), math.radians(lat2)
-        dp = math.radians(lat2 - lat1)
-        dl = math.radians(lon2 - lon1)
+        dp, dl = math.radians(lat2 - lat1), math.radians(lon2 - lon1)
         a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
         return round(R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a)), 1)
 
@@ -53,9 +50,7 @@ class GemScoutAgent:
         normalized = re.sub(r"\s+", " ", raw_text).strip()
         windows = []
         for m in re.finditer(r"龜山島", normalized):
-            start = max(0, m.start() - 60)
-            end = min(len(normalized), m.end() + 120)
-            seg = normalized[start:end].strip()
+            seg = normalized[max(0, m.start() - 60):min(len(normalized), m.end() + 120)].strip()
             if re.search(r"(封島|禁止靠泊|浪潮蓋碼頭|暫停開放|不開放登島|暫停登島|停止開放|預警性封島)", seg):
                 if seg not in windows:
                     windows.append(seg)
@@ -114,7 +109,6 @@ class GemScoutAgent:
     def fetch_facebook_announcement(self, diag_logs: list = None) -> dict:
         diag_logs = diag_logs if diag_logs is not None else []
         now_cst = datetime.now(CST)
-
         if self.fb_page_token and self.fb_page_id:
             url = f"https://graph.facebook.com/v19.0/{self.fb_page_id}/published_posts"
             params = {"access_token": self.fb_page_token, "limit": 5, "fields": "message,created_time"}
@@ -125,88 +119,46 @@ class GemScoutAgent:
                     for post in resp.json().get("data", []):
                         msg = post.get("message", "")
                         created_raw = post.get("created_time", "")
-                        pub_dt = None
-                        if created_raw:
-                            try:
-                                pub_dt = datetime.fromisoformat(created_raw.replace("Z", "+00:00")).astimezone(CST)
-                            except Exception:
-                                pub_dt = None
+                        pub_dt = datetime.fromisoformat(created_raw.replace("Z", "+00:00")).astimezone(CST) if created_raw else None
                         if "龜山島" in msg and re.search(r"(封島|暫停開放|不開放登島|暫停登島)", msg):
                             rel = self._check_date_relevance(msg, now_cst, pub_dt=pub_dt)
                             if rel["valid"]:
                                 return {
                                     "official_veto": 1 if rel["is_today"] else 0,
                                     "tomorrow_veto": 1 if rel["is_tmr"] else 0,
-                                    "scope": rel["scope"],
-                                    "wave_warning": True,
+                                    "scope": rel["scope"], "wave_warning": True,
+                                    "south_pier_closed_damage": True,
                                     "title": f"【FB 東北角之友公告】{msg[:40]}...",
-                                    "body": msg,
-                                    "source": "facebook_graph_api",
+                                    "body": msg, "source": "facebook_graph_api",
                                     "published_at": pub_dt.strftime("%Y-%m-%d %H:%M CST") if pub_dt else created_raw
                                 }
             except Exception as e:
                 diag_logs.append(f"fb_graph:ERR({type(e).__name__})")
         else:
             diag_logs.append("fb_graph:NO_TOKEN")
-
-        fb_slug = self.fb_page_id if self.fb_page_id and not self.fb_page_id.isdigit() else "necoast.nsa"
-        mbasic_url = f"https://mbasic.facebook.com/{fb_slug}"
-        try:
-            resp = requests.get(
-                mbasic_url,
-                headers={"User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Mobile Safari/537.36", "Accept-Language": "zh-TW,zh;q=0.9"},
-                timeout=6
-            )
-            diag_logs.append(f"fb_mbasic:{resp.status_code}")
-            if resp.status_code == 200 and "龜山島" in resp.text:
-                clean_txt = re.sub(r"<[^>]+>", " ", resp.text)
-                for seg in self._extract_closure_windows(clean_txt):
-                    rel = self._check_date_relevance(seg, now_cst)
-                    if rel["valid"] and (rel["is_today"] or rel["is_tmr"]):
-                        return {
-                            "official_veto": 1 if rel["is_today"] else 0,
-                            "tomorrow_veto": 1 if rel["is_tmr"] else 0,
-                            "scope": rel["scope"],
-                            "wave_warning": True,
-                            "title": f"【FB 東北角之友公開貼文】{seg[:42]}...",
-                            "body": seg,
-                            "source": "facebook_public_scrape",
-                            "published_at": now_cst.strftime("%Y-%m-%d %H:%M CST")
-                        }
-        except Exception as e:
-            diag_logs.append(f"fb_mbasic:ERR({type(e).__name__})")
-
         return None
 
     def _fetch_google_news_rss_fallback(self, now_cst: datetime, diag_logs: list) -> dict:
         for idx, rss_url in enumerate(self.news_rss_urls):
             try:
-                resp = requests.get(rss_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=6)
+                resp = requests.get(rss_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=5)
                 diag_logs.append(f"rss_{idx+1}:{resp.status_code}")
                 if resp.status_code == 200:
                     root = ET.fromstring(resp.text)
                     for item in root.findall(".//item")[:8]:
                         title = (item.findtext("title") or "").strip()
                         pub_raw = (item.findtext("pubDate") or "").strip()
-                        pub_dt = None
-                        if pub_raw:
-                            try:
-                                pub_dt = parsedate_to_datetime(pub_raw).astimezone(CST)
-                            except Exception:
-                                pub_dt = None
+                        pub_dt = parsedate_to_datetime(pub_raw).astimezone(CST) if pub_raw else None
                         if "龜山島" in title and re.search(r"(封島|暫停開放|不開放登島|暫停登島|預警性封島)", title):
                             rel = self._check_date_relevance(title, now_cst, pub_dt=pub_dt)
                             if rel["valid"] and rel["is_today"]:
                                 return {
-                                    "official_veto": 1,
-                                    "tomorrow_veto": 1 if rel["is_tmr"] else 0,
-                                    "scope": rel["scope"],
-                                    "wave_warning": True,
+                                    "official_veto": 1, "tomorrow_veto": 1 if rel["is_tmr"] else 0,
+                                    "scope": rel["scope"], "wave_warning": True,
                                     "title": f"【官方/媒體快訊】{title[:55]}",
                                     "body": f"{title} ({pub_dt.strftime('%Y-%m-%d %H:%M CST') if pub_dt else pub_raw})",
                                     "source": f"google_news_rss_{idx+1}",
-                                    "matched_url": rss_url,
-                                    "filter_reason": rel["reason"]
+                                    "matched_url": rss_url, "filter_reason": rel["reason"]
                                 }
             except Exception as e:
                 diag_logs.append(f"rss_{idx+1}:ERR({type(e).__name__})")
@@ -217,47 +169,43 @@ class GemScoutAgent:
             return override_announcement
 
         now = datetime.now(CST)
-        current_day = now.day
-        tomorrow_day = (now + timedelta(days=1)).day
         diag_logs = []
+
+        # 制度性季節規則檢核：每年 12/1 至 2/28(29) 為例行性冬令封島與開島前清淤整備期 (除專案學術/公務巡查外不開放一般登島)
+        is_winter_dredge_season = (now.month in [12, 1, 2])
 
         fb_res = self.fetch_facebook_announcement(diag_logs)
         if fb_res and (fb_res.get("official_veto") == 1 or fb_res.get("tomorrow_veto") == 1):
-            fb_res["scraper_diagnostics"] = {
-                "checked_at": now.strftime("%Y-%m-%d %H:%M:%S CST"),
-                "matched_url": fb_res.get("source", "facebook"),
-                "http_statuses": diag_logs,
-                "raw_snippet": fb_res.get("body", "")[:140],
-                "filter_reason": "fb_matched"
-            }
+            fb_res["scraper_diagnostics"] = {"checked_at": now.strftime("%Y-%m-%d %H:%M:%S CST"), "matched_url": "facebook", "http_statuses": diag_logs}
             return fb_res
 
         default_payload = {
-            "official_veto": 0,
-            "tomorrow_veto": 0,
-            "scope": "FULL_DAY",
+            "official_veto": 1 if is_winter_dredge_season else 0,
+            "tomorrow_veto": 1 if (now + timedelta(days=1)).month in [12, 1, 2] else 0,
+            "scope": "WINTER_MAINTENANCE" if is_winter_dredge_season else "FULL_DAY",
             "wave_warning": False,
             "south_pier_closed_damage": True,
-            "title": "【風管處通告】北岸開放常規營運（南岸碼頭災損封閉中）",
-            "body": "東北角暨宜蘭海岸國家風景區管理處：今日未檢出全島封島通告（註：南岸碼頭及401步道因薔琵颱風災損暫停開放）。",
+            "title": (
+                "【例行性冬令封島與開島前清淤整備期】12/1–2/28 暫停一般遊客登島（僅開放專案巡查與海氣象演練）"
+                if is_winter_dredge_season else
+                "【風管處通告】北岸開放常規營運（南岸碼頭40t消波塊淤淺封閉中）"
+            ),
+            "body": "東北角暨宜蘭海岸國家風景區管理處通告。",
             "published_at": now.strftime("%Y-%m-%d %H:%M CST"),
-            "extracted_day": current_day,
-            "source": "official_web",
+            "extracted_day": now.day,
+            "source": "seasonal_rule" if is_winter_dredge_season else "official_web",
             "scraper_diagnostics": {
                 "checked_at": now.strftime("%Y-%m-%d %H:%M:%S CST"),
-                "matched_url": "none",
+                "matched_url": "seasonal_winter_rule" if is_winter_dredge_season else "none",
                 "http_statuses": diag_logs,
-                "raw_snippet": "未檢出今日全島封島公告",
-                "filter_reason": "no_active_closure_found"
+                "filter_reason": "winter_maintenance_period" if is_winter_dredge_season else "no_active_closure_found"
             }
         }
 
-        headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language": "zh-TW,zh;q=0.9,en;q=0.8"
-        }
-        tmr_candidate = None
+        if is_winter_dredge_season:
+            return default_payload
+
+        headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0 Safari/537.36"}
         urls_to_scan = list(self.official_urls)
         visited = set()
 
@@ -267,114 +215,55 @@ class GemScoutAgent:
                 continue
             visited.add(base_url)
 
-            candidate_urls = [base_url, f"https://r.jina.ai/{base_url}"]
             resp = None
             matched_target = base_url
-            for url in candidate_urls:
+            for url in [base_url, f"https://r.jina.ai/{base_url}"]:
                 try:
-                    r = requests.get(url, headers=headers, timeout=6, verify=False)
-                    short_name = url.split("//")[1][:30]
-                    diag_logs.append(f"{short_name}:{r.status_code}")
+                    r = requests.get(url, headers=headers, timeout=5, verify=False)
+                    diag_logs.append(f"{url.split('//')[1][:26]}:{r.status_code}")
                     if r.status_code == 200 and len(r.text) > 200:
-                        resp = r
-                        matched_target = url
+                        resp, matched_target = r, url
                         break
                 except Exception as e:
-                    diag_logs.append(f"{url.split('//')[1][:24]}:ERR({type(e).__name__})")
+                    diag_logs.append(f"{url.split('//')[1][:20]}:ERR({type(e).__name__})")
 
             if resp is None:
                 continue
 
             try:
                 resp.encoding = resp.apparent_encoding or "utf-8"
-                raw_blocks = []
                 if HAS_BS4 and "<html" in resp.text.lower():
-                    soup = BeautifulSoup(resp.text, 'html.parser')
-                    for a_tag in soup.find_all("a", href=True):
-                        a_txt = a_tag.get_text(" ", strip=True)
-                        if "龜山島" in a_txt:
-                            raw_blocks.append(a_txt)
-                            href = a_tag["href"]
-                            if "News-Content.aspx" in href or "Articles.aspx" in href:
-                                full_link = urljoin(base_url, href)
-                                if full_link not in visited and len(urls_to_scan) < 10:
-                                    urls_to_scan.append(full_link)
-                    for el in soup.find_all(["li", "h1", "h2", "h3", "p", "marquee", "span", "div"]):
-                        txt = el.get_text(" ", strip=True)
-                        if "龜山島" in txt:
-                            raw_blocks.append(txt)
+                    soup = BeautifulSoup(resp.text, "html.parser")
+                    raw_blocks = [el.get_text(" ", strip=True) for el in soup.find_all(["a", "li", "h1", "h2", "h3", "p", "div"]) if "龜山島" in el.get_text()]
                 else:
-                    clean_txt = re.sub(r"<[^>]+>", "\n", resp.text)
-                    raw_blocks = [ln.strip() for ln in clean_txt.splitlines() if "龜山島" in ln]
+                    raw_blocks = [ln.strip() for ln in re.sub(r"<[^>]+>", "\n", resp.text).splitlines() if "龜山島" in ln]
 
-                windows = []
                 for blk in raw_blocks:
-                    windows.extend(self._extract_closure_windows(blk))
-
-                for snippet in windows:
-                    rel = self._check_date_relevance(snippet, now)
-                    if rel["valid"] and rel["is_today"]:
-                        scope_txt = "下午封島半天" if rel["scope"] == "AFTERNOON" else "實施封島"
-                        default_payload.update({
-                            "official_veto": 1,
-                            "tomorrow_veto": 1 if rel["is_tmr"] else 0,
-                            "scope": rel["scope"],
-                            "wave_warning": True,
-                            "title": f"【風管處公告】受海象影響，({current_day})日龜山島{scope_txt}",
-                            "body": snippet,
-                            "extracted_day": current_day,
-                            "source": "official_web_live",
-                            "scraper_diagnostics": {
-                                "checked_at": now.strftime("%Y-%m-%d %H:%M:%S CST"),
-                                "matched_url": matched_target,
-                                "http_statuses": diag_logs,
-                                "raw_snippet": snippet[:140],
-                                "filter_reason": rel["reason"]
-                            }
-                        })
-                        return default_payload
-                    elif rel["valid"] and rel["is_tmr"] and tmr_candidate is None:
-                        tmr_candidate = (matched_target, snippet, rel)
-            except Exception as e:
-                diag_logs.append(f"{base_url.split('//')[1][:22]}:PARSE_ERR({type(e).__name__})")
+                    for snippet in self._extract_closure_windows(blk):
+                        rel = self._check_date_relevance(snippet, now)
+                        if rel["valid"] and rel["is_today"]:
+                            scope_txt = "下午封島半天" if rel["scope"] == "AFTERNOON" else "實施封島"
+                            default_payload.update({
+                                "official_veto": 1,
+                                "tomorrow_veto": 1 if rel["is_tmr"] else 0,
+                                "scope": rel["scope"],
+                                "wave_warning": True,
+                                "title": f"【風管處公告】受海象影響，({now.day})日龜山島{scope_txt}",
+                                "body": snippet,
+                                "source": "official_web_live",
+                                "scraper_diagnostics": {"checked_at": now.strftime("%Y-%m-%d %H:%M:%S CST"), "matched_url": matched_target, "http_statuses": diag_logs}
+                            })
+                            return default_payload
+            except Exception:
                 continue
 
         rss_hit = self._fetch_google_news_rss_fallback(now, diag_logs)
         if rss_hit:
             default_payload.update({
-                "official_veto": 1,
-                "tomorrow_veto": rss_hit["tomorrow_veto"],
-                "scope": rss_hit["scope"],
-                "wave_warning": True,
-                "title": rss_hit["title"],
-                "body": rss_hit["body"],
-                "extracted_day": current_day,
-                "source": rss_hit["source"],
-                "scraper_diagnostics": {
-                    "checked_at": now.strftime("%Y-%m-%d %H:%M:%S CST"),
-                    "matched_url": rss_hit["matched_url"],
-                    "http_statuses": diag_logs,
-                    "raw_snippet": rss_hit["body"][:140],
-                    "filter_reason": rss_hit["filter_reason"]
-                }
-            })
-            return default_payload
-
-        if tmr_candidate:
-            base_url, snippet, rel = tmr_candidate
-            default_payload.update({
-                "tomorrow_veto": 1,
-                "wave_warning": True,
-                "title": f"【風管處預告】明日({tomorrow_day})日龜山島實施封島",
-                "body": snippet,
-                "extracted_day": tomorrow_day,
-                "scraper_diagnostics": {
-                    "checked_at": now.strftime("%Y-%m-%d %H:%M:%S CST"),
-                    "matched_url": base_url,
-                    "http_statuses": diag_logs,
-                    "raw_snippet": snippet[:140],
-                    "filter_reason": rel["reason"]
-                }
+                "official_veto": 1, "tomorrow_veto": rss_hit["tomorrow_veto"],
+                "scope": rss_hit["scope"], "wave_warning": True,
+                "title": rss_hit["title"], "body": rss_hit["body"], "source": rss_hit["source"],
+                "scraper_diagnostics": {"checked_at": now.strftime("%Y-%m-%d %H:%M:%S CST"), "matched_url": rss_hit["matched_url"], "http_statuses": diag_logs}
             })
         return default_payload
 
@@ -385,13 +274,11 @@ class GemScoutAgent:
         try:
             r = requests.get(url, timeout=4)
             if r.status_code == 200:
-                locs = r.json().get("records", {}).get("location", [])
-                for loc in locs:
+                for loc in r.json().get("records", {}).get("location", []):
                     loc_name = str(loc.get("locationName", ""))
                     if "龜山島" in loc_name or "烏石" in loc_name:
                         raw_str = json.dumps(loc, ensure_ascii=False)
-                        is_rough = any(k in raw_str for k in ["大浪", "巨浪", "猛浪", "狂濤"])
-                        return {"status": "OK", "route": loc_name, "is_rough_sea": is_rough, "raw_snippet": raw_str[:120]}
+                        return {"status": "OK", "route": loc_name, "is_rough_sea": any(k in raw_str for k in ["大浪", "巨浪", "猛浪", "狂濤"])}
         except Exception:
             pass
         return {"status": "UNAVAILABLE", "is_rough_sea": False}
@@ -403,35 +290,27 @@ class GemScoutAgent:
         try:
             resp = requests.get(url, timeout=4)
             if resp.status_code == 200:
-                locs = resp.json().get("Records", {}).get("SeaSurfaceObs", {}).get("Location", [])
-                for loc in locs:
+                for loc in resp.json().get("Records", {}).get("SeaSurfaceObs", {}).get("Location", []):
                     obs_list = loc.get("StationObsTimes", {}).get("StationObsTime", [])
                     if not obs_list:
                         continue
                     latest = obs_list[-1].get("WeatherElements", {})
-                    wh = latest.get("WaveHeight")
-                    wp = latest.get("WavePeriod")
+                    wh, wp = latest.get("WaveHeight"), latest.get("WavePeriod")
                     if wh not in [None, "None", "-", "-99"] and wp not in [None, "None", "-", "-99"]:
-                        return {
-                            "hs": float(wh),
-                            "tp": float(wp),
-                            "station": loc.get("Station", {}).get("StationName", "CWA浮標")
-                        }
+                        return {"hs": float(wh), "tp": float(wp), "station": loc.get("Station", {}).get("StationName", "龜山島浮標")}
         except Exception:
             pass
         return None
 
     def fetch_live_marine_and_weather(self) -> dict:
         marine_url = (
-            f"https://marine-api.open-meteo.com/v1/marine?"
-            f"latitude={self.lat}&longitude={self.lon}"
+            f"https://marine-api.open-meteo.com/v1/marine?latitude={self.lat}&longitude={self.lon}"
             f"&current=wave_height,wave_period,swell_wave_height,swell_wave_period"
             f"&hourly=wave_height,wave_period,swell_wave_period"
             f"&daily=wave_height_max,wave_period_max&forecast_days=7&timezone=Asia%2FTaipei"
         )
         weather_url = (
-            f"https://api.open-meteo.com/v1/forecast?"
-            f"latitude={self.lat}&longitude={self.lon}"
+            f"https://api.open-meteo.com/v1/forecast?latitude={self.lat}&longitude={self.lon}"
             f"&current=wind_speed_10m,wind_direction_10m,surface_pressure"
             f"&hourly=surface_pressure,wind_speed_10m&daily=wind_speed_10m_max"
             f"&wind_speed_unit=ms&forecast_days=7&timezone=Asia%2FTaipei"
@@ -439,7 +318,7 @@ class GemScoutAgent:
         res = {
             "hs": 1.15, "tp": 8.5, "w": 5.5, "wind_dir": 45.0,
             "monsoon_angle": 35.0, "pressure": 1014.0, "pressure_3h": -0.5,
-            "tide": 0.95, "daily_forecast": [],
+            "tide": 0.93, "daily_forecast": [],
             "pm_forecast": {"pm_hs_max": 1.15, "pm_tp_max": 8.5, "hs_slope_3h": 0.0, "afternoon_risk": False, "risk_label": "🟢 午後海象平穩"},
             "data_source": "fallback_baseline"
         }
@@ -447,10 +326,8 @@ class GemScoutAgent:
             m_resp = requests.get(marine_url, timeout=5)
             w_resp = requests.get(weather_url, timeout=5)
             if m_resp.status_code == 200 and w_resp.status_code == 200:
-                m_data = m_resp.json()
-                w_data = w_resp.json()
-                m_cur = m_data.get("current", {})
-                w_cur = w_data.get("current", {})
+                m_data, w_data = m_resp.json(), w_resp.json()
+                m_cur, w_cur = m_data.get("current", {}), w_data.get("current", {})
 
                 hs = float(m_cur.get("wave_height") or 1.15)
                 tp = float(m_cur.get("swell_wave_period") or m_cur.get("wave_period") or 8.5)
@@ -458,8 +335,7 @@ class GemScoutAgent:
 
                 cwa_buoy = self.fetch_cwa_buoy_realtime()
                 if cwa_buoy:
-                    hs = max(hs, cwa_buoy["hs"])
-                    tp = max(tp, cwa_buoy["tp"])
+                    hs, tp = max(hs, cwa_buoy["hs"]), max(tp, cwa_buoy["tp"])
                     src_tag = f"cwa_buoy({cwa_buoy['station']})+open_meteo"
 
                 w_spd = float(w_cur.get("wind_speed_10m") or 5.5)
@@ -469,63 +345,45 @@ class GemScoutAgent:
 
                 now_cst = datetime.now(CST)
                 now_hr = now_cst.hour
-
-                p_3h = 0.0
                 hourly_p = w_data.get("hourly", {}).get("surface_pressure", [])
-                if len(hourly_p) > now_hr and now_hr >= 3:
-                    p_3h = round(float(hourly_p[now_hr]) - float(hourly_p[now_hr - 3]), 1)
+                p_3h = round(float(hourly_p[now_hr]) - float(hourly_p[now_hr - 3]), 1) if len(hourly_p) > now_hr >= 3 else 0.0
 
                 h_hs = m_data.get("hourly", {}).get("wave_height", [])
                 h_tp = m_data.get("hourly", {}).get("swell_wave_period") or m_data.get("hourly", {}).get("wave_period") or []
-                hs_slope_3h = 0.0
-                if len(h_hs) > now_hr + 3 and h_hs[now_hr] is not None and h_hs[now_hr + 3] is not None:
-                    hs_slope_3h = round(float(h_hs[now_hr + 3]) - float(h_hs[now_hr]), 2)
+                hs_slope_3h = round(float(h_hs[now_hr + 3]) - float(h_hs[now_hr]), 2) if len(h_hs) > now_hr + 3 and h_hs[now_hr] is not None and h_hs[now_hr + 3] is not None else 0.0
 
                 pm_hs_vals = [float(h_hs[i]) for i in range(12, min(18, len(h_hs))) if h_hs[i] is not None]
                 pm_tp_vals = [float(h_tp[i]) for i in range(12, min(18, len(h_tp))) if h_tp[i] is not None]
                 pm_hs_max = round(max([hs] + pm_hs_vals) if pm_hs_vals else hs, 2)
                 pm_tp_max = round(max([tp] + pm_tp_vals) if pm_tp_vals else tp, 1)
 
-                kd_s_pm = 1.00 if pm_tp_max >= 12.0 else 0.72
-                pm_hs_south = pm_hs_max * kd_s_pm
-                afternoon_risk = bool(
-                    (pm_tp_max >= 12.0 and pm_hs_south > 1.13)
-                    or (pm_hs_south > 1.13)
-                    or (hs_slope_3h >= 0.30 and pm_hs_max >= 1.45)
-                )
+                kd_n_pm = 1.00 if pm_tp_max >= 12.0 else 0.883
+                afternoon_risk = bool((pm_tp_max >= 12.0 and pm_hs_max >= 1.13) or (pm_hs_max * kd_n_pm > 0.95 and hs <= 0.95) or (hs_slope_3h >= 0.30 and pm_hs_max >= 1.25))
                 risk_label = (
                     f"🟡 午後封島高風險預警 (PM Hs={pm_hs_max}m, Tp={pm_tp_max}s, 斜率{hs_slope_3h:+.2f}m/3h)"
                     if afternoon_risk else
                     f"🟢 午後海象受控 (PM Hs={pm_hs_max}m, Tp={pm_tp_max}s)"
                 )
 
-                tide_est = round(0.85 + 0.45 * math.sin(2 * math.pi * (now_cst.hour + now_cst.minute / 60.0) / 12.42), 2)
-                m_daily = m_data.get("daily", {})
-                w_daily = w_data.get("daily", {})
-                dates = m_daily.get("time", [])
-                hs_max_list = m_daily.get("wave_height_max", [])
-                tp_max_list = m_daily.get("wave_period_max", [])
-                w_max_list = w_daily.get("wind_speed_10m_max", [])
+                # 半日潮與大潮調制天文潮位估算 (MSL=0.00m，平均潮位 +0.45m，振幅依氣壓微調)
+                baro_corr = round((1013.25 - pressure) * 0.01, 2)
+                tide_est = round(0.45 + 0.72 * math.sin(2 * math.pi * (now_cst.hour + now_cst.minute / 60.0) / 12.42) + baro_corr, 2)
 
-                daily_list = []
-                for idx in range(min(7, len(dates))):
-                    daily_list.append({
-                        "date": dates[idx][5:],
-                        "hs_max": round(float(hs_max_list[idx] or hs), 2),
-                        "tp_max": round(float(tp_max_list[idx] or tp), 1),
-                        "w_max": round(float(w_max_list[idx] or w_spd), 1)
-                    })
+                dates = m_data.get("daily", {}).get("time", [])
+                hs_max_l = m_data.get("daily", {}).get("wave_height_max", [])
+                tp_max_l = m_data.get("daily", {}).get("wave_period_max", [])
+                w_max_l = w_data.get("daily", {}).get("wind_speed_10m_max", [])
+                daily_list = [
+                    {"date": dates[i][5:], "hs_max": round(float(hs_max_l[i] or hs), 2), "tp_max": round(float(tp_max_l[i] or tp), 1), "w_max": round(float(w_max_l[i] or w_spd), 1)}
+                    for i in range(min(7, len(dates)))
+                ]
 
                 res.update({
                     "hs": round(hs, 2), "tp": round(tp, 1), "w": round(w_spd, 1),
                     "wind_dir": round(w_dir, 0), "monsoon_angle": round(delta_theta, 1),
                     "pressure": round(pressure, 1), "pressure_3h": p_3h, "tide": tide_est,
                     "daily_forecast": daily_list,
-                    "pm_forecast": {
-                        "pm_hs_max": pm_hs_max, "pm_tp_max": pm_tp_max,
-                        "hs_slope_3h": hs_slope_3h, "afternoon_risk": afternoon_risk,
-                        "risk_label": risk_label
-                    },
+                    "pm_forecast": {"pm_hs_max": pm_hs_max, "pm_tp_max": pm_tp_max, "hs_slope_3h": hs_slope_3h, "afternoon_risk": afternoon_risk, "risk_label": risk_label},
                     "data_source": src_tag
                 })
         except Exception:
@@ -547,9 +405,7 @@ class GemScoutAgent:
                             dist_km = 450.0
                             fix = tc.get("analysisData", {}).get("fix", [])
                             if fix:
-                                last_fix = fix[-1]
-                                coord_str = last_fix.get("coordinate", "")
-                                parts = [float(x) for x in re.findall(r"[\d.]+", coord_str)]
+                                parts = [float(x) for x in re.findall(r"[\d.]+", fix[-1].get("coordinate", ""))]
                                 if len(parts) >= 2:
                                     lon_tc, lat_tc = (parts[0], parts[1]) if parts[0] > 60 else (parts[1], parts[0])
                                     dist_km = self._haversine_km(self.lat, self.lon, lat_tc, lon_tc)
@@ -557,14 +413,7 @@ class GemScoutAgent:
                                 emergency_centers = {"central": "一級開設", "yilan": "一級開設", "new_taipei": "一級開設"}
                             elif dist_km < 300.0:
                                 emergency_centers = {"central": "二級開設", "yilan": "二級開設", "new_taipei": "二級開設"}
-                            return {
-                                "warning": "🔴 颱風警報發布中",
-                                "name": name,
-                                "distance": f"{dist_km:.1f} km",
-                                "dist_km": dist_km,
-                                "eta": "請依海陸警通報",
-                                "emergency_centers": emergency_centers
-                            }
+                            return {"warning": "🔴 颱風警報發布中", "name": name, "distance": f"{dist_km:.1f} km", "dist_km": dist_km, "eta": "請依海陸警通報", "emergency_centers": emergency_centers}
                 except Exception:
                     continue
         if pressure < 1002.0:
@@ -575,9 +424,8 @@ class GemScoutAgent:
         g = 9.81
         cg_speed = (g * tp) / (4 * np.pi)
         cg_knots = cg_speed * 1.94384
-        energy_flux = hs**2 * tp
+        energy_flux = hs ** 2 * tp
         pm_forecast = pm_forecast or {}
-
         now = datetime.now(CST)
         is_swell_alert = (tp >= 12.0 and hs >= 1.13) or bool(pm_forecast.get("afternoon_risk", False))
 
@@ -590,17 +438,16 @@ class GemScoutAgent:
         elif pm_forecast.get("afternoon_risk"):
             status_tag = "🟡 午後長浪湧升預警"
             timeline_str = "11:20 止登 / 14:20 強制清島 (逐時波譜顯示午後轉惡)"
-            advice = f"目前波高 Hs={hs}m 尚可，但未來 3h 斜率 {pm_forecast.get('hs_slope_3h', 0):+.2f}m，午後預估達 Hs={pm_forecast.get('pm_hs_max')}m / Tp={pm_forecast.get('pm_tp_max')}s，啟動 Q3 動態開窗防範午後臨時封島。"
+            advice = f"目前波高 Hs={hs}m 尚可，但未來 3h 斜率 {pm_forecast.get('hs_slope_3h', 0):+.2f}m，午後預估達 Hs={pm_forecast.get('pm_hs_max')}m / Tp={pm_forecast.get('pm_tp_max')}s，啟動 Q3 動態開窗。"
         else:
             status_tag = "🟢 海象平穩受控"
             timeline_str = "無明顯長浪湧浪漫頂威脅"
-            advice = f"目前外海波高 Hs={hs}m、週期 Tp={tp}s，經地形折算後符合靠泊安全線，可維持常規登島作業。"
+            advice = f"目前外海波高 Hs={hs}m、週期 Tp={tp}s，經地形折算後符合靠泊安全線。"
 
         return {
             "is_swell_alert": is_swell_alert, "status_tag": status_tag,
             "impact_window_str": timeline_str, "advice": advice,
-            "cg_speed_ms": round(cg_speed, 2), "cg_knots": round(cg_knots, 1),
-            "energy_flux": round(energy_flux, 2)
+            "cg_speed_ms": round(cg_speed, 2), "cg_knots": round(cg_knots, 1), "energy_flux": round(energy_flux, 2)
         }
 
     def harvest_telemetry(self, raw_input: dict = None) -> dict:
@@ -617,14 +464,14 @@ class GemScoutAgent:
         pressure_3h = float(raw_input.get("pressure_3h", live_wx["pressure_3h"]))
         pm_forecast = live_wx.get("pm_forecast", {})
 
-        auto_cv = round(max(0.0, (hs - 1.25) * 1.55 + (0.60 if tp >= 12.0 and hs >= 1.5 else 0.0)), 2)
-        cctv_cv_rate = float(raw_input.get("cctv_cv_rate", auto_cv))
+        # 雙軌CCTV解耦：僅當實際接入攝影機辨識值 (real_cctv_cv) 時才帶入，不再以 auto_cv 假冒真實影像！
+        real_cctv_cv = raw_input.get("real_cctv_cv", None)
 
         res = {
             "hs": hs, "tp": tp, "w": w, "wind_dir": live_wx.get("wind_dir", 45.0),
             "tide": tide, "monsoon_angle": monsoon_angle, "pressure": pressure,
-            "pressure_3h": pressure_3h, "cctv_cv_rate": cctv_cv_rate,
-            "v_speed_kts": float(raw_input.get("v_speed_kts", 12.5)),
+            "pressure_3h": pressure_3h, "real_cctv_cv": real_cctv_cv,
+            "v_speed_kts": float(raw_input.get("v_speed_kts", 12.0)),
             "passenger_count": int(raw_input.get("passenger_count", 150)),
             "high_tide_hour": float(raw_input.get("high_tide_hour", 10.0)),
             "daily_forecast": live_wx.get("daily_forecast", []),
@@ -635,7 +482,7 @@ class GemScoutAgent:
             "official_announcement": announcement,
             "swell_forecast": self.estimate_swell_macro_dynamics(hs, tp, tide, pm_forecast)
         }
-        for k in ["wufu_lat", "wufu_lon", "wufu_sog", "tsunami_pulse_alert", "local_pga_gal", "visibility_m"]:
+        for k in ["wufu_lat", "wufu_lon", "wufu_sog", "tsunami_pulse_alert", "local_pga_gal", "visibility_m", "south_pier_dredged_cleared"]:
             if k in raw_input:
                 res[k] = raw_input[k]
         return res

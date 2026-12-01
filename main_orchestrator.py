@@ -29,18 +29,14 @@ class GemConsensusOrchestrator:
         ais_url: str = None, tdx_id: str = None, tdx_secret: str = None,
         tdx_mm_id: str = None, tdx_mm_username: str = None, tdx_mm_pw: str = None
     ):
-        self.miner = GemHistoricalDataMiner(cwa_api_key=cwa_key)
-        self.rl_training_state = self.miner.run_autonomous_rl_training_cycle(force_deep_mine=False)
+        self.miner = GemHistoricalDataMiner()
+        self.miner.generate_calibrated_intel_db()
         self.macro_rl = GemMacroRLOrchestrator()
         self.scout = GemScoutAgent(cwa_key, fb_tok, fb_id)
         self.cctv = GemCCTVPatternAgent()
         self.vessel = GemVesselAgent(
-            ais_api_url=ais_url,
-            tdx_client_id=tdx_id,
-            tdx_client_secret=tdx_secret,
-            tdx_mm_id=tdx_mm_id,
-            tdx_mm_username=tdx_mm_username,
-            tdx_mm_pw=tdx_mm_pw
+            ais_api_url=ais_url, tdx_client_id=tdx_id, tdx_client_secret=tdx_secret,
+            tdx_mm_id=tdx_mm_id, tdx_mm_username=tdx_mm_username, tdx_mm_pw=tdx_mm_pw
         )
         self.physics = GemPhysicsEngine()
         self.consensus = GemMultiSourceConsensus()
@@ -63,18 +59,16 @@ class GemConsensusOrchestrator:
         sig_obj = {
             "decision": payload.get("decision"),
             "official_veto": payload.get("official_veto"),
-            "web_official_veto": payload.get("web_official_veto"),
-            "tomorrow_veto": payload.get("tomorrow_veto"),
             "announcement_scope": payload.get("announcement_scope"),
             "manual_override": payload.get("manual_override"),
             "wufu_status": payload.get("official_wufu_status"),
             "wufu_vector": payload.get("official_wufu_vector"),
+            "cctv_mode": m.get("cctv_mode"),
             "afternoon_risk": pm.get("afternoon_risk", False),
             "hs_bucket": round(float(m.get("hs", 0.0)) / 0.05),
             "tp_bucket": round(float(m.get("tp", 0.0)) / 0.5)
         }
-        raw = json.dumps(sig_obj, sort_keys=True, ensure_ascii=False).encode("utf-8")
-        return hashlib.sha256(raw).hexdigest()
+        return hashlib.sha256(json.dumps(sig_obj, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
 
     def execute_pipeline(self, raw_telemetry: dict = None, force_write: bool = False):
         existing_state = self._load_existing_live_status()
@@ -83,9 +77,12 @@ class GemConsensusOrchestrator:
         swell_res = telemetry.get("swell_forecast", {})
         pm_fc = telemetry.get("pm_forecast", {})
         bh_info = telemetry.get("blue_highway", {})
+
         cctv_res = self.cctv.process_cctv_frame_features({
-            "cctv_cv_rate": telemetry["cctv_cv_rate"],
-            "tide": telemetry["tide"]
+            "hs": telemetry["hs"],
+            "tp": telemetry["tp"],
+            "tide": telemetry["tide"],
+            "real_cctv_cv": telemetry.get("real_cctv_cv")
         })
         vessel_res = self.vessel.track_and_back_calculate(telemetry)
         physics_res = self.physics.evaluate_physics(telemetry, cctv_res)
@@ -104,7 +101,8 @@ class GemConsensusOrchestrator:
         is_confirmed_signal = bool(
             announcement.get("official_veto", 0) == 1
             or consensus_res.get("manual_override", {}).get("active", False)
-            or consensus_res.get("effective_official_veto", 0) == 1
+            or cctv_res.get("is_real_cctv", False)
+            or vessel_res.get("official_wufu", {}).get("is_real_ais", False)
         )
         if is_confirmed_signal:
             self.miner.record_rl_feedback(
@@ -113,10 +111,10 @@ class GemConsensusOrchestrator:
                 final_veto=int(consensus_res.get("effective_official_veto", 0)),
                 reason_label=consensus_res.get("effective_official_title", consensus_res.get("final_action", "")),
                 qimen_matrix=rl_res.get("qimen_matrix", {}),
-                is_manual_or_official=bool(announcement.get("official_veto", 0) == 1 or consensus_res.get("manual_override", {}).get("active", False))
+                is_manual_or_official=bool(announcement.get("official_veto", 0) == 1 or consensus_res.get("manual_override", {}).get("active", False)),
+                matched_prototype_id=rl_res.get("matched_case_id")
             )
 
-        final_action = consensus_res["final_action"]
         live_payload = self.signal.package_live_status(
             physics_res=physics_res, consensus_res=consensus_res, announcement=announcement,
             vessel_res=vessel_res, swell_res=swell_res, cctv_res=cctv_res, telemetry=telemetry
@@ -124,13 +122,11 @@ class GemConsensusOrchestrator:
 
         m_v665 = physics_res.get("metrics", {})
         ty_info = telemetry.get("typhoon_info", {})
-        live_payload["spec_version"] = "GEM-ENG-SPEC-2026-V66.5-QIMEN-RL-V110"
+        live_payload["spec_version"] = "GEM-ENG-SPEC-2026-V66.5-DEEMPIRICAL-14D-RL-V116"
         live_payload["rl_intel_match"] = rl_res
-        live_payload["rl_training_plan"] = self.rl_training_state.get("training_plan_report", {})
-        live_payload["learned_key_values"] = self.rl_training_state.get("learned_key_values", {})
         live_payload["qimen_matrix"] = rl_res.get("qimen_matrix", {})
         live_payload["action_id"] = physics_res.get("action_id", 0)
-        live_payload["decision_code"] = f"Q{physics_res.get('action_id', 0)}" if physics_res.get("action_id") in [1,2,3] else "Q4"
+        live_payload["decision_code"] = f"Q{physics_res.get('action_id', 0)}" if physics_res.get("action_id") in [1, 2, 3] else "Q4"
         live_payload["emergency_centers"] = ty_info.get("emergency_centers", {"central": "未開設", "yilan": "未開設", "new_taipei": "未開設"})
         live_payload["physics_metrics"] = {
             "hs_pier_m": m_v665.get("hs_pier_south", 0.0),
@@ -138,7 +134,9 @@ class GemConsensusOrchestrator:
             "w_local_ms": m_v665.get("weff", 0.0),
             "ukc_m": m_v665.get("ukc_south", 0.0),
             "ukc_north_m": m_v665.get("ukc_north", 0.0),
+            "ukc_wufu_north_m": m_v665.get("ukc_wufu_north", 0.0),
             "fb_pier_m": m_v665.get("fb_south", 0.0),
+            "fb_north_m": m_v665.get("fb_north", 0.0),
             "s_squat_m": m_v665.get("squat_south_3kt", 0.0),
             "s_squat_north_m": m_v665.get("squat_north", 0.0),
             "k_flux": m_v665.get("k_flux", 0.0),
@@ -168,21 +166,22 @@ class GemConsensusOrchestrator:
             replacement = f'<script id="initial-live-data" type="application/json">{json_str}</script>'
 
             for target_path in ["index.html", "web/index.html", "mobile.html", "desktop.html"]:
-                try:
-                    if os.path.exists(target_path):
+                if os.path.exists(target_path):
+                    try:
                         with open(target_path, "r", encoding="utf-8") as f:
                             html_content = f.read()
                         if re.search(pattern, html_content):
                             injected_html = re.sub(pattern, lambda _: replacement, html_content, count=1)
                             with open(target_path, "w", encoding="utf-8") as f:
                                 f.write(injected_html)
-                except Exception:
-                    pass
+                    except Exception:
+                        pass
 
         return {
-            "badge": consensus_res["trust_score"], "final_action": final_action,
+            "badge": consensus_res["trust_score"], "final_action": consensus_res["final_action"],
             "vessel_status": consensus_res["dock_desc"], "vector_status": consensus_res["vector_desc"],
             "ais_diagnostics": vessel_res.get("official_wufu", {}).get("ais_diagnostics", []),
+            "cctv_status": cctv_res,
             "rl_intel_match": rl_res, "qimen_matrix": rl_res.get("qimen_matrix", {}),
             "pm_risk_label": pm_fc.get("risk_label", ""), "effective_official": consensus_res["effective_official_label"],
             "consensus_status": consensus_res["consensus_status"], "physics_res": physics_res,
@@ -192,4 +191,4 @@ class GemConsensusOrchestrator:
 
 if __name__ == "__main__":
     res = GemConsensusOrchestrator().execute_pipeline()
-    print(f"🎯 最終四維多重驗證裁示: {res['final_action']} (HASH={res['state_hash']}, AIS={res['ais_diagnostics']})")
+    print(f"🎯 最終四維多重驗證裁示: {res['final_action']} (HASH={res['state_hash']})")
