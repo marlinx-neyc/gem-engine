@@ -1827,6 +1827,115 @@
 <!-- GEM-OFFICIAL-CLOSURE-LINK-END -->
 
 
+
+<!-- GEM-FORESIGHT-V3-PANEL-START -->
+<section id="gemForesightV3Card" style="max-width:1440px;margin:16px auto;padding:16px 18px;background:linear-gradient(145deg,rgba(8,15,30,0.96),rgba(13,25,46,0.95));border:1px solid rgba(56,189,248,0.38);border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,0.45);color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(148,163,184,0.22);padding-bottom:10px;margin-bottom:12px;">
+    <div>
+      <div style="font-size:15px;font-weight:800;color:#38bdf8;">🛰️ 超前 6～72 小時四維物理預判中樞 (上游浮標群速哨兵 × 相變導數 × 30min 潮汐諧波卷積)</div>
+      <div id="fsV3SubHeader" style="font-size:12px;color:#94a3b8;margin-top:2px;">載入上游彭佳嶼(95km) / 龍洞(32km) 波能傳播時間差與 EWMA 線上校準參數中...</div>
+    </div>
+    <div id="fsV3AlertBadge" style="padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(34,197,94,0.16);border:1px solid rgba(74,222,128,0.45);color:#4ade80;">
+      🟢 上游波能場平穩受控
+    </div>
+  </div>
+
+  <div id="fsV3KpiGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px;font-size:12px;"></div>
+
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:12px;">
+      <thead>
+        <tr style="border-bottom:1px solid rgba(148,163,184,0.28);color:#93c5fd;text-align:left;">
+          <th style="padding:7px 6px;">預判日</th>
+          <th style="padding:7px 6px;">🏛️ 官方制度日曆</th>
+          <th style="padding:7px 6px;">峰值海象 (外海→港池)</th>
+          <th style="padding:7px 6px;">滿潮峰值 / 牛奶海極值</th>
+          <th style="padding:7px 6px;">北岸最小乾舷 / 南岸UKC</th>
+          <th style="padding:7px 6px;">🤖 GEM 物理預判燈號</th>
+          <th style="padding:7px 6px;">30min 解析度戰術時窗方針</th>
+        </tr>
+      </thead>
+      <tbody id="fsV3TableBody"></tbody>
+    </table>
+  </div>
+</section>
+<script>
+(function () {
+  function renderForesightV3(fs) {
+    if (!fs || !fs.upstream_sentinels) return;
+    var pj = fs.upstream_sentinels.pengjiayu_95km || {};
+    var ld = fs.upstream_sentinels.longdong_32km || {};
+    var dv = fs.derivatives || {};
+    var h6 = fs.horizon_6h || {};
+    var cal = fs.online_calibration || {};
+
+    var sub = document.getElementById("fsV3SubHeader");
+    if (sub) {
+      sub.textContent = "數據源：" + (fs.data_source || "SSOT") + " ｜ " + (cal.status || "") + " ｜ 更新：" + (fs.updated_at || "");
+    }
+    var badge = document.getElementById("fsV3AlertBadge");
+    if (badge && fs.phase_alert_badge) {
+      badge.textContent = fs.phase_alert_badge;
+      var isRed = fs.phase_alert_badge.indexOf("🔴") !== -1;
+      var isYel = fs.phase_alert_badge.indexOf("🟡") !== -1;
+      badge.style.color = isRed ? "#f87171" : (isYel ? "#facc15" : "#4ade80");
+      badge.style.borderColor = isRed ? "rgba(248,113,113,0.5)" : (isYel ? "rgba(250,204,21,0.5)" : "rgba(74,222,128,0.45)");
+      badge.style.background = isRed ? "rgba(239,68,68,0.18)" : (isYel ? "rgba(250,204,21,0.16)" : "rgba(34,197,94,0.16)");
+    }
+
+    var kpi = document.getElementById("fsV3KpiGrid");
+    if (kpi) {
+      var cards = [
+        { t: "🧭 彭佳嶼前哨 (上游 95km)", v: "Hs " + pj.hs_m + "m / Tp " + pj.tp_s + "s", s: "群速 " + pj.cg_ms + "m/s｜預計 " + pj.arrival_lag_hr + "h 後 (" + pj.eta_cst + ") 抵島" },
+        { t: "📡 龍洞中繼哨 (上游 32km)", v: "Hs " + ld.hs_m + "m / Tp " + ld.tp_s + "s", s: "群速 " + ld.cg_ms + "m/s｜預計 " + ld.arrival_lag_hr + "h 後 (" + ld.eta_cst + ") 抵島" },
+        { t: "📈 相變導數與波能加速度", v: "dTp/dt " + (dv.dtp_dt_shr >= 0 ? "+" : "") + dv.dtp_dt_shr + " s/h", s: "波能通量 " + dv.wave_power_now_kwm + " kW/m (" + (dv.dpw_dt_kwm_hr >= 0 ? "+" : "") + dv.dpw_dt_kwm_hr + "/h)" },
+        { t: "🔮 超前 6 小時港池預判", v: "Hs,pier " + h6.hs_pier_6h_m + "m (Tp " + h6.tp_6h_s + "s)", s: "6h後相變風險 P_veto = " + h6.p_veto_6h }
+      ];
+      kpi.innerHTML = cards.map(function (c) {
+        return '<div style="background:rgba(15,23,42,0.78);border:1px solid rgba(56,189,248,0.22);border-radius:10px;padding:9px 11px;">' +
+          '<div style="color:#94a3b8;font-size:11.5px;">' + c.t + '</div>' +
+          '<div style="color:#7dd3fc;font-size:14px;font-weight:800;margin:3px 0;">' + c.v + '</div>' +
+          '<div style="color:#cbd5e1;font-size:11px;">' + c.s + '</div>' +
+        '</div>';
+      }).join("");
+    }
+
+    var tbody = document.getElementById("fsV3TableBody");
+    if (tbody && Array.isArray(fs.forecast_72h_30min_scan)) {
+      tbody.innerHTML = fs.forecast_72h_30min_scan.map(function (r) {
+        var vCol = r.gem_physics_verdict.indexOf("🔴") !== -1 ? "#f87171"
+                 : (r.gem_physics_verdict.indexOf("🟢") !== -1 ? "#4ade80" : "#facc15");
+        var gCol = r.gov_institutional.indexOf("🔴") !== -1 ? "#f87171" : "#4ade80";
+        return '<tr style="border-bottom:1px solid rgba(148,163,184,0.14);">' +
+          '<td style="padding:7px 6px;font-weight:700;white-space:nowrap;">' + r.day_tag + ' ' + r.date + '</td>' +
+          '<td style="padding:7px 6px;font-weight:700;color:' + gCol + ';white-space:nowrap;">' + r.gov_institutional + '</td>' +
+          '<td style="padding:7px 6px;white-space:nowrap;">' + r.max_hs_m.toFixed(2) + 'm (' + r.max_tp_s.toFixed(1) + 's) → <b>' + r.max_hs_pier_m.toFixed(2) + 'm</b></td>' +
+          '<td style="padding:7px 6px;white-space:nowrap;">滿潮 ' + r.high_tide + '｜🧪 ' + r.milk_sea_peak + '</td>' +
+          '<td style="padding:7px 6px;white-space:nowrap;">FB ' + r.min_fb_north_m.toFixed(2) + 'm / UKC ' + r.min_ukc_south_m.toFixed(2) + 'm</td>' +
+          '<td style="padding:7px 6px;font-weight:800;color:' + vCol + ';white-space:nowrap;">' + r.gem_physics_verdict + '</td>' +
+          '<td style="padding:7px 6px;color:#cbd5e1;">' + r.window_directive + '</td>' +
+        '</tr>';
+      }).join("");
+    }
+  }
+
+  function loadForesightV3() {
+    fetch("./data/live_status.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (d) { if (d && d.predictive_foresight) renderForesightV3(d.predictive_foresight); })
+      .catch(function () {});
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", loadForesightV3);
+  } else {
+    loadForesightV3();
+  }
+  setInterval(loadForesightV3, 60000);
+})();
+</script>
+<!-- GEM-FORESIGHT-V3-PANEL-END -->
+
 <!-- GEM-SOUTH-SILTATION-RADAR-START -->
 <section id="gemSouthSiltationRadarCard" style="max-width:1440px;margin:16px auto 28px auto;padding:16px 18px;background:linear-gradient(145deg,rgba(10,18,34,0.96),rgba(15,27,50,0.94));border:1px solid rgba(56,189,248,0.35);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,0.45);color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;">
   <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(148,163,184,0.22);padding-bottom:10px;margin-bottom:14px;">
