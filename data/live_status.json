@@ -565,5 +565,78 @@
         "window_directive": "07:00–17:00 全時窗安全 (滿潮峰值 07:00 η=+1.15m)"
       }
     ]
+  },
+  "grayzone_dispatch_v4": {
+    "engine_version": "GEM-GRAYZONE-DISPATCH-V4.0",
+    "spectral_source": "LIVE_SPECTRAL_PARTITION",
+    "updated_at": "2026-12-02 15:47:41 CST",
+    "active_mode_code": "Q1_OPEN",
+    "active_mode_badge": "🟢 Action 2｜Q1 全船隊北岸常態通航",
+    "hysteresis_rule": "上升切入 P_veto ≥ 0.22(Q2)/0.78(VETO)；下降解鎖 P_veto ≤ 0.65(解除熔斷)/0.15(回防Q1)",
+    "spectral_partition": {
+      "h_wind_m": 0.38,
+      "h_swell_m": 0.9,
+      "tp_swell_s": 5.8,
+      "hs_north_synthesized_m": 0.48,
+      "hs_south_synthesized_m": 0.38,
+      "fb_north_m": 1.85,
+      "fb_south_m": 1.09,
+      "tide_eta_m": 0.89,
+      "p_veto_continuous": 0.008
+    },
+    "fleet_tiered_dispatch": [
+      {
+        "vessel_tier": "公務先遣船 (東北角五福號)",
+        "draft_m": 1.2,
+        "hs_limit_m": 1.13,
+        "vmax_north_kts": 12.0,
+        "vmax_south_kts": 12.0,
+        "effective_ukc_m": 7.84,
+        "dispatch_verdict": "🟢 准靠北岸主泊位",
+        "speed_limit": "≤ 12.0 kts"
+      },
+      {
+        "vessel_tier": "穿浪雙體高速客船",
+        "draft_m": 1.45,
+        "hs_limit_m": 1.08,
+        "vmax_north_kts": 12.0,
+        "vmax_south_kts": 12.0,
+        "effective_ukc_m": 7.61,
+        "dispatch_verdict": "🟢 准靠北岸主泊位",
+        "speed_limit": "≤ 12.0 kts"
+      },
+      {
+        "vessel_tier": "常態單體賞鯨客船隊 (9艘滿載)",
+        "draft_m": 2.0,
+        "hs_limit_m": 0.75,
+        "vmax_north_kts": 12.0,
+        "vmax_south_kts": 12.0,
+        "effective_ukc_m": 6.99,
+        "dispatch_verdict": "🟢 准靠北岸主泊位",
+        "speed_limit": "≤ 12.0 kts"
+      }
+    ],
+    "micro_windows_15min": [
+      {
+        "label": "D0 今日微創時窗 (12/02)",
+        "north_ok_count": 41,
+        "south_flex_count": 0,
+        "blocked_count": 0,
+        "optimal_open": "07:00",
+        "optimal_stop_boarding": "14:30",
+        "optimal_evacuation": "16:30",
+        "directive": "准航 07:00–17:00｜建議止登 14:30｜清島撤離 16:30 (有效時段 615 分鐘)"
+      },
+      {
+        "label": "D+1 明日預控時窗 (12/03)",
+        "north_ok_count": 41,
+        "south_flex_count": 0,
+        "blocked_count": 0,
+        "optimal_open": "07:00",
+        "optimal_stop_boarding": "14:30",
+        "optimal_evacuation": "16:30",
+        "directive": "准航 07:00–17:00｜建議止登 14:30｜清島撤離 16:30 (有效時段 615 分鐘)"
+      }
+    ]
   }
 }

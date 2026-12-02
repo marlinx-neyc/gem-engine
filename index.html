@@ -1828,6 +1828,103 @@
 
 
 
+
+<!-- GEM-GRAYZONE-V4-PANEL-START -->
+<section id="gemGrayzoneV4Card" style="max-width:1440px;margin:16px auto;padding:16px 18px;background:linear-gradient(145deg,rgba(12,19,36,0.97),rgba(17,29,52,0.95));border:1px solid rgba(250,204,21,0.38);border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,0.45);color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(148,163,184,0.22);padding-bottom:10px;margin-bottom:12px;">
+    <div>
+      <div style="font-size:15px;font-weight:800;color:#facc15;">🎛️ 灰色過渡態 (62卦) 雙譜能量分離 × 異質船隊分級微創調度中樞 (V4.0)</div>
+      <div id="gzV4Sub" style="font-size:12px;color:#94a3b8;margin-top:2px;">施密特雙門檻遲滯控制已啟用｜15 分鐘解析度動態開窗與船型吃水分流精算</div>
+    </div>
+    <div id="gzV4Badge" style="padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(250,204,21,0.16);border:1px solid rgba(250,204,21,0.45);color:#facc15;">
+      載入調度狀態中...
+    </div>
+  </div>
+
+  <div id="gzV4SpectralBar" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px;font-size:12px;"></div>
+
+  <div style="overflow-x:auto;margin-bottom:12px;">
+    <table style="width:100%;border-collapse:collapse;font-size:12px;">
+      <thead>
+        <tr style="border-bottom:1px solid rgba(148,163,184,0.28);color:#fde047;text-align:left;">
+          <th style="padding:6px;">異質船隊分級 (Fleet Tier)</th>
+          <th style="padding:6px;">滿載吃水 / 耐波限界</th>
+          <th style="padding:6px;">北岸極速 / 南岸極速 (Squat約束)</th>
+          <th style="padding:6px;">實質動態裕深 UKC</th>
+          <th style="padding:6px;">微創分流靠泊指令</th>
+          <th style="padding:6px;text-align:right;">動態航速管制</th>
+        </tr>
+      </thead>
+      <tbody id="gzV4FleetBody"></tbody>
+    </table>
+  </div>
+
+  <div id="gzV4WindowBox" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px;font-size:12px;"></div>
+</section>
+<script>
+(function () {
+  function renderGrayzoneV4(gz) {
+    if (!gz || !gz.spectral_partition) return;
+    var sp = gz.spectral_partition;
+    var sub = document.getElementById("gzV4Sub");
+    if (sub) sub.textContent = gz.hysteresis_rule + " ｜ 更新：" + (gz.updated_at || "");
+
+    var badge = document.getElementById("gzV4Badge");
+    if (badge && gz.active_mode_badge) {
+      badge.textContent = gz.active_mode_badge + " (P_veto=" + sp.p_veto_continuous + ")";
+    }
+
+    var bar = document.getElementById("gzV4SpectralBar");
+    if (bar) {
+      var items = [
+        { k: "🌊 雙譜能量分離 (風浪 / 湧浪)", v: "H_wind " + sp.h_wind_m + "m ｜ H_swell " + sp.h_swell_m + "m (" + sp.tp_swell_s + "s)" },
+        { k: "⚓ 雙岸合成波高 (北坎 / 南離)", v: "北岸 " + sp.hs_north_synthesized_m + "m ｜ 南岸 " + sp.hs_south_synthesized_m + "m" },
+        { k: "📐 實時潮位與雙岸剩餘乾舷", v: "η=" + (sp.tide_eta_m >= 0 ? "+" : "") + sp.tide_eta_m + "m ｜ 北FB " + sp.fb_north_m + "m / 南FB " + sp.fb_south_m + "m" }
+      ];
+      bar.innerHTML = items.map(function (it) {
+        return '<div style="background:rgba(15,23,42,0.78);border:1px solid rgba(148,163,184,0.2);border-radius:8px;padding:8px 10px;">' +
+          '<div style="color:#94a3b8;font-size:11px;">' + it.k + '</div>' +
+          '<div style="color:#f8fafc;font-weight:700;margin-top:3px;">' + it.v + '</div></div>';
+      }).join("");
+    }
+
+    var fbody = document.getElementById("gzV4FleetBody");
+    if (fbody && Array.isArray(gz.fleet_tiered_dispatch)) {
+      fbody.innerHTML = gz.fleet_tiered_dispatch.map(function (f) {
+        var col = f.dispatch_verdict.indexOf("🟢") !== -1 ? "#4ade80" : (f.dispatch_verdict.indexOf("🟡") !== -1 ? "#facc15" : "#f87171");
+        return '<tr style="border-bottom:1px solid rgba(148,163,184,0.14);">' +
+          '<td style="padding:6px;font-weight:700;">' + f.vessel_tier + '</td>' +
+          '<td style="padding:6px;">吃水 ' + f.draft_m.toFixed(2) + 'm / 波高 ≤' + f.hs_limit_m.toFixed(2) + 'm</td>' +
+          '<td style="padding:6px;">北 ' + f.vmax_north_kts + ' kts / 南 ' + f.vmax_south_kts + ' kts</td>' +
+          '<td style="padding:6px;color:#7dd3fc;font-weight:700;">' + f.effective_ukc_m.toFixed(2) + ' m</td>' +
+          '<td style="padding:6px;font-weight:800;color:' + col + ';">' + f.dispatch_verdict + '</td>' +
+          '<td style="padding:6px;text-align:right;font-weight:700;">' + f.speed_limit + '</td></tr>';
+      }).join("");
+    }
+
+    var wbox = document.getElementById("gzV4WindowBox");
+    if (wbox && Array.isArray(gz.micro_windows_15min)) {
+      wbox.innerHTML = gz.micro_windows_15min.map(function (w) {
+        return '<div style="background:rgba(14,116,144,0.16);border-left:4px solid #facc15;border-radius:8px;padding:9px 12px;">' +
+          '<div style="font-weight:800;color:#fde047;margin-bottom:3px;">⏱️ ' + w.label + ' (北岸常態 ' + w.north_ok_count + ' 節點 / 南岸調撥 ' + w.south_flex_count + ' 節點)</div>' +
+          '<div style="color:#e2e8f0;">' + w.directive + '</div></div>';
+      }).join("");
+    }
+  }
+
+  function pollGzV4() {
+    fetch("./data/live_status.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (d) { if (d && d.grayzone_dispatch_v4) renderGrayzoneV4(d.grayzone_dispatch_v4); })
+      .catch(function () {});
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pollGzV4);
+  else pollGzV4();
+  setInterval(pollGzV4, 60000);
+})();
+</script>
+<!-- GEM-GRAYZONE-V4-PANEL-END -->
+
 <!-- GEM-FORESIGHT-V3-PANEL-START -->
 <section id="gemForesightV3Card" style="max-width:1440px;margin:16px auto;padding:16px 18px;background:linear-gradient(145deg,rgba(8,15,30,0.96),rgba(13,25,46,0.95));border:1px solid rgba(56,189,248,0.38);border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,0.45);color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;">
   <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(148,163,184,0.22);padding-bottom:10px;margin-bottom:12px;">
