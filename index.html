@@ -1719,5 +1719,112 @@
 </script>
 <!-- GEM-UNIFIED-V116-HOTFIX-END -->
 
+
+<!-- GEM-OFFICIAL-CLOSURE-LINK-START -->
+<script>
+(function () {
+  if (window.__gemOfficialLinkInstalled) return;
+  window.__gemOfficialLinkInstalled = true;
+
+  function evalTaiwanOfficialStatus(dateObj) {
+    // 強制以台北時區 (UTC+8) 判定日期與星期
+    var cstMs = dateObj.getTime() + (dateObj.getTimezoneOffset() * 60000) + (8 * 3600000);
+    var d = new Date(cstMs);
+    var m = d.getMonth() + 1;
+    var dow = d.getDay(); // 0=日, 3=三
+    var isWinter = (m === 12 || m === 1 || m === 2);
+    var isWed = (dow === 3);
+
+    if (isWinter && isWed) {
+      return { closed: true, badge: "🔴 冬令+週三休島", reason: "冬令封島期 (12/01–02/28) 暨週三例行休園日" };
+    } else if (isWinter) {
+      return { closed: true, badge: "🔴 冬令休島期", reason: "每年 12/01–02/28 冬季例行休園封島期" };
+    } else if (isWed) {
+      return { closed: true, badge: "🔴 週三休園日", reason: "每週三例行生態休養與環境維護日" };
+    }
+    return { closed: false, badge: "🟢 常態營運", reason: "常態開放日" };
+  }
+
+  function syncOfficialClosureUI(jsonData) {
+    var now = new Date();
+    var st = evalTaiwanOfficialStatus(now);
+    var ann = (jsonData && jsonData.official_announcement) || {};
+    if (Number(ann.official_veto) === 1 && !st.closed) {
+      st = { closed: true, badge: "🔴 官網公告封島", reason: ann.matched_title || "官網發布臨時封島公告" };
+    }
+    if (!st.closed) return;
+
+    // 1. 聯動頂部即時動態跑馬燈、卡片④「官方/覆寫裁定」、以及 D0 三時段對比表的「🟢 常態營運」
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+    var node;
+    while ((node = walker.nextNode())) {
+      var p = node.parentElement;
+      if (!p || p.tagName === "SCRIPT" || p.tagName === "STYLE") continue;
+      var txt = node.nodeValue || "";
+      if (txt.indexOf("常態營運") !== -1) {
+        var ctx = (p.parentElement ? p.parentElement.textContent : txt) || "";
+        // 排除說明文字，僅替換狀態標籤節點
+        if (ctx.indexOf("官方") !== -1 || txt.trim() === "🟢 常態營運" || txt.trim() === "常態營運") {
+          node.nodeValue = txt.replace(/🟢\s*常態營運/g, st.badge).replace(/常態營運/g, st.badge.replace("🔴 ", ""));
+        }
+      }
+    }
+
+    // 2. 聯動 3-Day / 7-Day 未來日期列（遇週三或 12~2 月自動標示為官方休島）
+    document.querySelectorAll("tr").forEach(function (tr) {
+      var cells = tr.querySelectorAll("td");
+      if (cells.length < 3) return;
+      var dTxt = (cells[0].textContent || "").trim();
+      var mDate = dTxt.match(/(\d{1,2})\/(\d{1,2})/);
+      if (mDate) {
+        var mon = parseInt(mDate[1], 10);
+        var day = parseInt(mDate[2], 10);
+        var yr = new Date().getFullYear();
+        var rowDt = new Date(Date.UTC(yr, mon - 1, day, 4, 0, 0));
+        var rowSt = evalTaiwanOfficialStatus(rowDt);
+        if (rowSt.closed) {
+          for (var i = 1; i < cells.length; i++) {
+            if ((cells[i].textContent || "").indexOf("常態營運") !== -1) {
+              cells[i].textContent = rowSt.badge;
+            }
+          }
+        }
+      }
+    });
+  }
+
+  if (typeof window.fetch === "function" && !window.fetch.__officialLinkHooked) {
+    var origFetch = window.fetch;
+    window.fetch = function () {
+      var u = String(arguments[0] || "");
+      var p = origFetch.apply(this, arguments);
+      if (u.indexOf("live_status.json") !== -1 || u.indexOf("latest_decision.json") !== -1) {
+        p.then(function (r) {
+          if (r && r.ok) r.clone().json().then(function (d) { setTimeout(function () { syncOfficialClosureUI(d); }, 60); }).catch(function () {});
+        }).catch(function () {});
+      }
+      return p;
+    };
+    window.fetch.__officialLinkHooked = true;
+  }
+
+  function runPoll() {
+    syncOfficialClosureUI({});
+    fetch("./data/live_status.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(syncOfficialClosureUI)
+      .catch(function () {});
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", runPoll);
+  } else {
+    runPoll();
+  }
+  setInterval(runPoll, 30000);
+})();
+</script>
+<!-- GEM-OFFICIAL-CLOSURE-LINK-END -->
+
 </body>
 </html>
