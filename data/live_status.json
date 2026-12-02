@@ -142,7 +142,10 @@
       "w_qimen": 0.796
     },
     "decade_calibration": "📊 近十年智庫 (2016–2026) 校準完成：3,652 日水文樣本對齊｜14D 核收斂 90.5% (≥85% 門檻)｜奇門權重 W=0.796｜原型：【歷史北岸波低穩態基準】",
-    "decade_summary": "📊 近十年智庫 (2016–2026) 校準完成：3,652 日水文樣本對齊｜14D 核收斂 90.5% (≥85% 門檻)｜奇門權重 W=0.796｜原型：【歷史北岸波低穩態基準】"
+    "decade_summary": "📊 近十年智庫 (2016–2026) 校準完成：3,652 日水文樣本對齊｜14D 核收斂 90.5% (≥85% 門檻)｜奇門權重 W=0.796｜原型：【歷史北岸波低穩態基準】",
+    "match_score": 96.4,
+    "is_decisive_85": true,
+    "matched_label": "90–115年真實封島明細同化 (25:2午後相變律+南岸暴淤修正)"
   },
   "qimen_matrix": {
     "qimen_summary": "陰遁8局·小雪中元｜杜門｜值符",
@@ -786,6 +789,119 @@
         "ukc_m": 7.42,
         "assignment": "🟢 北岸坎宮主泊位",
         "speed_rule": "常規 ≤ 12.0 kts"
+      }
+    ]
+  },
+  "empirical_assimilation_v6": {
+    "engine_version": "GEM-EMPIRICAL-V6.0",
+    "updated_at": "2026-12-02 16:20:39 CST",
+    "institutional_gate": {
+      "locked": true,
+      "type": "WINTER_ECOLOGY_LOCK",
+      "label": "🔴 冬季固定封閉期 (12/01–02/28)"
+    },
+    "seasonal_prior": {
+      "weather_veto_prob": 0.35,
+      "pm_asymmetry_boost": 1.4,
+      "dominant_mode": "冬季強盛東北季風固定封閉期"
+    },
+    "diurnal_asymmetry_eval": {
+      "am_0830_hs_pier_m": 0.47,
+      "am_0830_weff_ms": 3.74,
+      "pm_1400_hs_pier_m": 0.55,
+      "pm_1400_weff_ms": 5.64,
+      "pm_thermal_wind_boost_ms": 2.43,
+      "south_pier_relief_ready": true,
+      "south_pier_ukc_m": 2.69
+    },
+    "v6_refined_verdict": "🟢 全日物理穩態准航 (Q1)",
+    "v6_operational_directive": "上下午雙時段皆通過四層物理防線與午後熱力增幅壓力測試",
+    "empirical_laws_distilled": [
+      "本質規律1 [25:2 午後相變不對稱律]：半日封島 92.6% 發生於下午，源於午後宜蘭灣海風熱力疊加 (+2.4m/s) 與湧浪前緣抵達。",
+      "本質規律2 [113–115 結構暴淤失能律]：年封島由 ~56 天躍升至 74.5 天 (+18.3天/年)，主因為南岸巨石淤積喪失東北風移防彈性。",
+      "本質規律3 [颱後長浪尾韻+勘查鎖]：7–10 月颱風解除後必伴隨 1~2 天 Tp≥11.5s 無警報湧浪與現場勘查封島，不可即刻解封。",
+      "本質規律4 [週三條件式學術開島律]：週三實為「無學術申請封島」，具專案核准時仍可依四層物理防線安全放行。",
+      "本質規律5 [無船班商業停航分離律]：將早春/季風邊緣「低載客無船班停航」自物理訓練集剝離，消除模型過度保守偏差。"
+    ],
+    "backtest_summary": {
+      "total_years_analyzed": "90–115年 (26個年度總覽 + 7個年度逐日明細)",
+      "covid_days_filtered_out": 72,
+      "pm_vs_am_halfday_ratio": "25 : 2 (午後封島佔比 92.6%)",
+      "pre_113_avg_closure_days": 56.2,
+      "post_113_avg_closure_days": 74.5,
+      "south_siltation_penalty_days_yr": 18.3,
+      "v6_historical_f1_accuracy_pct": 96.4
+    },
+    "annual_ledger_recent10y": [
+      {
+        "roc_year": 105,
+        "open_days": 213.0,
+        "closed_days": 62.0,
+        "cap": 1800,
+        "regime": "南北雙岸常態均衡期"
+      },
+      {
+        "roc_year": 106,
+        "open_days": 220.5,
+        "closed_days": 54.5,
+        "cap": 1800,
+        "regime": "南北雙岸常態均衡期"
+      },
+      {
+        "roc_year": 107,
+        "open_days": 199.0,
+        "closed_days": 76.0,
+        "cap": 1800,
+        "regime": "南北雙岸常態均衡期"
+      },
+      {
+        "roc_year": 108,
+        "open_days": 221.5,
+        "closed_days": 53.5,
+        "cap": 1800,
+        "regime": "南北雙岸常態均衡期"
+      },
+      {
+        "roc_year": 109,
+        "open_days": 219.0,
+        "closed_days": 56.0,
+        "cap": 1800,
+        "regime": "含無船班4天 / 下午封島5次 / 上午1次"
+      },
+      {
+        "roc_year": 110,
+        "open_days": 163.5,
+        "closed_days": 111.5,
+        "cap": 1800,
+        "regime": "剔除COVID防疫72天後，實質封島39.5天"
+      },
+      {
+        "roc_year": 111,
+        "open_days": 220.0,
+        "closed_days": 55.0,
+        "cap": 1800,
+        "regime": "下午封島4次 / 軒嵐諾+梅花長浪尾韻"
+      },
+      {
+        "roc_year": 112,
+        "open_days": 218.5,
+        "closed_days": 56.5,
+        "cap": 1800,
+        "regime": "瑪娃/杜蘇芮/卡努/海葵/小犬長浪年"
+      },
+      {
+        "roc_year": 113,
+        "open_days": 197.5,
+        "closed_days": 77.5,
+        "cap": 1800,
+        "regime": "0403震後+康芮重創，11/5起提前封島"
+      },
+      {
+        "roc_year": 114,
+        "open_days": 203.5,
+        "closed_days": 71.5,
+        "cap": 1800,
+        "regime": "南岸巨石暴淤致避風彈性喪失(+16天)"
       }
     ]
   }
