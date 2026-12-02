@@ -354,5 +354,107 @@
     "cv_rate": 0.0,
     "depth_s_eff": 4.95,
     "depth_n_eff": 6.2
+  },
+  "geophysical_boundary_ssot": {
+    "schema_version": "GEM-GEO-SSOT-2026.12",
+    "island_macro_terrain": {
+      "length_ew_km": 3.3,
+      "width_ns_km": 1.7,
+      "peak_name": "401高地",
+      "peak_elevation_m": 398.0,
+      "leeward_angle_window_deg": [
+        35.0,
+        45.0
+      ],
+      "leeward_wind_factor_kw": 0.78,
+      "tidal_range_spring_m": 1.8,
+      "highest_astronomical_tide_m": 1.35,
+      "lowest_low_water_level_m": -0.55,
+      "kuroshio_ebb_coupled_kts": 1.2
+    },
+    "piers": {
+      "north_pier": {
+        "role": "主力主泊位 (艮止穩態區)",
+        "lat": 24.843727,
+        "lon": 121.943732,
+        "deck_elevation_m": 3.2,
+        "upgraded_deck_elevation_m": 4.3,
+        "approach_bridge_length_m": 36.0,
+        "approach_slope_tan_beta": 0.083,
+        "base_water_depth_m": 6.2,
+        "siltation_deduction_m": 0.0,
+        "dissipation_kd_normal": 0.45,
+        "dissipation_kd_resonance": 1.0,
+        "resonance_tp_threshold_s": 12.0,
+        "expansion_plan": {
+          "extra_caissons": 2,
+          "expanded_berth_length_m": [
+            70.0,
+            86.0
+          ],
+          "target_depth_zone_m": [
+            -5.0,
+            -8.0
+          ],
+          "wave_attenuation_pct": 50.0,
+          "target_inner_hs_limit_m": 0.5,
+          "projected_annual_open_rate_pct": 90.0,
+          "capex_twd_million": [
+            40.0,
+            60.0
+          ],
+          "payback_years": [
+            8,
+            10
+          ]
+        }
+      },
+      "south_pier": {
+        "role": "季節性游擊備援泊位 (坎險陡坡區)",
+        "lat": 24.840441,
+        "lon": 121.939794,
+        "deck_elevation_m": 2.5,
+        "submerged_slope_ratio": "1:5 ~ 1:8",
+        "approach_slope_tan_beta": 0.167,
+        "base_water_depth_m": 5.8,
+        "siltation_deduction_m": 0.85,
+        "effective_water_depth_m": 4.95,
+        "caisson_slot_width_m": 2.0,
+        "design_self_cleansing_ms": 1.5,
+        "geology_boreholes": "BH-1 ~ BH-3 凝灰質集塊岩",
+        "boulder_diameter_m": 5.0,
+        "boulder_weight_tons": 30.0,
+        "rock_density_tm3": 2.65,
+        "sato_critical_ub_ms": 5.16,
+        "design_wave_hmax_50yr_m": 10.37,
+        "historical_extreme_hmax_m": 23.67,
+        "annual_dredging_cost_twd_million": [
+          4.0,
+          6.0
+        ]
+      }
+    },
+    "historical_survey_priors": {
+      "survey_span": "109–115年 (2020–2026) 開封島實績與水深測繪",
+      "baseline_annual_open_rate_pct": 55.0,
+      "berthing_share_10yr_avg": {
+        "north_pct": 65.1,
+        "south_pct": 34.9
+      },
+      "berthing_share_recent_3yr": {
+        "north_pct": 86.3,
+        "south_pct": 13.7
+      },
+      "post_quake_ml_threshold": 5.0,
+      "post_quake_supply_multiplier": 3.0,
+      "hard_veto_limits": {
+        "hs_pier_max_m": 1.13,
+        "tp_resonance_s": 12.0,
+        "weff_max_ms": 10.17,
+        "ukc_min_m": 1.5,
+        "fb_min_m": 0.5
+      }
+    },
+    "published_at": "2026-12-02 15:22:22 CST"
   }
 }
