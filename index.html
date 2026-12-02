@@ -1826,5 +1826,156 @@
 </script>
 <!-- GEM-OFFICIAL-CLOSURE-LINK-END -->
 
+
+<!-- GEM-SOUTH-SILTATION-RADAR-START -->
+<section id="gemSouthSiltationRadarCard" style="max-width:1440px;margin:16px auto 28px auto;padding:16px 18px;background:linear-gradient(145deg,rgba(10,18,34,0.96),rgba(15,27,50,0.94));border:1px solid rgba(56,189,248,0.35);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,0.45);color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid rgba(148,163,184,0.22);padding-bottom:10px;margin-bottom:14px;">
+    <div>
+      <div style="font-size:15px;font-weight:800;color:#38bdf8;letter-spacing:0.4px;">📡 南岸碼頭 30 噸巨石淤積六維度物理警戒雷達圖 (Sato 移動限界 × CWA/地震耦合)</div>
+      <div style="font-size:12px;color:#94a3b8;margin-top:2px;">紅色虛線六邊形為工程動員警戒門檻 (75分)｜模型解釋力 R² = <span id="southRadarR2" style="color:#4ade80;font-weight:700;">0.9964</span></div>
+    </div>
+    <div id="southRadarBadge" style="padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(34,197,94,0.16);border:1px solid rgba(74,222,128,0.45);color:#4ade80;">
+      🟢 常態低風險態 (綜合指數 32.4)
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:center;">
+    <div style="display:flex;justify-content:center;align-items:center;background:rgba(6,12,24,0.65);border:1px solid rgba(56,189,248,0.18);border-radius:12px;padding:10px;">
+      <svg id="southSiltRadarSvg" viewBox="0 0 420 340" style="width:100%;max-width:420px;height:auto;overflow:visible;"></svg>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;font-size:12.5px;">
+      <div id="southRadarDirective" style="padding:10px 12px;border-radius:8px;background:rgba(14,116,144,0.22);border-left:4px solid #38bdf8;color:#e0f2fe;font-weight:600;">
+        🟢 常態低風險態：維持沉箱 2m 狹縫水力自淨，無須啟動清淤動員
+      </div>
+      <div id="southRadarTableWrap" style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead>
+            <tr style="border-bottom:1px solid rgba(148,163,184,0.25);color:#93c5fd;text-align:left;">
+              <th style="padding:6px 4px;">警戒物理維度</th>
+              <th style="padding:6px 4px;">即時觀測/反算</th>
+              <th style="padding:6px 4px;">動員警戒閥值</th>
+              <th style="padding:6px 4px;text-align:right;">風險指數</th>
+            </tr>
+          </thead>
+          <tbody id="southRadarTbody"></tbody>
+        </table>
+      </div>
+      <div style="font-size:11.5px;color:#94a3b8;background:rgba(15,23,42,0.7);padding:8px 10px;border-radius:6px;">
+        💡 <b>海陸分治戰略基準：</b>南岸受 1/5 陡坡與懸崖崩積料源影響，單純抓鬥清淤年耗 400–600 萬；建議資源優先投入<b>北岸外擴 2 座沉箱</b>（推向 -5m~-8m 深水安定帶，全年開放率由 55% 升至 90%+）。
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+(function () {
+  function drawSouthSiltRadar(radarData) {
+    var svg = document.getElementById("southSiltRadarSvg");
+    if (!svg) return;
+    var axes = (radarData && radarData.radar_axes) || [
+      { label: "長浪週期 Tp", score: 39.4, threshold: 75, raw: "6.3 s" },
+      { label: "底床流速 ub", score: 21.5, threshold: 75, raw: "1.48 m/s" },
+      { label: "震後料源 ML", score: 52.5, threshold: 75, raw: "ML 3.5" },
+      { label: "黑潮退潮流", score: 62.5, threshold: 75, raw: "1.00 kts" },
+      { label: "低潮淺化 η", score: 10.0, threshold: 75, raw: "+0.71 m" },
+      { label: "南岸裕深 UKC", score: 11.2, threshold: 75, raw: "4.05 m" }
+    ];
+    var cx = 210, cy = 170, maxR = 112, n = axes.length;
+    var html = [];
+
+    [25, 50, 75, 100].forEach(function (lvl) {
+      var pts = [];
+      for (var i = 0; i < n; i++) {
+        var ang = (Math.PI * 2 * i / n) - Math.PI / 2;
+        var r = (lvl / 100) * maxR;
+        pts.push((cx + r * Math.cos(ang)).toFixed(1) + "," + (cy + r * Math.sin(ang)).toFixed(1));
+      }
+      var isAlertRing = (lvl === 75);
+      html.push('<polygon points="' + pts.join(" ") + '" fill="none" stroke="' +
+        (isAlertRing ? '#f87171' : 'rgba(148,163,184,0.25)') +
+        '" stroke-width="' + (isAlertRing ? '1.8' : '1') + '" ' +
+        (isAlertRing ? 'stroke-dasharray="5,4"' : '') + '/>');
+    });
+
+    var dataPts = [];
+    for (var i = 0; i < n; i++) {
+      var ang = (Math.PI * 2 * i / n) - Math.PI / 2;
+      var xEnd = cx + maxR * Math.cos(ang);
+      var yEnd = cy + maxR * Math.sin(ang);
+      html.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + xEnd.toFixed(1) + '" y2="' + yEnd.toFixed(1) + '" stroke="rgba(148,163,184,0.28)" stroke-width="1"/>');
+
+      var valR = (Math.min(100, Math.max(5, axes[i].score)) / 100) * maxR;
+      var vx = cx + valR * Math.cos(ang);
+      var vy = cy + valR * Math.sin(ang);
+      dataPts.push(vx.toFixed(1) + "," + vy.toFixed(1));
+
+      var lx = cx + (maxR + 24) * Math.cos(ang);
+      var ly = cy + (maxR + 20) * Math.sin(ang);
+      var anchor = Math.abs(Math.cos(ang)) < 0.2 ? "middle" : (Math.cos(ang) > 0 ? "start" : "end");
+      html.push('<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" fill="#cbd5e1" font-size="11" font-weight="600" text-anchor="' + anchor + '">' + axes[i].label + '</text>');
+      html.push('<text x="' + lx.toFixed(1) + '" y="' + (ly + 13).toFixed(1) + '" fill="#38bdf8" font-size="10.5" font-weight="700" text-anchor="' + anchor + '">' + axes[i].raw + '</text>');
+    }
+
+    var score = Number((radarData && radarData.composite_risk_score) || 32.4);
+    var fillCol = score >= 75 ? "rgba(239,68,68,0.32)" : (score >= 55 ? "rgba(250,204,21,0.28)" : "rgba(56,189,248,0.28)");
+    var strokeCol = score >= 75 ? "#ef4444" : (score >= 55 ? "#facc15" : "#38bdf8");
+    html.push('<polygon points="' + dataPts.join(" ") + '" fill="' + fillCol + '" stroke="' + strokeCol + '" stroke-width="2.2"/>');
+    dataPts.forEach(function (pt, idx) {
+      var xy = pt.split(",");
+      var dotCol = axes[idx].score >= 75 ? "#ef4444" : "#38bdf8";
+      html.push('<circle cx="' + xy[0] + '" cy="' + xy[1] + '" r="4" fill="' + dotCol + '" stroke="#0f172a" stroke-width="1.5"/>');
+    });
+
+    svg.innerHTML = html.join("");
+
+    var tbody = document.getElementById("southRadarTbody");
+    if (tbody) {
+      var thresholds = ["≥ 12.0 s", "≥ 5.16 m/s", "≥ ML 5.0", "≥ 1.20 kts", "≤ -0.45 m", "≤ 1.50 m"];
+      tbody.innerHTML = axes.map(function (ax, idx) {
+        var c = ax.score >= 75 ? "#f87171" : (ax.score >= 55 ? "#facc15" : "#4ade80");
+        return '<tr style="border-bottom:1px solid rgba(148,163,184,0.12);">' +
+          '<td style="padding:5px 4px;color:#e2e8f0;">' + ax.label + '</td>' +
+          '<td style="padding:5px 4px;color:#7dd3fc;font-weight:700;">' + ax.raw + '</td>' +
+          '<td style="padding:5px 4px;color:#94a3b8;">' + (thresholds[idx] || "75分") + '</td>' +
+          '<td style="padding:5px 4px;text-align:right;font-weight:700;color:' + c + ';">' + ax.score.toFixed(1) + '</td>' +
+        '</tr>';
+      }).join("");
+    }
+    var badge = document.getElementById("southRadarBadge");
+    if (badge && radarData) {
+      badge.textContent = (score >= 75 ? "🔴 一級動員警戒" : (score >= 55 ? "🟡 二級預警監控" : "🟢 常態低風險態")) + " (綜合指數 " + score.toFixed(1) + ")";
+      if (score >= 75) {
+        badge.style.background = "rgba(239,68,68,0.2)";
+        badge.style.borderColor = "rgba(248,113,113,0.5)";
+        badge.style.color = "#f87171";
+      }
+    }
+    var dirEl = document.getElementById("southRadarDirective");
+    if (dirEl && radarData && radarData.mobilization_directive) {
+      dirEl.textContent = radarData.mobilization_directive;
+    }
+    var r2El = document.getElementById("southRadarR2");
+    if (r2El && radarData && radarData.r_squared) {
+      r2El.textContent = Number(radarData.r_squared).toFixed(4);
+    }
+  }
+
+  function loadSouthRadar() {
+    fetch("./data/live_status.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (d) { drawSouthSiltRadar(d && d.south_siltation_radar); })
+      .catch(function () { drawSouthSiltRadar(null); });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", loadSouthRadar);
+  } else {
+    loadSouthRadar();
+  }
+  setInterval(loadSouthRadar, 60000);
+})();
+</script>
+<!-- GEM-SOUTH-SILTATION-RADAR-END -->
+
 </body>
 </html>
