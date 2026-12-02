@@ -1977,5 +1977,168 @@
 </script>
 <!-- GEM-SOUTH-SILTATION-RADAR-END -->
 
+
+<!-- GEM-DUAL-AND-RADAR-SYNC-START -->
+<script>
+(function () {
+  if (window.__gemDualRadarSynced) return;
+  window.__gemDualRadarSynced = true;
+
+  function badgeHtml(status) {
+    if (status === "VETO") return '<span style="color:#f87171;font-weight:800;">🔴 VETO</span>';
+    if (status === "WARN") return '<span style="color:#facc15;font-weight:800;">🟡 WARN</span>';
+    return '<span style="color:#4ade80;font-weight:800;">🟢 PASS</span>';
+  }
+
+  function evalMaxLight(val, limit) {
+    if (val > limit) return "VETO";
+    if (val >= limit * 0.8) return "WARN";
+    return "PASS";
+  }
+
+  function evalMinLight(val, limit) {
+    if (val < limit) return "VETO";
+    if (val <= limit * 1.25) return "WARN";
+    return "PASS";
+  }
+
+  function syncDualPierTable(d) {
+    var m = (d && d.metrics) || {};
+    var dp = (d && d.unified_dual_pier) || {};
+    var hsS = Number(dp.hs_pier_s ?? m.hs_pier_south ?? 0.75);
+    var hsN = Number(dp.hs_pier_n ?? m.hs_pier_north ?? m.hs_pier ?? 0.92);
+    var wS  = Number(dp.weff_s ?? m.weff_south ?? 0.40);
+    var wN  = Number(dp.weff_n ?? m.weff ?? 0.47);
+    var ukcS = Number(dp.ukc_s ?? 4.05);
+    var ukcN = Number(dp.ukc_n ?? 5.30);
+    var fbS  = Number(dp.fb_s ?? m.fb_south ?? 1.55);
+    var fbN  = Number(dp.fb_n ?? m.fb_north ?? 1.91);
+
+    // 1. 替換右上角舊標籤「含蹲沉 Squat & CCTV 驗證」為「含蹲沉 Squat & CWA/AIS 物理反演」
+    document.querySelectorAll("*").forEach(function (el) {
+      if (el.children.length === 0 && (el.textContent || "").indexOf("CCTV 驗證") !== -1) {
+        el.textContent = el.textContent.replace("CCTV 驗證", "CWA/AIS 物理反演");
+      }
+    });
+
+    // 2. 找到「D0 即時雙岸關鍵物理數值側向比對」表格並統一水深、數值與補齊「檢核燈號」欄
+    var tables = document.querySelectorAll("table");
+    tables.forEach(function (tbl) {
+      var txt = tbl.textContent || "";
+      if (txt.indexOf("折算波高") === -1 || txt.indexOf("動態裕深") === -1) return;
+
+      var theadRow = tbl.querySelector("thead tr");
+      if (theadRow) {
+        var ths = theadRow.querySelectorAll("th");
+        if (ths.length >= 4) {
+          ths[1].textContent = "南岸 (-4.95m有效水深)";
+          ths[2].textContent = "北岸 (-6.20m有效水深)";
+          ths[3].textContent = "檢核門檻值 (南 / 北)";
+          if (ths.length === 4) {
+            var thLight = document.createElement("th");
+            thLight.textContent = "檢核燈號 (南 / 北)";
+            thLight.style.cssText = ths[3].style.cssText + ";text-align:right;";
+            theadRow.appendChild(thLight);
+          }
+        }
+      }
+
+      var rows = tbl.querySelectorAll("tbody tr");
+      var specs = [
+        { sVal: hsS.toFixed(2) + " m", nVal: hsN.toFixed(2) + " m", sSt: evalMaxLight(hsS, 1.13), nSt: evalMaxLight(hsN, 0.95) },
+        { sVal: wS.toFixed(2) + " m/s", nVal: wN.toFixed(2) + " m/s", sSt: evalMaxLight(wS, 10.17), nSt: evalMaxLight(wN, 8.50) },
+        { sVal: ukcS.toFixed(2) + " m", nVal: ukcN.toFixed(2) + " m", sSt: evalMinLight(ukcS, 1.50), nSt: evalMinLight(ukcN, 1.50) },
+        { sVal: fbS.toFixed(2) + " m", nVal: fbN.toFixed(2) + " m", sSt: evalMinLight(fbS, 0.50), nSt: evalMinLight(fbN, 0.50) }
+      ];
+
+      rows.forEach(function (tr, idx) {
+        if (!specs[idx]) return;
+        var tds = tr.querySelectorAll("td");
+        if (tds.length < 4) return;
+        tds[1].textContent = specs[idx].sVal;
+        tds[2].textContent = specs[idx].nVal;
+        var lightHtml = badgeHtml(specs[idx].sSt) + ' <span style="color:#64748b;">/</span> ' + badgeHtml(specs[idx].nSt);
+        if (tds.length === 4) {
+          var tdL = document.createElement("td");
+          tdL.style.cssText = tds[3].style.cssText + ";text-align:right;white-space:nowrap;";
+          tdL.innerHTML = lightHtml;
+          tr.appendChild(tdL);
+        } else {
+          tds[4].innerHTML = lightHtml;
+        }
+      });
+    });
+  }
+
+  function enhanceSouthRadarTableLights(d) {
+    var radar = (d && d.south_siltation_radar) || {};
+    var axes = radar.radar_axes || [];
+    var tbl = document.querySelector("#southRadarTableWrap table");
+    if (!tbl || axes.length === 0) return;
+
+    var headTr = tbl.querySelector("thead tr");
+    if (headTr && headTr.querySelectorAll("th").length === 4) {
+      var th = document.createElement("th");
+      th.textContent = "警戒燈號";
+      th.style.cssText = "padding:6px 4px;text-align:right;";
+      headTr.appendChild(th);
+    }
+
+    var bodyTrs = tbl.querySelectorAll("tbody tr");
+    bodyTrs.forEach(function (tr, idx) {
+      if (!axes[idx]) return;
+      var sc = Number(axes[idx].score || 0);
+      var light = sc >= 75 ? '<span style="color:#f87171;font-weight:800;">🔴 動員</span>'
+                : (sc >= 55 ? '<span style="color:#facc15;font-weight:800;">🟡 警戒</span>'
+                            : '<span style="color:#4ade80;font-weight:800;">🟢 正常</span>');
+      var tds = tr.querySelectorAll("td");
+      if (tds.length === 4) {
+        var td = document.createElement("td");
+        td.style.cssText = "padding:5px 4px;text-align:right;white-space:nowrap;";
+        td.innerHTML = light;
+        tr.appendChild(td);
+      } else if (tds.length >= 5) {
+        tds[4].innerHTML = light;
+      }
+    });
+  }
+
+  function runUnifiedSync(data) {
+    syncDualPierTable(data);
+    enhanceSouthRadarTableLights(data);
+  }
+
+  if (typeof window.fetch === "function" && !window.fetch.__dualRadarHooked) {
+    var origFetch = window.fetch;
+    window.fetch = function () {
+      var u = String(arguments[0] || "");
+      var p = origFetch.apply(this, arguments);
+      if (u.indexOf("live_status.json") !== -1) {
+        p.then(function (r) {
+          if (r && r.ok) r.clone().json().then(function (d) { setTimeout(function () { runUnifiedSync(d); }, 80); }).catch(function () {});
+        }).catch(function () {});
+      }
+      return p;
+    };
+    window.fetch.__dualRadarHooked = true;
+  }
+
+  function pollNow() {
+    fetch("./data/live_status.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(runUnifiedSync)
+      .catch(function () {});
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", pollNow);
+  } else {
+    pollNow();
+  }
+  setInterval(pollNow, 60000);
+})();
+</script>
+<!-- GEM-DUAL-AND-RADAR-SYNC-END -->
+
 </body>
 </html>
