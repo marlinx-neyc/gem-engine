@@ -1843,6 +1843,687 @@
 
 
 
+
+<!-- GEM-CANVAS-SANDBOX-V8-START -->
+<style>
+  #gemCanvasSandboxCard {
+    max-width: 1440px;
+    margin: 16px auto;
+    padding: 16px 18px;
+    background: linear-gradient(155deg, rgba(6,11,24,0.98), rgba(11,21,40,0.97));
+    border: 1px solid rgba(56,189,248,0.48);
+    border-radius: 14px;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.55);
+    color: #e2e8f0;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .gcs-canvas-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    gap: 14px;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 600px) {
+    .gcs-canvas-grid { grid-template-columns: 1fr; }
+  }
+  .gcs-pane {
+    position: relative;
+    background: #050b17;
+    border: 1px solid rgba(56,189,248,0.28);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .gcs-pane canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: crosshair;
+  }
+  .gcs-controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+    background: rgba(15,23,42,0.86);
+    border: 1px solid rgba(148,163,184,0.22);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 12px;
+  }
+  .gcs-slider-wrap label {
+    display: flex;
+    justify-content: space-between;
+    color: #cbd5e1;
+    font-weight: 600;
+    margin-bottom: 3px;
+  }
+  .gcs-slider-wrap input[type=range] {
+    width: 100%;
+    accent-color: #38bdf8;
+    cursor: pointer;
+  }
+  .gcs-btn {
+    cursor: pointer;
+    padding: 5px 11px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border: 1px solid rgba(56,189,248,0.45);
+    background: rgba(14,116,144,0.28);
+    color: #7dd3fc;
+    transition: all 0.15s;
+  }
+  .gcs-btn.active {
+    background: #0284c7;
+    color: #ffffff;
+    border-color: #7dd3fc;
+  }
+</style>
+
+<section id="gemCanvasSandboxCard">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid rgba(148,163,184,0.22);padding-bottom:10px;margin-bottom:12px;">
+    <div>
+      <div style="font-size:15.5px;font-weight:800;color:#38bdf8;letter-spacing:0.3px;">
+        🎮 GEM-V66.5 雙視窗 HTML5 Canvas 水動力流場 × 雙岸剖面互動戰術沙盤 (60fps 物理引擎)
+      </div>
+      <div id="gcsStatusSubtitle" style="font-size:12px;color:#94a3b8;margin-top:2px;">
+        左視窗：401高地島影掩蔽錐、長浪穿透與 10 船 AIS 分流（懸停船隻檢視 RAO/UKC）｜右視窗：南北雙岸溯上越浪與龍骨巨石淨空剖面
+      </div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+      <button type="button" id="gcsBtnLive" class="gcs-btn active">📡 實況數據鎖定</button>
+      <button type="button" id="gcsBtnPresetQ2" class="gcs-btn">🟡 模擬東北季風移防南岸</button>
+      <button type="button" id="gcsBtnPresetSwell" class="gcs-btn">🔴 模擬 Tp=12.8s 長浪穿透熔斷</button>
+      <span id="gcsVerdictPill" style="padding:5px 12px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(34,197,94,0.18);border:1px solid #4ade80;color:#4ade80;">
+        🟢 Q1 全線穩態
+      </span>
+    </div>
+  </div>
+
+  <!-- 雙 Canvas 主畫布 -->
+  <div class="gcs-canvas-grid">
+    <div class="gcs-pane">
+      <canvas id="gemMapCanvas" width="680" height="400"></canvas>
+      <div id="gcsHoverTooltip" style="display:none;position:absolute;pointer-events:none;background:rgba(8,15,30,0.94);border:1px solid #38bdf8;border-radius:8px;padding:7px 10px;font-size:11.5px;color:#f8fafc;box-shadow:0 6px 18px rgba(0,0,0,0.6);z-index:10;line-height:1.45;"></div>
+    </div>
+    <div class="gcs-pane">
+      <canvas id="gemProfileCanvas" width="680" height="400"></canvas>
+    </div>
+  </div>
+
+  <!-- 互動物理參數推演滑桿列 -->
+  <div class="gcs-controls">
+    <div class="gcs-slider-wrap">
+      <label><span>🌊 外海波高 Hs</span><span id="lblSimHs" style="color:#38bdf8;">1.04 m</span></label>
+      <input type="range" id="rngSimHs" min="0.30" max="3.20" step="0.05" value="1.04">
+    </div>
+    <div class="gcs-slider-wrap">
+      <label><span>⏱️ 湧浪週期 Tp (≥12s崩解)</span><span id="lblSimTp" style="color:#a78bfa;">6.3 s</span></label>
+      <input type="range" id="rngSimTp" min="4.5" max="15.5" step="0.2" value="6.3">
+    </div>
+    <div class="gcs-slider-wrap">
+      <label><span>🧭 風浪攻角 Δθ (35~45°掩蔽)</span><span id="lblSimTheta" style="color:#4ade80;">41°</span></label>
+      <input type="range" id="rngSimTheta" min="0" max="90" step="1" value="41">
+    </div>
+    <div class="gcs-slider-wrap">
+      <label><span>💨 外海風速 W</span><span id="lblSimWind" style="color:#fcd34d;">5.2 m/s</span></label>
+      <input type="range" id="rngSimWind" min="1.0" max="20.0" step="0.3" value="5.2">
+    </div>
+    <div class="gcs-slider-wrap">
+      <label><span>🌕 天文潮位 η (-0.55~+1.35m)</span><span id="lblSimTide" style="color:#2dd4bf;">+0.55 m</span></label>
+      <input type="range" id="rngSimTide" min="-0.55" max="1.35" step="0.05" value="0.55">
+    </div>
+    <div class="gcs-slider-wrap">
+      <label><span>🚤 進港船速 V (影響蹲沉)</span><span id="lblSimSpd" style="color:#fb923c;">3.0 kts</span></label>
+      <input type="range" id="rngSimSpd" min="0.0" max="12.0" step="0.5" value="3.0">
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  var mapCv = document.getElementById("gemMapCanvas");
+  var profCv = document.getElementById("gemProfileCanvas");
+  if (!mapCv || !profCv) return;
+  var mCtx = mapCv.getContext("2d");
+  var pCtx = profCv.getContext("2d");
+  var tipEl = document.getElementById("gcsHoverTooltip");
+
+  var state = {
+    mode: "LIVE",
+    hs: 1.04,
+    tp: 6.3,
+    theta: 41,
+    wind: 5.2,
+    eta: 0.55,
+    spd: 3.0,
+    liveSnapshot: null,
+    mouseX: -1,
+    mouseY: -1,
+    tick: 0
+  };
+
+  var fleet = [
+    { name: "東北角五福號", gt: 19.5, draft: 1.20, cb: 0.55, hsLim: 1.13, tRoll: 3.4, hull: "公務先遣艇", phase: 0.0 },
+    { name: "東洋銘珠號",   gt: 82.0, draft: 1.45, cb: 0.52, hsLim: 1.08, tRoll: 3.5, hull: "穿浪雙體船", phase: 0.12 },
+    { name: "超級星3號",    gt: 78.0, draft: 1.92, cb: 0.62, hsLim: 0.92, tRoll: 6.8, hull: "CT4寬體船",  phase: 0.24 },
+    { name: "凱鯨號",       gt: 72.0, draft: 1.88, cb: 0.62, hsLim: 0.88, tRoll: 6.7, hull: "CT4寬體船",  phase: 0.36 },
+    { name: "華棋168號",    gt: 68.0, draft: 1.82, cb: 0.61, hsLim: 0.85, tRoll: 6.7, hull: "CT4單體船",  phase: 0.48 },
+    { name: "蘭鯨號",       gt: 65.0, draft: 1.79, cb: 0.61, hsLim: 0.84, tRoll: 6.6, hull: "CT4單體船",  phase: 0.60 },
+    { name: "北極星1號",    gt: 49.5, draft: 1.58, cb: 0.59, hsLim: 0.75, tRoll: 6.5, hull: "CT3淺吃水",  phase: 0.72 },
+    { name: "宏棋號",       gt: 49.0, draft: 1.57, cb: 0.59, hsLim: 0.74, tRoll: 6.5, hull: "CT3淺吃水",  phase: 0.82 },
+    { name: "龜山朝日號",   gt: 48.0, draft: 1.56, cb: 0.58, hsLim: 0.74, tRoll: 6.4, hull: "CT3淺吃水",  phase: 0.90 },
+    { name: "新福豐36號",   gt: 46.5, draft: 1.54, cb: 0.58, hsLim: 0.72, tRoll: 6.4, hull: "CT3淺吃水",  phase: 0.96 }
+  ];
+
+  // 波前粒子池
+  var waveParticles = [];
+  for (var i = 0; i < 65; i++) {
+    waveParticles.push({ x: Math.random() * 680, y: Math.random() * 400, len: 18 + Math.random() * 24, sp: 0.8 + Math.random() * 0.7 });
+  }
+
+  function calcPhysics() {
+    var kdSwellN = state.tp >= 12.0 ? 1.0 : (0.45 + 0.55 / (1 + Math.exp(-2.2 * (state.tp - 10.8))));
+    var kdWindS = (state.theta >= 30 && state.theta <= 48) ? 0.34 : (state.theta > 50 ? 0.88 : 0.52);
+    var kdSwellS = state.tp >= 12.0 ? 1.0 : (0.40 + 0.60 / (1 + Math.exp(-2.2 * (state.tp - 10.8))));
+
+    var hsN = +(state.hs * kdSwellN).toFixed(2);
+    var hsS = +(state.hs * (0.55 * kdWindS + 0.45 * kdSwellS)).toFixed(2);
+    var kwN = state.theta <= 45 ? 0.88 : 0.96;
+    var kwS = (state.theta >= 32 && state.theta <= 46) ? 0.68 : 0.92;
+    var weffN = +(state.wind * kwN).toFixed(2);
+    var weffS = +(state.wind * kwS).toFixed(2);
+
+    var l0 = (9.81 / (2 * Math.PI)) * state.tp * state.tp;
+    var setup = state.theta > 48 ? 1.32 : 1.0;
+    var runupN = +(1.1 * 0.083 * Math.sqrt(Math.max(0.01, hsN * l0)) * setup).toFixed(2);
+    var runupS = +(1.1 * 0.167 * Math.sqrt(Math.max(0.01, hsS * l0)) * setup).toFixed(2);
+
+    var overN = (state.eta + runupN) > 3.20;
+    var overS = (state.eta + runupS) > 2.80;
+    var fbN = overN ? 0.15 : +(3.20 - (state.eta + runupN)).toFixed(2);
+    var fbS = overS ? 0.15 : +(2.80 - (state.eta + runupS)).toFixed(2);
+
+    var squatMono = +((0.60 * state.spd * state.spd) / 100.0).toFixed(2);
+    var ukcN = +((8.50 + state.eta) - (1.85 + squatMono)).toFixed(2);
+    var ukcS = +((3.71 + state.eta) - (1.60 + squatMono)).toFixed(2);
+
+    var hardVeto = (state.tp >= 12.0) || (Math.min(hsN, hsS) > 1.13) || (Math.min(weffN, weffS) > 10.17) || (Math.max(fbN, fbS) < 0.50) || (Math.max(ukcN, ukcS) < 1.50);
+
+    var verdict = "🟢 Action 2｜Q1 北岸常態通航";
+    var vColor = "#4ade80";
+    if (hardVeto) {
+      verdict = "🔴 Action 0｜物理 Hard VETO 熔斷";
+      vColor = "#f87171";
+    } else if (fbN < 0.85 || (state.eta >= 1.10 && state.tp >= 9.0)) {
+      verdict = "⏱️ Action 3｜Q3 滿潮越浪動態開窗";
+      vColor = "#38bdf8";
+    } else if (hsN > 0.75 && hsS <= 0.85 && ukcS >= 1.50) {
+      verdict = "🟡 Action 1｜Q2 雙岸分流 / 南岸調撥";
+      vColor = "#facc15";
+    }
+
+    return {
+      hsN: hsN, hsS: hsS, kdN: +kdSwellN.toFixed(2),
+      weffN: weffN, weffS: weffS,
+      runupN: runupN, runupS: runupS,
+      fbN: fbN, fbS: fbS, overN: overN, overS: overS,
+      squat: squatMono, ukcN: ukcN, ukcS: ukcS,
+      hardVeto: hardVeto, verdict: verdict, vColor: vColor, l0: l0
+    };
+  }
+
+  function syncLabels(ph) {
+    document.getElementById("lblSimHs").textContent = state.hs.toFixed(2) + " m";
+    document.getElementById("lblSimTp").textContent = state.tp.toFixed(1) + " s";
+    document.getElementById("lblSimTheta").textContent = state.theta.toFixed(0) + "°";
+    document.getElementById("lblSimWind").textContent = state.wind.toFixed(1) + " m/s";
+    document.getElementById("lblSimTide").textContent = (state.eta >= 0 ? "+" : "") + state.eta.toFixed(2) + " m";
+    document.getElementById("lblSimSpd").textContent = state.spd.toFixed(1) + " kts";
+
+    var pill = document.getElementById("gcsVerdictPill");
+    if (pill) {
+      pill.textContent = (state.mode === "LIVE" ? "[實況] " : "[沙盤] ") + ph.verdict;
+      pill.style.color = ph.vColor;
+      pill.style.borderColor = ph.vColor;
+      pill.style.background = ph.vColor === "#f87171" ? "rgba(239,68,68,0.18)" : (ph.vColor === "#facc15" ? "rgba(250,204,21,0.16)" : "rgba(34,197,94,0.16)");
+    }
+  }
+
+  // ==================== 左畫布渲染：龜山島俯視流場、島影掩蔽與 10 船動態 ====================
+  function drawMapCanvas(ph) {
+    var w = mapCv.width, h = mapCv.height;
+    mCtx.clearRect(0, 0, w, h);
+
+    // 深海背景漸層與經緯網格
+    var bg = mCtx.createRadialGradient(360, 200, 30, 360, 200, 420);
+    bg.addColorStop(0, "#0c213d");
+    bg.addColorStop(1, "#050d1a");
+    mCtx.fillStyle = bg;
+    mCtx.fillRect(0, 0, w, h);
+
+    mCtx.strokeStyle = "rgba(56,189,248,0.08)";
+    mCtx.lineWidth = 1;
+    for (var gx = 0; gx < w; gx += 50) { mCtx.beginPath(); mCtx.moveTo(gx, 0); mCtx.lineTo(gx, h); mCtx.stroke(); }
+    for (var gy = 0; gy < h; gy += 50) { mCtx.beginPath(); mCtx.moveTo(0, gy); mCtx.lineTo(w, gy); mCtx.stroke(); }
+
+    // 入射風浪角度向量 (東北偏東基準轉換為畫布弧度)
+    var incRad = ((135 + (45 - state.theta)) * Math.PI) / 180;
+    var dx = Math.cos(incRad), dy = Math.sin(incRad);
+
+    // 401 高地背風島影掩蔽錐 (當 30<=theta<=48 且 Tp<12s 時顯著綠色掩蔽)
+    var shadowStrength = state.tp >= 12.0 ? 0.08 : ((state.theta >= 30 && state.theta <= 48) ? 0.32 : 0.12);
+    mCtx.save();
+    mCtx.beginPath();
+    mCtx.moveTo(395, 195);
+    mCtx.lineTo(395 + dx * 240 - dy * 95, 195 + dy * 240 + dx * 95);
+    mCtx.lineTo(395 + dx * 240 + dy * 95, 195 + dy * 240 - dx * 95);
+    mCtx.closePath();
+    mCtx.fillStyle = state.tp >= 12.0 ? "rgba(248,113,113,0.10)" : ("rgba(34,197,94," + shadowStrength + ")");
+    mCtx.fill();
+    mCtx.restore();
+
+    // 波前流動粒子 (Tp>=12s 變紅且波長變寬)
+    var waveCol = state.tp >= 12.0 ? "rgba(248,113,113,0.55)" : (state.hs > 1.5 ? "rgba(250,204,21,0.45)" : "rgba(56,189,248,0.42)");
+    mCtx.strokeStyle = waveCol;
+    mCtx.lineWidth = state.tp >= 12.0 ? 2.4 : 1.5;
+    var pSpeed = (0.7 + state.hs * 0.55) * (state.tp >= 12.0 ? 1.35 : 1.0);
+    waveParticles.forEach(function (p) {
+      p.x += dx * pSpeed * p.sp;
+      p.y += dy * pSpeed * p.sp;
+      if (p.x < -30) p.x = w + 20; if (p.x > w + 30) p.x = -20;
+      if (p.y < -30) p.y = h + 20; if (p.y > h + 30) p.y = -20;
+      // 波峰線垂直於傳播方向
+      mCtx.beginPath();
+      mCtx.moveTo(p.x - dy * p.len * 0.5, p.y + dx * p.len * 0.5);
+      mCtx.lineTo(p.x + dy * p.len * 0.5, p.y - dx * p.len * 0.5);
+      mCtx.stroke();
+    });
+
+    // 龜首牛奶海海底熱泉強酸戒護區 (島東側龜首外推 200m 動態脈衝圈)
+    var pulseR = 36 + Math.sin(state.tick * 0.06) * 5;
+    var milkGrad = mCtx.createRadialGradient(528, 178, 6, 528, 178, pulseR + 16);
+    milkGrad.addColorStop(0, "rgba(224,242,254,0.65)");
+    milkGrad.addColorStop(0.55, "rgba(56,189,248,0.30)");
+    milkGrad.addColorStop(1, "rgba(56,189,248,0)");
+    mCtx.fillStyle = milkGrad;
+    mCtx.beginPath(); mCtx.arc(528, 178, pulseR + 16, 0, Math.PI * 2); mCtx.fill();
+    mCtx.strokeStyle = "rgba(253,224,71,0.65)";
+    mCtx.setLineDash([4, 3]);
+    mCtx.beginPath(); mCtx.arc(528, 178, pulseR + 8, 0, Math.PI * 2); mCtx.stroke();
+    mCtx.setLineDash([]);
+    mCtx.fillStyle = "#fde047";
+    mCtx.font = "bold 10px sans-serif";
+    mCtx.fillText("🧪 牛奶海熱泉禁航圈", 488, 132);
+
+    // 繪製龜山島地形輪廓 (龜尾礫石灘 -> 龜甲 401 高地 -> 東側龜首)
+    mCtx.save();
+    mCtx.beginPath();
+    mCtx.moveTo(232, 205); // 西側龜尾尖端
+    mCtx.quadraticCurveTo(280, 188, 325, 162); // 北岸灣澳
+    mCtx.quadraticCurveTo(395, 122, 465, 155); // 龜甲北緣
+    mCtx.quadraticCurveTo(518, 150, 535, 178); // 龜首峭壁
+    mCtx.quadraticCurveTo(505, 212, 462, 224); // 龜首頸部
+    mCtx.quadraticCurveTo(395, 256, 322, 232); // 南岸陡崖 (BH-1~3 巨石崩落崖)
+    mCtx.quadraticCurveTo(275, 220, 232, 205);
+    mCtx.closePath();
+    var landG = mCtx.createLinearGradient(320, 130, 440, 250);
+    landG.addColorStop(0, "#1e4620");
+    landG.addColorStop(0.55, "#14532d");
+    landG.addColorStop(1, "#3f3f46");
+    mCtx.fillStyle = landG;
+    mCtx.fill();
+    mCtx.strokeStyle = "#86efac";
+    mCtx.lineWidth = 1.8;
+    mCtx.stroke();
+
+    // 401 高地等高線圓環標記
+    mCtx.strokeStyle = "rgba(187,247,208,0.35)";
+    mCtx.beginPath(); mCtx.arc(395, 195, 34, 0, Math.PI * 2); mCtx.stroke();
+    mCtx.beginPath(); mCtx.arc(395, 195, 16, 0, Math.PI * 2); mCtx.stroke();
+    mCtx.fillStyle = "#dcfce7";
+    mCtx.font = "bold 11px sans-serif";
+    mCtx.fillText("⛰️ 401高地 (398m)", 348, 199);
+    mCtx.restore();
+
+    // 烏石港避風塢基準點 (左下角 245° WSW 方向)
+    mCtx.fillStyle = "rgba(14,165,233,0.22)";
+    mCtx.strokeStyle = "#38bdf8";
+    mCtx.beginPath(); mCtx.roundRect(18, 326, 118, 56, 8); mCtx.fill(); mCtx.stroke();
+    mCtx.fillStyle = "#bae6fd";
+    mCtx.font = "bold 11px sans-serif";
+    mCtx.fillText("⚓ 頭城烏石港", 32, 346);
+    mCtx.fillStyle = "#94a3b8";
+    mCtx.font = "10px sans-serif";
+    mCtx.fillText("245° WSW (10.8浬)", 28, 363);
+
+    // 北岸碼頭 (坎一宮) 與 南岸碼頭 (離九宮) 座標與燈號
+    var pierN = { x: 318, y: 165, name: "北岸坎一宮主泊位", ok: !ph.hardVeto && ph.hsN <= 1.13 && ph.fbN >= 0.50 };
+    var pierS = { x: 314, y: 230, name: "南岸離九宮備援位", ok: !ph.hardVeto && ph.hsS <= 1.13 && ph.fbS >= 0.50 && ph.ukcS >= 1.50 };
+
+    // 航線虛線 (烏石港 -> 北岸 / 南岸)
+    mCtx.setLineDash([5, 4]);
+    mCtx.lineWidth = 1.4;
+    mCtx.strokeStyle = pierN.ok ? "rgba(74,222,128,0.45)" : "rgba(148,163,184,0.2)";
+    mCtx.beginPath(); mCtx.moveTo(136, 338); mCtx.quadraticCurveTo(210, 210, pierN.x, pierN.y); mCtx.stroke();
+    mCtx.strokeStyle = pierS.ok ? "rgba(250,204,21,0.45)" : "rgba(148,163,184,0.2)";
+    mCtx.beginPath(); mCtx.moveTo(136, 356); mCtx.quadraticCurveTo(235, 290, pierS.x, pierS.y); mCtx.stroke();
+    mCtx.setLineDash([]);
+
+    [pierN, pierS].forEach(function (pr, idx) {
+      mCtx.fillStyle = pr.ok ? (idx === 0 ? "#22c55e" : "#eab308") : "#ef4444";
+      mCtx.beginPath(); mCtx.arc(pr.x, pr.y, 6.5, 0, Math.PI * 2); mCtx.fill();
+      mCtx.strokeStyle = "#0f172a"; mCtx.lineWidth = 2; mCtx.stroke();
+      mCtx.fillStyle = "#f8fafc";
+      mCtx.font = "bold 10.5px sans-serif";
+      mCtx.fillText((idx === 0 ? "北岸(+3.2m) Hs=" + ph.hsN + "m" : "南岸(+2.8m) UKC=" + ph.ukcS + "m"), pr.x - 98, idx === 0 ? pr.y - 12 : pr.y + 20);
+    });
+
+    // 10 艘船隊即時位置與互動碰撞偵測
+    var hoveredShip = null;
+    fleet.forEach(function (v, i) {
+      var sq = +((v.cb * state.spd * state.spd) / 100.0).toFixed(2);
+      var ukcVn = +((8.50 + state.eta) - (v.draft + sq)).toFixed(2);
+      var ukcVs = +((3.71 + state.eta) - (v.draft + sq)).toFixed(2);
+      var canN = !ph.hardVeto && ph.hsN <= v.hsLim && ph.fbN >= 0.50 && ukcVn >= 1.50;
+      var canS = !ph.hardVeto && ph.hsS <= v.hsLim && ph.fbS >= 0.50 && ukcVs >= 1.50;
+
+      // 橫搖角計算
+      var rRatio = v.tRoll / Math.max(3.5, state.tp);
+      var daf = Math.min(4.2, 1.0 / Math.sqrt(Math.pow(1 - rRatio * rRatio, 2) + Math.pow(0.2 * rRatio, 2)));
+      var rollDeg = +(((Math.PI * (canN ? ph.hsN : ph.hsS)) / Math.max(20, ph.l0)) * daf * 48).toFixed(1);
+
+      var tProg = (state.tick * 0.0035 + v.phase) % 1.0;
+      var vx, vy, col, targetLabel;
+      if (canN) {
+        var u = 1 - Math.abs(2 * tProg - 1);
+        vx = (1 - u) * (1 - u) * 136 + 2 * (1 - u) * u * 210 + u * u * (pierN.x - 8);
+        vy = (1 - u) * (1 - u) * 338 + 2 * (1 - u) * u * 210 + u * u * (pierN.y - 4);
+        col = "#4ade80";
+        targetLabel = "🟢 准靠北岸坎宮";
+      } else if (canS) {
+        var u2 = 1 - Math.abs(2 * tProg - 1);
+        vx = (1 - u2) * (1 - u2) * 136 + 2 * (1 - u2) * u2 * 235 + u2 * u2 * (pierS.x - 6);
+        vy = (1 - u2) * (1 - u2) * 356 + 2 * (1 - u2) * u2 * 290 + u2 * u2 * (pierS.y + 6);
+        col = "#facc15";
+        targetLabel = "🟡 移防南岸離宮";
+      } else {
+        // 停泊烏石港避風塢內整齊排列
+        vx = 30 + (i % 5) * 20;
+        vy = 374 - Math.floor(i / 5) * 11;
+        col = "#f87171";
+        targetLabel = "🔴 烏石港避風待命";
+      }
+
+      v._x = vx; v._y = vy; v._ukcN = ukcVn; v._ukcS = ukcVs; v._roll = rollDeg; v._status = targetLabel;
+
+      mCtx.fillStyle = col;
+      mCtx.beginPath();
+      mCtx.arc(vx, vy, i === 0 ? 5.2 : 4.2, 0, Math.PI * 2);
+      mCtx.fill();
+      mCtx.strokeStyle = "#090d16";
+      mCtx.lineWidth = 1.2;
+      mCtx.stroke();
+
+      if (Math.hypot(state.mouseX - vx, state.mouseY - vy) < 11) {
+        hoveredShip = v;
+      }
+    });
+
+    // 左上角戰術資訊覆蓋層 (HUD)
+    mCtx.fillStyle = "rgba(8,15,30,0.82)";
+    mCtx.fillRect(10, 10, 238, 66);
+    mCtx.strokeStyle = "rgba(56,189,248,0.35)";
+    mCtx.strokeRect(10, 10, 238, 66);
+    mCtx.fillStyle = "#38bdf8";
+    mCtx.font = "bold 11.5px sans-serif";
+    mCtx.fillText("🧭 2D 孤島波場與 10 船 AIS 分流沙盤", 18, 28);
+    mCtx.fillStyle = "#cbd5e1";
+    mCtx.font = "11px sans-serif";
+    mCtx.fillText("消能 Kd=" + ph.kdN + " ｜ 北Weff=" + ph.weffN + " / 南=" + ph.weffS + " m/s", 18, 46);
+    mCtx.fillStyle = "#94a3b8";
+    mCtx.fillText("懸停任一船點可檢視吃水、UKC 與橫搖 RAO", 18, 64);
+
+    // 滑鼠懸停船隻浮窗
+    if (hoveredShip && tipEl) {
+      tipEl.style.display = "block";
+      tipEl.style.left = Math.min(w - 210, hoveredShip._x + 14) + "px";
+      tipEl.style.top = Math.max(10, hoveredShip._y - 55) + "px";
+      tipEl.innerHTML =
+        "<b style='color:#38bdf8;'>🛥️ " + hoveredShip.name + "</b> (" + hoveredShip.hull + ")<br>" +
+        "• 實載吃水：<b>" + hoveredShip.draft.toFixed(2) + "m</b> ｜ 耐波 ≤" + hoveredShip.hsLim + "m<br>" +
+        "• 北/南 UKC：<b>" + hoveredShip._ukcN + "m</b> / <b>" + hoveredShip._ukcS + "m</b><br>" +
+        "• 預估橫搖：<b>±" + hoveredShip._roll + "°</b> ｜ " + hoveredShip._status;
+    } else if (tipEl) {
+      tipEl.style.display = "none";
+    }
+  }
+
+  // ==================== 右畫布渲染：南北雙岸橫斷面溯上越浪與龍骨巨石 UKC 剖面儀 ====================
+  function drawProfileCanvas(ph) {
+    var w = profCv.width, h = profCv.height;
+    pCtx.clearRect(0, 0, w, h);
+    pCtx.fillStyle = "#060d1b";
+    pCtx.fillRect(0, 0, w, h);
+
+    function drawPierSection(topY, boxH, title, deckM, depthM, hsPier, runupM, fbM, ukcM, isSouth) {
+      pCtx.save();
+      pCtx.beginPath();
+      pCtx.rect(0, topY, w, boxH);
+      pCtx.clip();
+
+      // 垂直比例尺：高程 +4.5m -> -9.5m 映射到 boxH
+      function yOfElev(z) {
+        return topY + ((4.8 - z) / 14.5) * boxH;
+      }
+
+      var yZero = yOfElev(0);
+      var yTide = yOfElev(state.eta);
+      var yDeck = yOfElev(deckM);
+      var yBed  = yOfElev(-depthM);
+
+      // 繪製水體與正弦動態波面
+      pCtx.beginPath();
+      pCtx.moveTo(0, boxH + topY);
+      for (var x = 0; x <= 470; x += 8) {
+        var ampPx = (hsPier * 0.5 / 14.5) * boxH * (1 + (x / 470) * (isSouth ? 0.55 : 0.25));
+        var wy = yTide + Math.sin(x * 0.035 - state.tick * (0.09 + 0.4 / state.tp)) * ampPx;
+        pCtx.lineTo(x, wy);
+      }
+      pCtx.lineTo(470, topY + boxH);
+      pCtx.closePath();
+      var waterG = pCtx.createLinearGradient(0, yTide, 0, topY + boxH);
+      waterG.addColorStop(0, (isSouth ? ph.overS : ph.overN) ? "rgba(239,68,68,0.52)" : "rgba(14,165,233,0.48)");
+      waterG.addColorStop(1, "rgba(3,105,161,0.18)");
+      pCtx.fillStyle = waterG;
+      pCtx.fill();
+
+      // 海底斜坡與南岸 30 噸巨石淤積堆繪製
+      pCtx.fillStyle = "#334155";
+      pCtx.beginPath();
+      pCtx.moveTo(0, yOfElev(isSouth ? -8.5 : -9.0));
+      pCtx.lineTo(310, yBed);
+      pCtx.lineTo(465, yBed);
+      pCtx.lineTo(520, yDeck);
+      pCtx.lineTo(w, yDeck);
+      pCtx.lineTo(w, topY + boxH);
+      pCtx.lineTo(0, topY + boxH);
+      pCtx.closePath();
+      pCtx.fill();
+
+      if (isSouth) {
+        // 繪製南岸基槽 5m/30t 安山岩淤積巨石群
+        pCtx.fillStyle = "#b45309";
+        pCtx.strokeStyle = "#fbbf24";
+        pCtx.lineWidth = 1.3;
+        [[255, 11], [282, 13], [312, 12], [342, 10]].forEach(function (b) {
+          pCtx.beginPath();
+          pCtx.arc(b[0], yBed - b[1] * 0.45, b[1], 0, Math.PI * 2);
+          pCtx.fill(); pCtx.stroke();
+        });
+        pCtx.fillStyle = "#fde047";
+        pCtx.font = "bold 10px sans-serif";
+        pCtx.fillText("🪨 30噸崩落巨石淤積帶 (-3.71m)", 235, yBed + 15);
+      }
+
+      // 碼頭沉箱/透水引橋結構
+      pCtx.fillStyle = "#64748b";
+      pCtx.fillRect(465, yDeck, 195, yBed - yDeck);
+      pCtx.fillStyle = (isSouth ? ph.overS : ph.overN) ? "#ef4444" : "#94a3b8";
+      pCtx.fillRect(455, yDeck - 4, 210, 6);
+
+      // 越浪水花警示動畫
+      var yCrest = yOfElev(state.eta + runupM);
+      pCtx.strokeStyle = (isSouth ? ph.overS : ph.overN) ? "#f87171" : "#38bdf8";
+      pCtx.setLineDash([4, 3]);
+      pCtx.beginPath(); pCtx.moveTo(410, yCrest); pCtx.lineTo(580, yCrest); pCtx.stroke();
+      pCtx.setLineDash([]);
+      pCtx.fillStyle = (isSouth ? ph.overS : ph.overN) ? "#fca5a5" : "#7dd3fc";
+      pCtx.font = "bold 10px sans-serif";
+      pCtx.fillText("溯上峰值 R2%+η = " + (state.eta + runupM).toFixed(2) + "m", 468, Math.max(topY + 24, yCrest - 5));
+
+      // 繪製進港客船橫斷面 (呈現橫搖角 φ 與動態蹲沉 Squat)
+      var shipX = 295;
+      var draftM = isSouth ? 1.60 : 1.85;
+      var keelElev = state.eta - draftM - ph.squat;
+      var yKeel = yOfElev(keelElev);
+      var rollRad = Math.sin(state.tick * 0.08) * Math.min(0.26, (hsPier / 1.2) * 0.16);
+
+      pCtx.save();
+      pCtx.translate(shipX, yTide + (ph.squat / 14.5) * boxH);
+      pCtx.rotate(rollRad);
+      pCtx.fillStyle = ukcM < 1.50 ? "#ef4444" : "#e2e8f0";
+      pCtx.beginPath();
+      pCtx.moveTo(-32, -10); pCtx.lineTo(32, -10);
+      pCtx.lineTo(22, (draftM / 14.5) * boxH);
+      pCtx.lineTo(-22, (draftM / 14.5) * boxH);
+      pCtx.closePath();
+      pCtx.fill();
+      pCtx.fillStyle = "#0284c7";
+      pCtx.fillRect(-16, -20, 32, 10);
+      pCtx.restore();
+
+      // UKC 龍骨安全裕深雙箭頭標尺
+      pCtx.strokeStyle = ukcM < 1.50 ? "#ef4444" : "#4ade80";
+      pCtx.lineWidth = 2;
+      pCtx.beginPath(); pCtx.moveTo(shipX, yKeel); pCtx.lineTo(shipX, yBed); pCtx.stroke();
+      pCtx.fillStyle = ukcM < 1.50 ? "#fca5a5" : "#86efac";
+      pCtx.font = "bold 11px sans-serif";
+      pCtx.fillText("UKC=" + ukcM.toFixed(2) + "m (蹲沉 " + ph.squat.toFixed(2) + "m)", shipX - 165, (yKeel + yBed) * 0.5 + 4);
+
+      // 標題與乾舷燈號
+      pCtx.fillStyle = "rgba(8,15,30,0.86)";
+      pCtx.fillRect(10, topY + 8, 435, 24);
+      pCtx.fillStyle = "#f8fafc";
+      pCtx.font = "bold 11.5px sans-serif";
+      pCtx.fillText(title + " ｜ 乾舷 FB=" + fbM.toFixed(2) + "m " + (fbM < 0.50 ? "🔴漫頂" : "🟢安全"), 16, topY + 24);
+
+      pCtx.restore();
+    }
+
+    drawPierSection(0, 196, "📐 北岸坎一宮剖面 (+3.20m甲板 / -8.50m透水桁架深水)", 3.20, 8.50, ph.hsN, ph.runupN, ph.fbN, ph.ukcN, false);
+    pCtx.strokeStyle = "rgba(148,163,184,0.35)";
+    pCtx.beginPath(); pCtx.moveTo(0, 199); pCtx.lineTo(w, 199); pCtx.stroke();
+    drawPierSection(202, 198, "📐 南岸離九宮剖面 (+2.80m甲板 / -3.71m陡坡巨石淤積)", 2.80, 3.71, ph.hsS, ph.runupS, ph.fbS, ph.ukcS, true);
+  }
+
+  function animateLoop() {
+    state.tick += 1;
+    var ph = calcPhysics();
+    syncLabels(ph);
+    drawMapCanvas(ph);
+    drawProfileCanvas(ph);
+    requestAnimationFrame(animateLoop);
+  }
+
+  // 滑鼠與觸控事件綁定
+  mapCv.addEventListener("mousemove", function (e) {
+    var rect = mapCv.getBoundingClientRect();
+    state.mouseX = (e.clientX - rect.left) * (mapCv.width / rect.width);
+    state.mouseY = (e.clientY - rect.top) * (mapCv.height / rect.height);
+  });
+  mapCv.addEventListener("mouseleave", function () {
+    state.mouseX = -1; state.mouseY = -1;
+    if (tipEl) tipEl.style.display = "none";
+  });
+
+  function switchToSim() {
+    state.mode = "SIM";
+    document.getElementById("gcsBtnLive").classList.remove("active");
+  }
+
+  [
+    ["rngSimHs", "hs"], ["rngSimTp", "tp"], ["rngSimTheta", "theta"],
+    ["rngSimWind", "wind"], ["rngSimTide", "eta"], ["rngSimSpd", "spd"]
+  ].forEach(function (pair) {
+    var el = document.getElementById(pair[0]);
+    if (el) {
+      el.addEventListener("input", function () {
+        switchToSim();
+        state[pair[1]] = parseFloat(el.value);
+      });
+    }
+  });
+
+  function applySlidersFromState() {
+    document.getElementById("rngSimHs").value = state.hs;
+    document.getElementById("rngSimTp").value = state.tp;
+    document.getElementById("rngSimTheta").value = state.theta;
+    document.getElementById("rngSimWind").value = state.wind;
+    document.getElementById("rngSimTide").value = state.eta;
+    document.getElementById("rngSimSpd").value = state.spd;
+  }
+
+  document.getElementById("gcsBtnLive").addEventListener("click", function () {
+    state.mode = "LIVE";
+    this.classList.add("active");
+    if (state.liveSnapshot) {
+      Object.assign(state, state.liveSnapshot);
+      applySlidersFromState();
+    }
+  });
+
+  document.getElementById("gcsBtnPresetQ2").addEventListener("click", function () {
+    switchToSim();
+    Object.assign(state, { hs: 1.65, tp: 8.8, theta: 40, wind: 9.8, eta: 0.45, spd: 2.8 });
+    applySlidersFromState();
+  });
+
+  document.getElementById("gcsBtnPresetSwell").addEventListener("click", function () {
+    switchToSim();
+    Object.assign(state, { hs: 2.15, tp: 12.8, theta: 42, wind: 11.5, eta: 0.95, spd: 0.0 });
+    applySlidersFromState();
+  });
+
+  function fetchLiveToCanvas() {
+    fetch("./data/live_status.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (d) {
+        var m = (d && d.metrics) || {};
+        var gz = (d && d.grayzone_dispatch_v4 && d.grayzone_dispatch_v4.spectral_partition) || {};
+        var snap = {
+          hs: Number(m.hs ?? m.wave_height ?? 1.04),
+          tp: Number(gz.tp_swell_s ?? m.tp ?? 6.3),
+          theta: Number(m.delta_theta ?? 41),
+          wind: Number(m.wind_speed ?? 5.2),
+          eta: Number(gz.tide_eta_m ?? m.tide_eta ?? 0.55),
+          spd: Number(m.vessel_speed_kts ?? 3.0)
+        };
+        state.liveSnapshot = snap;
+        if (state.mode === "LIVE") {
+          Object.assign(state, snap);
+          applySlidersFromState();
+        }
+      })
+      .catch(function () {});
+  }
+
+  fetchLiveToCanvas();
+  setInterval(fetchLiveToCanvas, 60000);
+  requestAnimationFrame(animateLoop);
+})();
+</script>
+<!-- GEM-CANVAS-SANDBOX-V8-END -->
+
 <!-- GEM-UNIFIED-TACTICAL-DECK-START -->
 <style>
   #gemUnifiedTacticalDeck {
