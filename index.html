@@ -65,198 +65,346 @@
 <body class="p-2 max-w-[1200px] mx-auto">
 <!-- GEM-V70-HUD-START -->
 <style>
-  .gem70-wrap { font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; background: linear-gradient(145deg, #0b1120 0%, #111827 100%); color: #e2e8f0; border: 1px solid #1e3a8a; border-bottom: 3px solid #0284c7; border-radius: 12px; margin: 12px auto; max-width: 1440px; padding: 14px 18px; box-shadow: 0 12px 32px rgba(2, 132, 199, 0.22); position: relative; z-index: 990; }
-  .gem70-hdr { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid rgba(56, 189, 248, 0.22); padding-bottom: 10px; margin-bottom: 12px; }
-  .gem70-title { font-size: 16px; font-weight: 800; color: #38bdf8; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .gem70-pill { background: rgba(16, 185, 129, 0.16); border: 1px solid #10b981; color: #6ee7b7; font-size: 11.5px; padding: 2px 9px; border-radius: 999px; font-weight: 700; }
-  .gem70-btn { background: #0284c7; color: #fff; border: none; border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.15s; }
-  .gem70-btn:hover { opacity: 0.9; transform: translateY(-1px); }
-  .gem70-btn-active { background: #0ea5e9; box-shadow: 0 0 0 2px #7dd3fc; }
-  .gem70-btn-sec { background: #1e293b; border: 1px solid #475569; color: #cbd5e1; }
-  .gem70-memo-box { background: rgba(15, 23, 42, 0.92); border: 1.5px solid #0284c7; border-radius: 10px; padding: 12px 15px; margin-bottom: 12px; }
-  .gem70-memo-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-  .gem70-verdict-banner { font-size: 15px; font-weight: 900; color: #fde047; }
-  .gem70-pre { background: #020617; color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 7px; padding: 10px 12px; font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; margin: 0; max-height: 240px; overflow-y: auto; font-family: "Noto Sans TC", monospace; }
-  .gem70-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(265px, 1fr)); gap: 11px; }
-  .gem70-card { background: rgba(30, 41, 59, 0.72); border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 9px; padding: 10px 13px; font-size: 12.3px; line-height: 1.55; }
-  .gem70-card h4 { margin: 0 0 6px; font-size: 12.8px; color: #7dd3fc; font-weight: 800; display: flex; justify-content: space-between; }
-  .gem70-kv { display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(148, 163, 184, 0.14); padding: 2px 0; }
-  .gem70-val { font-weight: 700; color: #f8fafc; font-variant-numeric: tabular-nums; }
-  .gem70-danger { color: #f87171; font-weight: 800; }
-  .gem70-ok { color: #34d399; font-weight: 700; }
-  .gem70-details { margin-top: 10px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 8px; padding: 8px 12px; }
-  .gem70-details summary { cursor: pointer; font-weight: 700; font-size: 12.3px; color: #93c5fd; }
-  .gem70-tbl-wrap { overflow-x: auto; margin-top: 8px; }
-  .gem70-tbl { width: 100%; border-collapse: collapse; font-size: 11.8px; text-align: left; }
-  .gem70-tbl th, .gem70-tbl td { padding: 5px 8px; border-bottom: 1px solid rgba(148, 163, 184, 0.16); white-space: nowrap; }
-  .gem70-tbl th { color: #94a3b8; background: rgba(30, 41, 59, 0.9); }
+  .gem70-wrap { font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; background: linear-gradient(145deg, #0b1120 0%, #0f172a 100%); color: #e2e8f0; border: 1px solid #1e3a8a; border-left: 4px solid #38bdf8; border-radius: 12px; margin: 10px auto; max-width: 1440px; padding: 11px 16px; box-shadow: 0 10px 28px rgba(2, 132, 199, 0.2); position: relative; z-index: 990; transition: all 0.2s ease; }
+  .gem70-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .gem70-brand { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .gem70-verdict-pill { font-size: 13.5px; font-weight: 900; padding: 4px 11px; border-radius: 8px; background: rgba(250, 204, 21, 0.14); border: 1px solid #facc15; color: #fde047; white-space: nowrap; }
+  .gem70-audit { background: rgba(16, 185, 129, 0.15); border: 1px solid #10b981; color: #6ee7b7; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
+  .gem70-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .gem70-btn { background: #0284c7; color: #fff; border: none; border-radius: 6px; padding: 5px 10px; font-size: 11.8px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.15s; }
+  .gem70-btn:hover { background: #0ea5e9; transform: translateY(-1px); }
+  .gem70-btn-ghost { background: #1e293b; border: 1px solid #475569; color: #cbd5e1; }
+  .gem70-btn-ghost:hover { background: #334155; }
+
+  /* 關鍵字膠囊列 (不換行斷字) */
+  .gem70-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(148, 163, 184, 0.16); }
+  .gem70-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 6px; font-size: 11.8px; font-weight: 700; white-space: nowrap; background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(148, 163, 184, 0.28); color: #e2e8f0; }
+  .gem70-chip-ok { border-color: #059669; color: #6ee7b7; background: rgba(6, 95, 70, 0.28); }
+  .gem70-chip-warn { border-color: #d97706; color: #fcd34d; background: rgba(146, 64, 14, 0.28); }
+  .gem70-chip-danger { border-color: #dc2626; color: #fca5a5; background: rgba(153, 27, 27, 0.32); }
+  .gem70-chip-info { border-color: #0284c7; color: #7dd3fc; background: rgba(3, 105, 161, 0.25); }
+
+  /* 四大視覺圖表網格 */
+  .gem70-body { margin-top: 10px; }
+  .gem70-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 10px; }
+  .gem70-card { background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 10px; padding: 10px 12px; }
+  .gem70-card-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12.5px; font-weight: 800; color: #7dd3fc; white-space: nowrap; }
+  .gem70-tag-mini { font-size: 10.8px; padding: 1px 6px; border-radius: 4px; background: rgba(56, 189, 248, 0.14); color: #bae6fd; font-weight: 700; }
+
+  /* 進度條量表 */
+  .gem70-meter { margin-bottom: 7px; }
+  .gem70-meter:last-child { margin-bottom: 0; }
+  .gem70-m-lbl { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 3px; white-space: nowrap; color: #cbd5e1; }
+  .gem70-m-track { height: 7px; background: #1e293b; border-radius: 99px; overflow: hidden; position: relative; }
+  .gem70-m-fill { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+
+  /* 可收合抽屜 */
+  .gem70-drawers { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px; margin-top: 9px; }
+  .gem70-drawer { background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 8px; padding: 6px 11px; }
+  .gem70-drawer summary { cursor: pointer; font-size: 12px; font-weight: 700; color: #93c5fd; outline: none; user-select: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gem70-pre { background: #020617; color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 6px; padding: 8px 10px; font-size: 12px; line-height: 1.55; white-space: pre-wrap; margin: 7px 0 2px; max-height: 190px; overflow-y: auto; }
+  .gem70-tbl-wrap { overflow-x: auto; margin-top: 7px; max-height: 220px; overflow-y: auto; }
+  .gem70-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; text-align: left; }
+  .gem70-tbl th, .gem70-tbl td { padding: 4px 7px; border-bottom: 1px solid rgba(148, 163, 184, 0.14); white-space: nowrap; }
+  .gem70-tbl th { color: #94a3b8; background: #0f172a; position: sticky; top: 0; }
+
+  /* 浮動複製提示 Toast */
+  .gem70-toast { position: fixed; bottom: 20px; right: 20px; background: #059669; color: #fff; padding: 8px 16px; border-radius: 8px; font-size: 12.5px; font-weight: 700; box-shadow: 0 8px 20px rgba(0,0,0,0.4); z-index: 9999; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+  .gem70-toast.show { opacity: 1; }
 </style>
 
+<div class="gem70-toast" id="gem70-toast">✅ 已複製說帖至剪貼簿！</div>
+
 <section class="gem70-wrap" id="gem70-hud-root">
-  <div class="gem70-hdr">
-    <div class="gem70-title">
-      <span>🏛️ GEM-V70.1 全自動決策樹裁決 × 三軌說帖直出中樞（免人工查表）</span>
-      <span class="gem70-pill" id="gem70-audit-badge">10/10 工程自檢通過</span>
+  <!-- 頂部常駐極簡列：自動結論 + 一鍵複製說帖按鈕 + 整艙收合開關 -->
+  <div class="gem70-top">
+    <div class="gem70-brand">
+      <span style="font-size:14.5px; font-weight:900; color:#38bdf8; white-space:nowrap;">⚓ GEM-V70.2 決策中樞</span>
+      <span class="gem70-verdict-pill" id="gem70-verdict-pill">⏳ 決策樹運算中...</span>
+      <span class="gem70-audit" id="gem70-audit-pill">10/10 通過</span>
     </div>
-    <div style="display:flex; gap:8px; align-items:center;">
-      <span style="font-size:11.5px; color:#94a3b8;" id="gem70-upd-ts">同步中...</span>
-      <button class="gem70-btn gem70-btn-sec" onclick="window.gem70ToggleBody()">收合/展開明細</button>
+    <div class="gem70-actions">
+      <button class="gem70-btn" onclick="window.gem70CopyMemo('executive_brief')" title="一鍵複製呈主任/科長/處長簽報說帖">📄 長官說帖</button>
+      <button class="gem70-btn" onclick="window.gem70CopyMemo('captain_coordination')" title="一鍵複製船長/漁會/賞鯨協會協調通報">⚓ 船家說帖</button>
+      <button class="gem70-btn" onclick="window.gem70CopyMemo('sop_official_notice')" title="一鍵複製福隆#221官網公告與島上值勤通報">📣 官網通報</button>
+      <button class="gem70-btn gem70-btn-ghost" id="gem70-fold-btn" onclick="window.gem70ToggleMaster()">🔼 收合圖表</button>
     </div>
   </div>
 
-  <!-- 核心區：直接給出決策樹結論與三份一鍵複製說帖 -->
-  <div class="gem70-memo-box">
-    <div class="gem70-memo-top">
-      <div>
-        <div class="gem70-verdict-banner" id="gem70-auto-verdict">⏳ 正在自動執行五鎖白盒決策樹與 7 年判例對算...</div>
-        <div style="font-size:12px; color:#93c5fd; margin-top:2px;" id="gem70-precedent-line">歷史判例比對載入中...</div>
-      </div>
-      <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button class="gem70-btn gem70-btn-active" id="btn-memo-exec" onclick="window.gem70SelectMemo('executive_brief', true)">📄 複製【呈長官簽報說帖】</button>
-        <button class="gem70-btn gem70-btn-sec" id="btn-memo-cap" onclick="window.gem70SelectMemo('captain_coordination', true)">⚓ 複製【對船家協調說帖】</button>
-        <button class="gem70-btn gem70-btn-sec" id="btn-memo-sop" onclick="window.gem70SelectMemo('sop_official_notice', true)">📣 複製【官網#221與值勤通報】</button>
-      </div>
-    </div>
-    <pre class="gem70-pre" id="gem70-memo-preview">系統正在自動彙整決策樹結果與說帖文字...</pre>
+  <!-- 第二列：關鍵字膠囊列 (整艙收合時仍保留此列，一眼掌握所有核心關鍵字) -->
+  <div class="gem70-chips" id="gem70-chips-bar">
+    <span class="gem70-chip">載入關鍵字中...</span>
   </div>
 
-  <div id="gem70-hud-body">
-    <div class="gem70-grid">
+  <!-- 第三區：可一鍵收合之視覺圖表與明細抽屜 -->
+  <div class="gem70-body" id="gem70-collapsible-body">
+    <div class="gem70-charts">
+      <!-- 圖表 1：四防線紅線百分比量表 -->
       <div class="gem70-card">
-        <h4><span>🌊 L.W.O.S.T. 潮位與斷纜防線</span><span id="gem70-tide-phase">--</span></h4>
-        <div class="gem70-kv"><span>最低潮位系高程 / 北岸乾舷FB</span><span class="gem70-val" id="gem70-eta-fb">--</span></div>
-        <div class="gem70-kv"><span>北岸環流 / 南岸沿岸流</span><span class="gem70-val" id="gem70-currents">--</span></div>
-        <div class="gem70-kv"><span>北岸湧浪×潮流斷纜張力指數</span><span class="gem70-val" id="gem70-moor-idx">--</span></div>
+        <div class="gem70-card-hd"><span>📊 物理防線負載率 (100%=紅線)</span><span class="gem70-tag-mini" id="gem70-buoy-mini">46708A</span></div>
+        <div class="gem70-meter">
+          <div class="gem70-m-lbl"><span>港池波高 Hs,pier (上限 1.13m)</span><b id="m-txt-hsp">--</b></div>
+          <div class="gem70-m-track"><div class="gem70-m-fill" id="m-bar-hsp" style="width:0%;background:#10b981;"></div></div>
+        </div>
+        <div class="gem70-meter">
+          <div class="gem70-m-lbl"><span>掩蔽風速 Weff (上限 10.17m/s)</span><b id="m-txt-weff">--</b></div>
+          <div class="gem70-m-track"><div class="gem70-m-fill" id="m-bar-weff" style="width:0%;background:#38bdf8;"></div></div>
+        </div>
+        <div class="gem70-meter">
+          <div class="gem70-m-lbl"><span>6h 瘋狗浪成長比 (上限 2.0x)</span><b id="m-txt-6h">--</b></div>
+          <div class="gem70-m-track"><div class="gem70-m-fill" id="m-bar-6h" style="width:0%;background:#a78bfa;"></div></div>
+        </div>
+        <div class="gem70-meter">
+          <div class="gem70-m-lbl"><span>北岸斷纜張力指數 (警戒 1.35)</span><b id="m-txt-moor">--</b></div>
+          <div class="gem70-m-track"><div class="gem70-m-fill" id="m-bar-moor" style="width:0%;background:#f59e0b;"></div></div>
+        </div>
       </div>
 
+      <!-- 圖表 2：L.W.O.S.T. 潮位乾舷與佐藤漂砂視覺剖面 -->
       <div class="gem70-card">
-        <h4><span>🪨 佐藤昭二 (1962) 礫石漂砂雷達</span><span>Dm=70mm</span></h4>
-        <div class="gem70-kv"><span>表層移動ds / 集體移動dg</span><span class="gem70-val" id="gem70-sato-dsdg">--</span></div>
-        <div class="gem70-kv"><span>南岸28m沉箱水深 / 裕深UKC</span><span class="gem70-val" id="gem70-sdepth-ukc">--</span></div>
-        <div style="margin-top:3px; font-size:11.5px;" id="gem70-sato-regime">--</div>
+        <div class="gem70-card-hd"><span>🌊 竣工潮位乾舷 & 礫石漂砂計</span><span class="gem70-tag-mini" id="gem70-tide-mini">退潮</span></div>
+        <div style="display:flex; align-items:center; gap:10px; height:86px;">
+          <!-- 左側 SVG 沉箱水位計 -->
+          <svg width="76" height="82" viewBox="0 0 76 82" style="flex-shrink:0;">
+            <rect x="4" y="6" width="68" height="72" rx="6" fill="#020617" stroke="#334155" stroke-width="1.2"/>
+            <line x1="6" y1="18" x2="70" y2="18" stroke="#facc15" stroke-width="1.5" stroke-dasharray="3,2"/>
+            <text x="9" y="15" fill="#fde047" font-size="8.5" font-weight="bold">堤頂 +2.5m</text>
+            <rect id="svg-water-rect" x="5" y="44" width="66" height="33" rx="4" fill="rgba(14,165,233,0.45)"/>
+            <text id="svg-fb-txt" x="38" y="34" fill="#7dd3fc" font-size="9.5" font-weight="bold" text-anchor="middle">FB --m</text>
+            <text id="svg-eta-txt" x="38" y="65" fill="#e0f2fe" font-size="9.5" font-weight="bold" text-anchor="middle">η --m</text>
+          </svg>
+          <!-- 右側漂砂與流場關鍵指標 -->
+          <div style="flex:1; min-width:0;">
+            <div class="gem70-meter">
+              <div class="gem70-m-lbl"><span>表層漂砂 ds (鎖線 4.2m)</span><b id="m-txt-ds">--</b></div>
+              <div class="gem70-m-track"><div class="gem70-m-fill" id="m-bar-ds" style="width:0%;background:#10b981;"></div></div>
+            </div>
+            <div class="gem70-meter">
+              <div class="gem70-m-lbl"><span>巨礫搬移 dg (暴淤 2.0m)</span><b id="m-txt-dg">--</b></div>
+              <div class="gem70-m-track"><div class="gem70-m-fill" id="m-bar-dg" style="width:0%;background:#f97316;"></div></div>
+            </div>
+            <div style="font-size:11px; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="gem70-flow-mini">流場：--</div>
+          </div>
+        </div>
       </div>
 
+      <!-- 圖表 3：13 船分流 SVG 圓環圖 + 五福號速限 -->
       <div class="gem70-card">
-        <h4><span>📐 長浪雙門檻・Weggel碎波・瘋狗浪</span><span id="gem70-buoy-tag">46708A</span></h4>
-        <div class="gem70-kv"><span>外海波高 Hs / 極大波 Hmax</span><span class="gem70-val" id="gem70-hs-hmax">--</span></div>
-        <div class="gem70-kv"><span>北岸港池 Hs,pier / Weggel上限</span><span class="gem70-val" id="gem70-pier-weggel">--</span></div>
-        <div class="gem70-kv"><span>6h波高翻倍倍率 / 熱泉戒護圈</span><span class="gem70-val" id="gem70-6h-acid">--</span></div>
+        <div class="gem70-card-hd"><span>🚢 13 船泊位分流 & 五福號速限</span><span class="gem70-tag-mini" id="gem70-wufu-mini"><=13.5kts</span></div>
+        <div style="display:flex; align-items:center; gap:12px; height:86px;">
+          <svg width="80" height="80" viewBox="0 0 36 36" style="flex-shrink:0;">
+            <circle cx="18" cy="18" r="14" fill="none" stroke="#ef4444" stroke-width="4.2"/>
+            <circle id="svg-donut-north" cx="18" cy="18" r="14" fill="none" stroke="#10b981" stroke-width="4.2" stroke-dasharray="0 100" transform="rotate(-90 18 18)"/>
+            <text id="svg-donut-txt" x="18" y="19" fill="#f8fafc" font-size="7.2" font-weight="bold" text-anchor="middle">0/13</text>
+            <text x="18" y="25" fill="#94a3b8" font-size="4.5" text-anchor="middle">可靠泊</text>
+          </svg>
+          <div style="flex:1; font-size:11.5px; line-height:1.65;">
+            <div style="white-space:nowrap;">🟢 北岸雙沉箱：<b id="cnt-n" style="color:#34d399;">0</b> 艘</div>
+            <div style="white-space:nowrap;">🟡 南岸備援位：<b id="cnt-s" style="color:#fbbf24;">0</b> 艘</div>
+            <div style="white-space:nowrap;">🔴 港內待命鎖：<b id="cnt-g" style="color:#f87171;">0</b> 艘</div>
+            <div style="font-size:10.8px; color:#fde047; white-space:nowrap;">🌉 #1389橋：≤50人/批脈衝</div>
+          </div>
+        </div>
       </div>
 
+      <!-- 圖表 4：未來 4 日 (72h) 港池波高柱狀圖 -->
       <div class="gem70-card">
-        <h4><span>🚢 五福號限速・#1389引橋脈衝鎖</span><span id="gem70-helipad-tag">停機坪</span></h4>
-        <div class="gem70-kv"><span>五福號螺槳吃水1.5m裕深 / 限速</span><span class="gem70-val" id="gem70-wufu-stat">--</span></div>
-        <div class="gem70-kv"><span>13船席位 (北岸 / 南岸 / 待命)</span><span class="gem70-val" id="gem70-fleet-cnt">--</span></div>
-        <div style="margin-top:3px; font-size:11.3px; color:#fde047;" id="gem70-bridge-rule">--</div>
+        <div class="gem70-card-hd"><span>📈 72h 港池波高預報 (紅線 1.13m)</span><span class="gem70-tag-mini" id="gem70-upd-mini">--:--</span></div>
+        <svg width="100%" height="86" viewBox="0 0 240 86" id="svg-72h-bars">
+          <line x1="10" y1="26" x2="230" y2="26" stroke="#ef4444" stroke-width="1" stroke-dasharray="3,3"/>
+          <text x="228" y="22" fill="#fca5a5" font-size="8" text-anchor="end">1.13m 封島線</text>
+        </svg>
       </div>
     </div>
 
-    <details class="gem70-details">
-      <summary>🔍 展開檢視全船隊 13 艘船舶 RAO 橫搖角、竣工裕深與泊位指派表（系統已自動完成篩選）</summary>
-      <div class="gem70-tbl-wrap">
-        <table class="gem70-tbl">
-          <thead>
-            <tr><th>船名</th><th>角色</th><th>船長/GT</th><th>載客</th><th>吃水</th><th>耐浪上限</th><th>北岸橫搖/上限</th><th>裕深UKC</th><th>自動指派</th><th>航速與斷纜指令</th></tr>
-          </thead>
-          <tbody id="gem70-roster-tbody"></tbody>
-        </table>
-      </div>
-    </details>
+    <!-- 底部雙抽屜：預設全部收合，不佔螢幕空間！ -->
+    <div class="gem70-drawers">
+      <details class="gem70-drawer" id="gem70-memo-drawer">
+        <summary>📝 展開檢視／切換三軌說帖全文（點上方按鈕可直接複製，無須展開）</summary>
+        <div style="display:flex; gap:6px; margin-top:6px;">
+          <button class="gem70-btn gem70-btn-ghost" onclick="window.gem70PreviewMemo('executive_brief')">預覽：長官簽報</button>
+          <button class="gem70-btn gem70-btn-ghost" onclick="window.gem70PreviewMemo('captain_coordination')">預覽：船家協調</button>
+          <button class="gem70-btn gem70-btn-ghost" onclick="window.gem70PreviewMemo('sop_official_notice')">預覽：官網通報</button>
+        </div>
+        <pre class="gem70-pre" id="gem70-memo-preview">載入中...</pre>
+      </details>
+
+      <details class="gem70-drawer">
+        <summary>⛴️ 展開檢視全船隊 13 艘船舶 RAO 橫搖角、裕深 UKC 與泊位指派表</summary>
+        <div class="gem70-tbl-wrap">
+          <table class="gem70-tbl">
+            <thead>
+              <tr><th>船名</th><th>船型</th><th>載客</th><th>吃水</th><th>耐浪</th><th>橫搖/上限</th><th>UKC</th><th>指派</th><th>航速指令</th></tr>
+            </thead>
+            <tbody id="gem70-roster-tbody"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
   </div>
 </section>
 
 <script>
 (function(){
   let memoStore = { executive_brief: "", captain_coordination: "", sop_official_notice: "" };
-  let activeKey = "executive_brief";
+  let isFolded = localStorage.getItem("gem70_folded") === "1";
 
-  window.gem70ToggleBody = function(){
-    const el = document.getElementById("gem70-hud-body");
-    if (el) el.style.display = (el.style.display === "none") ? "block" : "none";
+  function applyFoldState(){
+    const body = document.getElementById("gem70-collapsible-body");
+    const btn = document.getElementById("gem70-fold-btn");
+    if (!body || !btn) return;
+    body.style.display = isFolded ? "none" : "block";
+    btn.textContent = isFolded ? "🔽 展開圖表" : "🔼 收合圖表";
+  }
+  applyFoldState();
+
+  window.gem70ToggleMaster = function(){
+    isFolded = !isFolded;
+    localStorage.setItem("gem70_folded", isFolded ? "1" : "0");
+    applyFoldState();
   };
 
-  window.gem70SelectMemo = function(k, doCopy){
-    activeKey = k;
+  function showToast(msg){
+    const t = document.getElementById("gem70-toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  window.gem70PreviewMemo = function(k){
     const pre = document.getElementById("gem70-memo-preview");
     if (pre && memoStore[k]) pre.textContent = memoStore[k];
-    const mapBtn = { executive_brief: "btn-memo-exec", captain_coordination: "btn-memo-cap", sop_official_notice: "btn-memo-sop" };
-    Object.keys(mapBtn).forEach(mk => {
-      const b = document.getElementById(mapBtn[mk]);
-      if (b) b.className = (mk === k) ? "gem70-btn gem70-btn-active" : "gem70-btn gem70-btn-sec";
-    });
-    if (doCopy && memoStore[k]) {
-      navigator.clipboard.writeText(memoStore[k]).then(function(){
-        const labelMap = { executive_brief: "呈長官簽報說帖", captain_coordination: "對船家協調說帖", sop_official_notice: "官網與值勤標準通報單" };
-        alert("✅ 已複製【" + labelMap[k] + "】至剪貼簿，可直接貼上發送！");
-      });
-    }
   };
 
-  async function refreshGem701(){
+  window.gem70CopyMemo = function(k){
+    const txt = memoStore[k] || "";
+    if (!txt) { showToast("⏳ 說帖尚在載入中"); return; }
+    window.gem70PreviewMemo(k);
+    const names = { executive_brief: "呈長官簽報說帖", captain_coordination: "對船家協調說帖", sop_official_notice: "官網與值勤通報單" };
+    navigator.clipboard.writeText(txt).then(() => showToast("✅ 已複製【" + names[k] + "】！"));
+  };
+
+  function setBar(barId, txtId, val, limit, unit){
+    const pct = Math.min(100, Math.max(4, Math.round((val / limit) * 100)));
+    const bar = document.getElementById(barId);
+    const txt = document.getElementById(txtId);
+    if (txt) txt.textContent = val + unit + " (" + pct + "%)";
+    if (bar) {
+      bar.style.width = pct + "%";
+      bar.style.background = (pct >= 95) ? "#ef4444" : ((pct >= 72) ? "#f59e0b" : "#10b981");
+    }
+  }
+
+  async function refreshGem702(){
     const ts = Date.now();
     try {
       const [rLive, rBrief] = await Promise.all([
         fetch("./data/live_status.json?t=" + ts, {cache: "no-store"}),
         fetch("./data/li01_daily_1630_briefing.json?t=" + ts, {cache: "no-store"}).catch(()=>null)
       ]);
-      if (rLive && rLive.ok) {
-        const d = await rLive.json();
-        const m = d.metrics || {};
-        const aud = d.spec_self_audit || {};
-        const shields = ((d.field_management_assessment || {}).production_shields || {});
-        const vdu = d.vessel_dispatch_unified || {};
-        const cnt = vdu.summary_counts || {};
-        const evac = vdu.eticket_evacuation || {};
-        const setTxt = (id, val) => { const e = document.getElementById(id); if (e) e.textContent = val; };
-
-        setTxt("gem70-audit-badge", (aud.score || "10/10") + " 自檢通過｜" + (shields.cctv_optical_ttl_shield || "").split(" ")[0]);
-        setTxt("gem70-upd-ts", "更新：" + (d.updated_at || "--"));
-        setTxt("gem70-tide-phase", m.tidal_phase || "--");
-        setTxt("gem70-eta-fb", (m.tide_eta >= 0 ? "+" : "") + (m.tide_eta ?? "--") + "m CD / FB " + (m.fb_north ?? "--") + "m");
-        setTxt("gem70-currents", "北 " + (m.current_north_desc || "--").split(" ")[0] + "｜南 " + (m.current_south_desc || "--").split(" ")[0]);
-        const moorEl = document.getElementById("gem70-moor-idx");
-        if (moorEl) {
-          moorEl.textContent = (m.mooring_snap_index ?? "--") + (m.mooring_snap_warn ? " ⚠️防斷纜" : " (安全)");
-          moorEl.className = "gem70-val " + (m.mooring_snap_warn ? "gem70-danger" : "gem70-ok");
-        }
-        setTxt("gem70-sato-dsdg", "ds=" + (m.sato_ds_m ?? "--") + "m / dg=" + (m.sato_dg_m ?? "--") + "m");
-        setTxt("gem70-sdepth-ukc", (m.depth_south_cd_total_m ?? "--") + "m / UKC " + (m.ukc_south ?? "--") + "m");
-        setTxt("gem70-sato-regime", m.sato_regime || "--");
-        setTxt("gem70-buoy-tag", (shields.cwa_buoy_46708a || {}).status || "46708A");
-        setTxt("gem70-hs-hmax", (m.hs ?? "--") + "m (Hmax≈" + (m.hmax_nonlinear_offshore_m ?? "--") + "m)");
-        setTxt("gem70-pier-weggel", (m.hs_pier_north ?? "--") + "m <= " + (m.weggel_breaker_n_m ?? "--") + "m");
-        setTxt("gem70-6h-acid", (m.wave_6h_growth_ratio ?? "1.0") + "x / 熱泉外推" + (m.hydrothermal_acid_buffer_m ?? 120) + "m");
-        setTxt("gem70-helipad-tag", m.north_helipad_ready ? "🚁停機坪 READY" : "🚁停機坪 LIMIT");
-        setTxt("gem70-wufu-stat", "UKC " + (m.ukc_patrol_north ?? "--") + "m / <=" + (m.wufu_curve_vmax_kts ?? "--") + "kts");
-        setTxt("gem70-fleet-cnt", "🟢北 " + (cnt.north_berth_vessels ?? 0) + " / 🟡南 " + (cnt.south_berth_vessels ?? 0) + " / 🔴待命 " + (cnt.standby_vessels ?? 0));
-        setTxt("gem70-bridge-rule", "🌉 " + (evac.bridge_1389_pulse_directive || "#1389引橋上限54人"));
-
-        const tbody = document.getElementById("gem70-roster-tbody");
-        if (tbody && Array.isArray(vdu.vessel_roster)) {
-          tbody.innerHTML = vdu.vessel_roster.map(v => (
-            "<tr><td style='font-weight:700;color:#fff;'>" + v.name + "</td><td>" + v.role + "</td><td>" + (v.loa_m || "--") + "m/" + v.gt + "t</td><td>" + v.pax_max + "人</td><td>" + v.draft_actual_m + "m</td><td>" + v.hs_limit_m + "m</td><td>" + v.roll_north_deg + "°/" + v.roll_limit_deg + "°</td><td>" + v.ukc_m + "m</td><td>" + v.assignment + "</td><td>" + v.speed_rule + "</td></tr>"
-          )).join("");
-        }
+      if (!rLive || !rLive.ok) return;
+      const d = await rLive.json();
+      const m = d.metrics || {};
+      const aud = d.spec_self_audit || {};
+      const shields = ((d.field_management_assessment || {}).production_shields || {});
+      const vdu = d.vessel_dispatch_unified || {};
+      const cnt = vdu.summary_counts || {};
+      const fore = ((d.predictive_foresight || {}).forecast_72h_30min_scan || []);
+      const b = (rBrief && rBrief.ok) ? (await rBrief.json()) : {};
+      const prec = b.historical_precedent_match || {};
+      if (b.memos) {
+        memoStore = b.memos;
+        const pre = document.getElementById("gem70-memo-preview");
+        if (pre && !pre.dataset.init) { pre.textContent = memoStore.executive_brief || ""; pre.dataset.init = "1"; }
       }
 
-      if (rBrief && rBrief.ok) {
-        const b = await rBrief.json();
-        const p = b.historical_precedent_match || {};
-        const setTxt = (id, val) => { const e = document.getElementById(id); if (e) e.textContent = val; };
-        setTxt("gem70-auto-verdict", "🎯 【" + (b.target_date || "") + " " + (b.slot_label || "") + "】自動裁定：" + (b.li01_verdict || "--"));
-        setTxt("gem70-precedent-line", "⚖️ " + (b.li01_rule_hit || "") + " ｜ 📚 7年歷史最相似前例：" + (p.precedent_date || "--") + " (" + (p.precedent_outcome || "") + "，相似度 " + (p.similarity_pct || "--") + "%)");
-        if (b.memos) {
-          memoStore = b.memos;
-          const pre = document.getElementById("gem70-memo-preview");
-          if (pre) pre.textContent = memoStore[activeKey] || b.ready_to_copy_slip || "";
-        }
+      const setTxt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+      const shortDate = (b.target_date || "明日").split(" ")[0].slice(5);
+      setTxt("gem70-verdict-pill", "🎯 " + shortDate + " 裁定：" + (b.li01_verdict || (d.v67_tactical_verdict || {}).verdict_badge || "--"));
+      setTxt("gem70-audit-pill", (aud.score || "10/10") + "｜" + ((shields.cctv_optical_ttl_shield || "").includes("NIGHT") ? "🌙夜間鎖" : "☀️日間同化"));
+      setTxt("gem70-buoy-mini", ((shields.cwa_buoy_46708a || {}).status || "").includes("ONLINE") ? "🟢浮標46708A" : "網格包絡");
+      setTxt("gem70-tide-mini", m.tidal_phase || "--");
+      setTxt("gem70-wufu-mini", "五福 <=" + (m.wufu_curve_vmax_kts ?? 13.5) + "kts");
+      setTxt("gem70-upd-mini", (d.updated_at || "").slice(11, 16) + " 更新");
+
+      // 1. 渲染關鍵字膠囊列 (精煉不換行)
+      const chipsEl = document.getElementById("gem70-chips-bar");
+      if (chipsEl) {
+        const hsVal = m.hs ?? 0;
+        const hspVal = m.hs_pier_north ?? 0;
+        const dsVal = m.sato_ds_m ?? 0;
+        const moorVal = m.mooring_snap_index ?? 0;
+        const chips = [
+          { cls: hsVal >= 1.5 ? "gem70-chip-danger" : "gem70-chip-info", txt: "🌊 外海 " + hsVal + "m / " + (m.tp ?? "--") + "s" },
+          { cls: hspVal > 1.13 ? "gem70-chip-danger" : (hspVal >= 0.78 ? "gem70-chip-warn" : "gem70-chip-ok"), txt: "🧱 北岸港池 " + hspVal + "m" },
+          { cls: (m.fb_north ?? 1) < 0.5 ? "gem70-chip-danger" : "gem70-chip-ok", txt: "📏 乾舷 FB " + (m.fb_north ?? "--") + "m" },
+          { cls: dsVal >= 4.2 ? "gem70-chip-danger" : "gem70-chip-ok", txt: "🪨 漂砂 ds=" + dsVal + "m" },
+          { cls: moorVal >= 1.35 ? "gem70-chip-danger" : "gem70-chip-ok", txt: "⚓ 斷纜指數 " + moorVal },
+          { cls: "gem70-chip-ok", txt: m.north_helipad_ready ? "🚁 停機坪 READY" : "🚁 停機坪受限" },
+          { cls: "gem70-chip-info", txt: "📚 相似前例 " + (prec.precedent_date || "--").split(" ")[0] + " (" + (prec.similarity_pct || "--") + "%)" }
+        ];
+        chipsEl.innerHTML = chips.map(c => "<span class='gem70-chip " + c.cls + "'>" + c.txt + "</span>").join("");
+      }
+
+      // 2. 更新四防線進度條
+      setBar("m-bar-hsp", "m-txt-hsp", m.hs_pier_north ?? 0, 1.13, "m");
+      setBar("m-bar-weff", "m-txt-weff", m.weff ?? 0, 10.17, "m/s");
+      setBar("m-bar-6h", "m-txt-6h", m.wave_6h_growth_ratio ?? 1.0, 2.0, "x");
+      setBar("m-bar-moor", "m-txt-moor", m.mooring_snap_index ?? 0, 1.35, "");
+
+      // 3. 更新沉箱水位計 SVG 與 Sato 漂砂條
+      const eta = m.tide_eta ?? 0.95;
+      const waterH = Math.min(54, Math.max(14, Math.round(((eta + 0.3) / 2.8) * 54)));
+      const wRect = document.getElementById("svg-water-rect");
+      if (wRect) { wRect.setAttribute("y", String(77 - waterH)); wRect.setAttribute("height", String(waterH)); }
+      setTxt("svg-fb-txt", "FB " + (m.fb_north ?? "--") + "m");
+      setTxt("svg-eta-txt", (eta >= 0 ? "+" : "") + eta + "m");
+      setBar("m-bar-ds", "m-txt-ds", m.sato_ds_m ?? 0, 4.2, "m");
+      setBar("m-bar-dg", "m-txt-dg", m.sato_dg_m ?? 0, 2.0, "m");
+      setTxt("gem70-flow-mini", "流速：北" + (m.current_north_desc || "--").split(" ")[0] + " / 南" + (m.current_south_desc || "--").split(" ")[0]);
+
+      // 4. 更新 13 船 SVG 圓環圖
+      const nC = cnt.north_berth_vessels ?? 0, sC = cnt.south_berth_vessels ?? 0, gC = cnt.standby_vessels ?? 0;
+      const totC = Math.max(1, nC + sC + gC);
+      const circum = 2 * Math.PI * 14;
+      const okDash = (((nC + sC) / totC) * circum).toFixed(1);
+      const dCirc = document.getElementById("svg-donut-north");
+      if (dCirc) dCirc.setAttribute("stroke-dasharray", okDash + " " + circum.toFixed(1));
+      setTxt("svg-donut-txt", (nC + sC) + "/" + totC);
+      setTxt("cnt-n", nC); setTxt("cnt-s", sC); setTxt("cnt-g", gC);
+
+      // 5. 渲染 72h 4日柱狀圖 SVG
+      const svgBars = document.getElementById("svg-72h-bars");
+      if (svgBars && fore.length > 0) {
+        let barsHtml = '<line x1="8" y1="26" x2="232" y2="26" stroke="#ef4444" stroke-width="1" stroke-dasharray="3,2"/><text x="230" y="21" fill="#fca5a5" font-size="7.8" text-anchor="end">1.13m紅線</text>';
+        fore.slice(0, 4).forEach((row, idx) => {
+          const x = 22 + idx * 54;
+          const hsp = row.max_hs_pier_m ?? 0.5;
+          const bh = Math.min(50, Math.max(6, Math.round((hsp / 1.55) * 50)));
+          const y = 70 - bh;
+          const col = (hsp > 1.13 || (row.max_tp_s ?? 0) >= 12) ? "#ef4444" : (hsp >= 0.78 ? "#f59e0b" : "#10b981");
+          const dLbl = (row.date || "").split(" ")[0];
+          barsHtml += `<rect x="${x}" y="${y}" width="26" height="${bh}" rx="3" fill="${col}" opacity="0.88"/>`;
+          barsHtml += `<text x="${x+13}" y="${y-3}" fill="#e2e8f0" font-size="8.2" font-weight="bold" text-anchor="middle">${hsp}m</text>`;
+          barsHtml += `<text x="${x+13}" y="82" fill="#94a3b8" font-size="8.2" text-anchor="middle">${dLbl}</text>`;
+        });
+        svgBars.innerHTML = barsHtml;
+      }
+
+      // 6. 船隊表格
+      const tbody = document.getElementById("gem70-roster-tbody");
+      if (tbody && Array.isArray(vdu.vessel_roster)) {
+        tbody.innerHTML = vdu.vessel_roster.map(v => (
+          "<tr><td style='font-weight:700;color:#fff;'>" + v.name + "</td><td>" + v.role + "</td><td>" + v.pax_max + "</td><td>" + v.draft_actual_m + "m</td><td>" + v.hs_limit_m + "m</td><td>" + v.roll_north_deg + "°/" + v.roll_limit_deg + "°</td><td>" + v.ukc_m + "m</td><td>" + v.assignment + "</td><td>" + v.speed_rule + "</td></tr>"
+        )).join("");
       }
     } catch (e) {
-      console.warn("GEM-V70.1 refresh skipped:", e);
+      console.warn("GEM-V70.2 chart HUD skipped:", e);
     }
   }
-  refreshGem701();
-  setInterval(refreshGem701, 60000);
+  refreshGem702();
+  setInterval(refreshGem702, 60000);
 })();
 </script>
 <!-- GEM-V70-HUD-END -->
