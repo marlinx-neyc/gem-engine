@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-GEM-V67.2-GEOTECH × v116.0 (14D) 雲端/Colab 雙棲全自動自主學習與規範自檢主控引擎
+GEM-V67.3-GEOTECH × v116.0 (14D) 雲端/Colab 雙棲全自動自主學習與規範自檢主控引擎
 支援 GitHub Actions 24/7 無人值守定時執行：
   - 自動讀取 LOCAL_DIR_OVERRIDE (雲端 Runner 工作目錄或 Colab /content)
   - 雙軌自主強化反饋：CCTV 視覺波高殘差無監督 EWMA 校準 + 官網臨時封島公告 4.5x 非對稱監督修正
@@ -169,7 +169,7 @@ def fetch_and_parse_cwa(secrets: Dict[str, str], now_cst: datetime) -> Tuple[Dic
 
     url = f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-A0003-001?Authorization={urllib.parse.quote(cwa_key)}&format=JSON"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "GEM-V67.2-CWA"})
+        req = urllib.request.Request(url, headers={"User-Agent": "GEM-V67.3-CWA"})
         with urllib.request.urlopen(req, timeout=8.0) as resp:
             raw = json.loads(resp.read().decode("utf-8"))
         if str(raw.get("success", "")).lower() != "true":
@@ -246,7 +246,7 @@ def test_tdx_with_fallback(secrets: Dict[str, str]) -> Dict[str, Any]:
     for label, cid, csec in pairs:
         body = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": cid, "client_secret": csec}).encode("utf-8")
         try:
-            req = urllib.request.Request(token_url, data=body, headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "GEM-V67.2-TDX"})
+            req = urllib.request.Request(token_url, data=body, headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "GEM-V67.3-TDX"})
             with urllib.request.urlopen(req, timeout=6.0) as resp:
                 tok_json = json.loads(resp.read().decode("utf-8"))
             if tok_json.get("access_token"):
@@ -268,7 +268,7 @@ def fetch_upstream_marine_grid() -> Dict[str, Any]:
         "&forecast_days=4&timezone=Asia%2FTaipei"
     )
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "GEM-V67.2-Unified/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "GEM-V67.3-Unified/1.0"})
         with urllib.request.urlopen(req, timeout=6.0, context=ssl_ctx) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
         if isinstance(payload, list) and len(payload) >= 3:
@@ -286,7 +286,7 @@ def audit_official_web(dt: datetime) -> Dict[str, Any]:
     ssl_ctx.check_hostname = False
     ssl_ctx.verify_mode = ssl.CERT_NONE
     try:
-        req = urllib.request.Request("https://www.necoast-nsa.gov.tw/News-List.aspx?a=110&l=1", headers={"User-Agent": "Mozilla/5.0 (GEM-V67.2-Audit)"})
+        req = urllib.request.Request("https://www.necoast-nsa.gov.tw/News-List.aspx?a=110&l=1", headers={"User-Agent": "Mozilla/5.0 (GEM-V67.3-Audit)"})
         with urllib.request.urlopen(req, timeout=5.0, context=ssl_ctx) as resp:
             http_code = resp.getcode() or 200
             html_body = resp.read().decode("utf-8", errors="ignore")
@@ -396,6 +396,9 @@ class GEM_V67_UnifiedMasterEngine:
         south_vis = cctv_vis.get("south", {}) if isinstance(cctv_vis, dict) else {}
         if isinstance(south_vis, dict) and str(south_vis.get("status", "")).startswith("ONLINE") and south_vis.get("hs_vision_m") is not None:
             hs_pier_s = round(0.4 * float(south_vis["hs_vision_m"]) + 0.6 * hs_pier_s_model, 2)
+        elif hs_pier_n_model > 0.05:
+            # 南岸鏡頭無訊號時，以北岸實測/推估比值進行物理折射代償，消除單眼盲區
+            hs_pier_s = round(hs_pier_s_model * (hs_pier_n / hs_pier_n_model), 2)
 
         kd_eff = round(min(1.00, hs_pier_n / max(0.15, hs)), 3)
         hs_limit = HARD_VETO_LIMITS_V67["hs_pier_temp_max_m"] if self.is_temp_pier_active else HARD_VETO_LIMITS_V67["hs_pier_perm_max_m"]
@@ -563,13 +566,19 @@ class GEM_V67_UnifiedMasterEngine:
             if ph["hard_veto"] or p_veto >= self.T_trigger_close:
                 self.is_locked_closed, self.stable_minutes = True, 0
                 code, verdict, window = "Action 0", "🔴 0.0% 物理 VETO 熔斷", "全天剛性封閉"
-            elif 0.50 <= p_veto < self.T_trigger_close:
-                code, verdict, window = "Action 3", "⏱️ Q3 動態開窗", f"11:20 剛性止登 ｜ 13:50 預警 ｜ 14:20 清島撤離 (預估耗時 {evac_minutes} 分鐘)"
-            elif 0.20 <= p_veto < 0.50:
+            elif 0.45 <= p_veto < self.T_trigger_close:
+                code = "Action 3-HIGH"
+                verdict = "🟠 Q3-H 灰區高檔｜動態開窗 (五福號前導戒護)"
+                window = f"11:20 剛性止登 ｜ 13:50 預警 ｜ 14:20 清島 ({evac_minutes} 分鐘，僅限 Tier-1 抗浪船)"
+            elif 0.20 <= p_veto < 0.45:
                 if not self.damage_lock_south_pier and ph["ukc_south"] >= 1.50:
-                    code, verdict, window = "Action 1", "🟡 Q2 游擊調撥南岸", "移防南岸權宜碼頭，強制進港限速 <= 3.0 kts"
+                    code = "Action 1-LOW"
+                    verdict = "🟡 Q2-L 灰區低檔｜免先遣目視・雙岸船型分流"
+                    window = "免派公務船先遣，依船舶耐浪分級常態開窗，南岸限速 <= 3.0 kts"
                 else:
-                    code, verdict, window = "Action 3", "⏱️ Q3 動態開窗 (南岸災修鎖定代償)", f"北岸單席限時開窗，11:20 止登 / 14:20 清島 ({evac_minutes} 分鐘)"
+                    code = "Action 3-LOW"
+                    verdict = "🟡 Q3-L 灰區低檔｜免先遣目視・北岸單席分流"
+                    window = f"免派公務船先遣，北岸單席按船型分流，14:20 彈性清島 ({evac_minutes} 分鐘)"
             else:
                 code, verdict, window = "Action 2", "🟢 100.0% Q1 全線開放", "全天常態通航 (四時段分流，每時段上限 450 人)"
         else:
@@ -736,7 +745,7 @@ def build_72h_foresight_and_sentinels(marine_grid: Dict[str, Any], base_obs: Dic
         })
 
     return {
-        "engine_version": "GEM-V67.2-FORESIGHT-UNIFIED", "data_source": marine_grid["source"],
+        "engine_version": "GEM-V67.3-FORESIGHT-UNIFIED", "data_source": marine_grid["source"],
         "updated_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"),
         "upstream_sentinels": {
             "pengjiayu_95km": {"hs_m": round(hs_pj, 2), "tp_s": round(tp_pj, 1), "arrival_lag_hr": lag_pj, "eta_cst": (now_cst + timedelta(hours=lag_pj)).strftime("%H:%M")},
@@ -803,7 +812,7 @@ def build_field_management_assessment(now_cst: datetime, metrics: Dict[str, Any]
 
 
 ACTIVE_SPEC = {
-    "spec_version": "GEM-V67.2-GEOTECH × v116.0 (14D)",
+    "spec_version": "GEM-V67.3-GEOTECH × v116.0 (14D)",
     "spec_doc_name": "GEM-V210 數值分析與智庫自主強化學習內核規範0912v9",
     "forbidden_legacy_tokens": ["11D匹配度", "v110.0", "v105.0", "尚未取得爬蟲診斷"],
     "expected_hard_veto_limits": {"hs_pier_perm_max_m": 1.13, "hs_pier_temp_max_m": 0.78, "tp_resonance_s": 12.0, "weff_max_ms": 10.17, "ukc_min_m": 1.50, "fb_min_m": 0.50, "pga_closure_gal": 180.0},
@@ -836,7 +845,7 @@ def run_spec_driven_self_audit(ls_data: Dict[str, Any], engine: GEM_V67_UnifiedM
 
 def github_get_json_or_text(gh_tok: str, rel_path: str) -> Tuple[Optional[str], Optional[str]]:
     api_url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{rel_path}?ref={GIT_BRANCH}"
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "GEM-V67.2-Autonomous"}
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "GEM-V67.3-Autonomous"}
     if gh_tok:
         headers["Authorization"] = f"Bearer {gh_tok}"
     try:
@@ -855,7 +864,7 @@ def github_get_json_or_text(gh_tok: str, rel_path: str) -> Tuple[Optional[str], 
 
 def github_put_text(gh_tok: str, rel_path: str, text_str: str, sha: Optional[str], msg: str):
     api_url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{rel_path}"
-    headers = {"Authorization": f"Bearer {gh_tok}", "Accept": "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "GEM-V67.2-Autonomous"}
+    headers = {"Authorization": f"Bearer {gh_tok}", "Accept": "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "GEM-V67.3-Autonomous"}
     if not sha:
         _, sha = github_get_json_or_text(gh_tok, rel_path)
     body = {"message": msg, "content": base64.b64encode(text_str.encode("utf-8")).decode("utf-8"), "branch": GIT_BRANCH}
@@ -924,7 +933,7 @@ def run_autonomous_cycle(push_to_github: bool = True):
     })
 
     ls_data.update({
-        "schema_version": "GEM-V67.2-AUTONOMOUS-14D",
+        "schema_version": "GEM-V67.3-AUTONOMOUS-14D",
         "updated_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"),
         "_v67_evolution_state": engine.export_state(),
         "qimen_matrix": qm, "hydro_state": hydro_label,
@@ -977,7 +986,7 @@ def run_autonomous_cycle(push_to_github: bool = True):
     with open(mem_local, "w", encoding="utf-8") as f:
         f.write(mem_out_str)
 
-    print(f"🛡️ [GEM-V67.2 自主演化閉環完成] Iter={engine.iteration} | 自檢={audit_report['score']} | {evo_log}")
+    print(f"🛡️ [GEM-V67.3 自主演化閉環完成] Iter={engine.iteration} | 自檢={audit_report['score']} | {evo_log}")
     if push_to_github and gh_tok:
         st1 = github_put_text(gh_tok, JSON_REL_PATH, ssot_out_str, ssot_sha, f"rl-auto(iter-{engine.iteration}): {audit_report['score']} spec-gated sync [{now_cst.strftime('%Y-%m-%d %H:%M CST')}]")
         st2 = github_put_text(gh_tok, MEMORY_REL_PATH, mem_out_str, mem_sha, f"rl-memory(iter-{engine.iteration}): append experience feedback [{now_cst.strftime('%Y-%m-%d %H:%M CST')}]")
