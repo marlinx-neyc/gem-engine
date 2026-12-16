@@ -25,7 +25,7 @@ jobs:
       - name: Install Scientific Dependencies
         run: pip install --quiet numpy
 
-      - name: Run GEM-V67.2 Autonomous RL Engine
+      - name: Run GEM-V67.5 Autonomous RL & AIS Engine
         env:
           LOCAL_DIR_OVERRIDE: ${{ github.workspace }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -34,4 +34,5 @@ jobs:
           TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
           TDX_MMID: ${{ secrets.TDX_MMID }}
           TDX_MMPW: ${{ secrets.TDX_MMPW }}
+          PATROL_MMSI_LIST: ${{ secrets.PATROL_MMSI_LIST }}
         run: python scripts/gem_v67_autonomous_engine.py
