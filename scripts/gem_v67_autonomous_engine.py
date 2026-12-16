@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-GEM-V67.6-GEOTECH × v116.0 (14D)
+GEM-V67.7-GEOTECH × v116.0 (14D)
 架構主軸：【TDX 主動讀取「東北角」公務船參數】 -> 【跨 API 物理/水文交叉比對】 -> 【14D YZ-RL 非對稱獎勵大模型自主演化】
 """
 
@@ -212,7 +212,7 @@ def fetch_tdx_patrol_vessel_probe(
         for label, cid, csec in pairs:
             body = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": cid, "client_secret": csec}).encode("utf-8")
             try:
-                req = urllib.request.Request(token_url, data=body, headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "GEM-V67.6-TDX"})
+                req = urllib.request.Request(token_url, data=body, headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "GEM-V67.7-TDX"})
                 with urllib.request.urlopen(req, timeout=6.0) as resp:
                     tok_json = json.loads(resp.read().decode("utf-8"))
                 if tok_json.get("access_token"):
@@ -237,7 +237,7 @@ def fetch_tdx_patrol_vessel_probe(
     queried_endpoints: List[str] = []
 
     if access_tok:
-        hdrs = {"Authorization": f"Bearer {access_tok}", "Accept": "application/json", "User-Agent": "GEM-V67.6-PatrolProbe"}
+        hdrs = {"Authorization": f"Bearer {access_tok}", "Accept": "application/json", "User-Agent": "GEM-V67.7-PatrolProbe"}
         odata_filter_static = urllib.parse.quote(
             f"MMSI eq '{PRIMARY_PATROL_MMSI}' or contains(VesselName,'東北角') or contains(VesselName,'五福') or contains(VesselName,'龜山')"
         )
@@ -413,7 +413,7 @@ def fetch_and_parse_cwa(secrets: Dict[str, str], now_cst: datetime) -> Tuple[Dic
 
     url = f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-A0003-001?Authorization={urllib.parse.quote(cwa_key)}&format=JSON"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "GEM-V67.6-CWA"})
+        req = urllib.request.Request(url, headers={"User-Agent": "GEM-V67.7-CWA"})
         with urllib.request.urlopen(req, timeout=8.0) as resp:
             raw = json.loads(resp.read().decode("utf-8"))
         if str(raw.get("success", "")).lower() != "true":
@@ -479,7 +479,7 @@ def fetch_upstream_marine_grid() -> Dict[str, Any]:
         "&forecast_days=4&timezone=Asia%2FTaipei"
     )
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "GEM-V67.6-Unified/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "GEM-V67.7-Unified/1.0"})
         with urllib.request.urlopen(req, timeout=6.0, context=ssl_ctx) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
         if isinstance(payload, list) and len(payload) >= 3:
@@ -497,7 +497,7 @@ def audit_official_web(dt: datetime) -> Dict[str, Any]:
     ssl_ctx.check_hostname = False
     ssl_ctx.verify_mode = ssl.CERT_NONE
     try:
-        req = urllib.request.Request("https://www.necoast-nsa.gov.tw/News-List.aspx?a=110&l=1", headers={"User-Agent": "Mozilla/5.0 (GEM-V67.6-Audit)"})
+        req = urllib.request.Request("https://www.necoast-nsa.gov.tw/News-List.aspx?a=110&l=1", headers={"User-Agent": "Mozilla/5.0 (GEM-V67.7-Audit)"})
         with urllib.request.urlopen(req, timeout=5.0, context=ssl_ctx) as resp:
             http_code = resp.getcode() or 200
             html_body = resp.read().decode("utf-8", errors="ignore")
@@ -714,7 +714,7 @@ class GEM_V67_PatrolDrivenMasterEngine:
             roll_s = round(((math.pi * hs_s / l0) * math.sin(math.radians(28.0)) * (180.0 / math.pi)) * daf * 1.35, 2)
 
             can_n = (tp < 12.0) and (hs_n <= v["hs_lim"]) and (weff_n <= 10.17) and (fb_n >= 0.50) and (vmax_n >= 2.5) and (roll_n <= v["roll_lim"])
-            can_s = (tp < 12.0) and (hs_s <= v["hs_lim"]) and (weff_s <= 10.17) and (fb_s >= 0.50) and (vmax_s >= 2.2) and (roll_s <= v["roll_lim"])
+            can_s = (not self.damage_lock_south_pier) and (tp < 12.0) and (hs_s <= v["hs_lim"]) and (weff_s <= 10.17) and (fb_s >= 0.50) and (vmax_s >= 2.2) and (roll_s <= v["roll_lim"])
 
             if can_n:
                 assign, spd_cmd = "🟢 北岸坎宮主泊位", f"常規 ≤ {vmax_n:.1f} kts"
@@ -953,7 +953,7 @@ def build_72h_foresight_and_sentinels(marine_grid: Dict[str, Any], base_obs: Dic
         })
 
     return {
-        "engine_version": "GEM-V67.6-PATROL-DRIVEN", "data_source": marine_grid["source"],
+        "engine_version": "GEM-V67.7-PATROL-DRIVEN", "data_source": marine_grid["source"],
         "updated_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"),
         "upstream_sentinels": {
             "pengjiayu_95km": {"hs_m": round(hs_pj, 2), "tp_s": round(tp_pj, 1), "arrival_lag_hr": lag_pj, "eta_cst": (now_cst + timedelta(hours=lag_pj)).strftime("%H:%M")},
@@ -964,7 +964,7 @@ def build_72h_foresight_and_sentinels(marine_grid: Dict[str, Any], base_obs: Dic
 
 
 ACTIVE_SPEC = {
-    "spec_version": "GEM-V67.6-GEOTECH × v116.0 (14D)",
+    "spec_version": "GEM-V67.7-GEOTECH × v116.0 (14D)",
     "forbidden_legacy_tokens": ["11D匹配度", "v110.0", "v105.0", "尚未取得爬蟲診斷"],
     "expected_hard_veto_limits": {"hs_pier_perm_max_m": 1.13, "hs_pier_temp_max_m": 0.78, "tp_resonance_s": 12.0, "weff_max_ms": 10.17, "ukc_min_m": 1.50, "fb_min_m": 0.50, "pga_closure_gal": 180.0},
     "required_json_keys": ["metrics", "qimen_matrix", "rl_intel_match", "official_announcement", "v67_tactical_verdict", "vessel_dispatch_unified", "predictive_foresight", "field_management_assessment"],
@@ -998,7 +998,7 @@ def run_spec_driven_self_audit(ls_data: Dict[str, Any], engine: GEM_V67_PatrolDr
 
 def github_get_text(gh_tok: str, rel_path: str) -> Tuple[Optional[str], Optional[str]]:
     api_url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{rel_path}?ref={GIT_BRANCH}"
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "GEM-V67.6-PatrolDriven"}
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "GEM-V67.7-PatrolDriven"}
     if gh_tok:
         headers["Authorization"] = f"Bearer {gh_tok}"
     try:
@@ -1016,7 +1016,7 @@ def github_get_text(gh_tok: str, rel_path: str) -> Tuple[Optional[str], Optional
 
 def github_put_text(gh_tok: str, rel_path: str, text_str: str, sha: Optional[str], msg: str) -> int:
     api_url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{rel_path}"
-    headers = {"Authorization": f"Bearer {gh_tok}", "Accept": "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "GEM-V67.6-PatrolDriven"}
+    headers = {"Authorization": f"Bearer {gh_tok}", "Accept": "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "GEM-V67.7-PatrolDriven"}
     if not sha:
         _, sha = github_get_text(gh_tok, rel_path)
     body = {"message": msg, "content": base64.b64encode(text_str.encode("utf-8")).decode("utf-8"), "branch": GIT_BRANCH}
@@ -1121,7 +1121,7 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
     })
 
     ls_data.update({
-        "schema_version": "GEM-V67.6-PATROL-DRIVEN-14D",
+        "schema_version": "GEM-V67.7-PATROL-DRIVEN-14D",
         "updated_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"),
         "_v67_evolution_state": engine.export_state(),
         "qimen_matrix": qm, "hydro_state": hydro_label,
@@ -1169,7 +1169,7 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
     with open(os.path.join(LOCAL_DIR, MEMORY_REL_PATH), "w", encoding="utf-8") as f:
         f.write(mem_out_str)
 
-    print(f"\n🛡️ [GEM-V67.6 TDX 公務船參數驅動 × 跨 API 比對 × 大模型演化完成] {now_cst.strftime('%Y-%m-%d %H:%M:%S CST')}")
+    print(f"\n🛡️ [GEM-V67.7 TDX 公務船參數驅動 × 跨 API 比對 × 大模型演化完成] {now_cst.strftime('%Y-%m-%d %H:%M:%S CST')}")
     print(f"  1️⃣ TDX 公務船探針：{patrol_probe['probe_anchor']} | 狀態={patrol_probe['spatial_zone_state']} | 吃水={patrol_probe['patrol_static_params']['draft_m']}m | BDI={patrol_probe['bdi_berthing_dilation']} (Δ_captain={patrol_probe['delta_captain_risk_boost']:+.2f})")
     print(f"  2️⃣ 跨 API 交叉比對：CWA({cwa_info.get('station','N/A')} {m.get('wind_speed')}m/s) → 掩蔽 Weff={m.get('weff')}m/s ｜ 外海 Hs={m.get('hs')}m → 融合港池 Hs,pier={m.get('hs_pier_north')}m ｜ 公務船UKC={m.get('ukc_patrol_north')}m vs 客船UKC={m.get('ukc_north')}m")
     print(f"  3️⃣ 大模型強化演化：{evo_log} ｜ {guard_log}")
