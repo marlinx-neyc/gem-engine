@@ -1054,7 +1054,7 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
         if gs_cur.get("wave_height") is not None:
             m["hs"] = float(gs_cur["wave_height"])
         if gs_cur.get("swell_wave_period") or gs_cur.get("wave_period"):
-            m["tp"] = float(gs_cur["swell_wave_period") or gs_cur.get("wave_period"))
+            m["tp"] = float(gs_cur.get("swell_wave_period") or gs_cur.get("wave_period"))
         if gs_cur.get("wind_wave_height") is not None:
             m["h_wind"] = float(gs_cur["wind_wave_height"])
         if gs_cur.get("swell_wave_height") is not None:
