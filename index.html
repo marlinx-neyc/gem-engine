@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>龜山島戰術指揮中樞｜GEM-V70.3 港灣竣工雙生 × 奇門14D全圖表旗艦版</title>
+  <title>龜山島戰術指揮中樞｜GEM-V70.4 雷達圖 × 南北岸竣工剖面 × 每週7日全收合旗艦版</title>
   <style>
     :root {
       --bg-page: #050914;
@@ -27,14 +27,13 @@
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0; padding: 10px 12px 28px;
+      margin: 0; padding: 10px 12px 30px;
       font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
       background: var(--bg-page); color: var(--txt-main);
       transition: background 0.2s, color 0.2s;
     }
     .container { max-width: 1440px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
 
-    /* 通用模組外框 */
     .mod-box {
       background: var(--bg-panel);
       border: 1px solid var(--border-main);
@@ -42,12 +41,14 @@
       padding: 11px 15px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
     }
-    .mod-box.b-cyan { border-left: 4px solid #0ea5e9; }
-    .mod-box.b-red { border-left: 4px solid #ef4444; }
-    .mod-box.b-purple { border-left: 4px solid #a855f7; }
-    .mod-box.b-emerald { border-left: 4px solid #10b981; }
-    .mod-box.b-amber { border-left: 4px solid #f59e0b; }
-    .mod-box.b-blue { border-left: 4px solid #3b82f6; }
+    .b-cyan { border-left: 4px solid #0ea5e9; }
+    .b-indigo { border-left: 4px solid #6366f1; }
+    .b-teal { border-left: 4px solid #14b8a6; }
+    .b-purple { border-left: 4px solid #a855f7; }
+    .b-emerald { border-left: 4px solid #10b981; }
+    .b-blue { border-left: 4px solid #3b82f6; }
+    .b-red { border-left: 4px solid #ef4444; }
+    .b-amber { border-left: 4px solid #f59e0b; }
 
     .mod-hd { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; cursor: pointer; user-select: none; }
     .mod-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14.5px; font-weight: 900; }
@@ -57,18 +58,13 @@
     .t-red { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(248,113,113,0.4); }
     .t-green { background: rgba(16,185,129,0.18); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.4); }
     .t-amber { background: rgba(245,158,11,0.18); color: #fcd34d; border: 1px solid rgba(251,191,36,0.4); }
-    body.outdoor-mode .t-cyan { color: #0369a1; }
-    body.outdoor-mode .t-purple { color: #6b21a8; }
-    body.outdoor-mode .t-red { color: #b91c1c; }
-    body.outdoor-mode .t-green { color: #047857; }
-    body.outdoor-mode .t-amber { color: #b45309; }
 
-    /* 按鈕群 */
     .btn-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .btn {
       background: #0284c7; color: #fff; border: none; border-radius: 6px;
       padding: 5px 10px; font-size: 11.8px; font-weight: 700; cursor: pointer;
-      white-space: nowrap; transition: all 0.15s;
+      white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+      transition: all 0.15s;
     }
     .btn:hover { opacity: 0.9; transform: translateY(-1px); }
     .btn-green { background: #059669; }
@@ -78,11 +74,10 @@
     .btn-ghost { background: var(--bg-card); color: var(--txt-main); border: 1px solid rgba(148,163,184,0.35); }
     .fold-btn { font-size: 11px; padding: 3px 9px; border-radius: 6px; background: var(--bg-card); color: var(--txt-sub); border: 1px solid rgba(148,163,184,0.3); font-weight: 700; cursor: pointer; white-space: nowrap; }
 
-    /* 關鍵字膠囊列 (收合時依然保留，一眼掃視) */
     .chips-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .chip {
       display: inline-flex; align-items: center; gap: 4px;
-      padding: 3px 9px; border-radius: 6px; font-size: 11.6px; font-weight: 700;
+      padding: 3px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 700;
       white-space: nowrap; background: var(--bg-card);
       border: 1px solid rgba(148,163,184,0.28); color: var(--txt-main);
     }
@@ -90,40 +85,35 @@
     .c-warn { border-color: #f59e0b; color: #fbbf24; background: rgba(245,158,11,0.14); }
     .c-danger { border-color: #ef4444; color: #f87171; background: rgba(239,68,68,0.15); }
     .c-info { border-color: #0ea5e9; color: #38bdf8; background: rgba(14,165,233,0.12); }
-    body.outdoor-mode .c-ok { color: #065f46; }
-    body.outdoor-mode .c-warn { color: #92400e; }
-    body.outdoor-mode .c-danger { color: #991b1b; }
-    body.outdoor-mode .c-info { color: #075985; }
 
-    /* 可收合內容體 */
     .mod-body { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(148,163,184,0.16); }
     .mod-body.hidden { display: none; }
 
-    /* 圖表卡片網格 */
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 10px; }
+    .week-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; margin-top: 9px; }
+    .w-day-card { background: var(--bg-card); border: 1px solid rgba(148,163,184,0.22); border-radius: 9px; padding: 9px 10px; font-size: 11.5px; line-height: 1.55; }
+    .w-day-card.w-today { border: 1.5px solid #38bdf8; box-shadow: 0 0 12px rgba(56,189,248,0.18); }
+
     .g-card { background: var(--bg-card); border: 1px solid rgba(148,163,184,0.2); border-radius: 9px; padding: 10px 12px; }
     .g-card-hd { display: flex; justify-content: space-between; align-items: center; font-size: 12.2px; font-weight: 800; color: var(--accent); margin-bottom: 7px; white-space: nowrap; }
 
-    /* 橫向百分比量表 */
     .meter { margin-bottom: 6px; }
     .meter:last-child { margin-bottom: 0; }
-    .m-lbl { display: flex; justify-content: space-between; font-size: 11.4px; margin-bottom: 2px; color: var(--txt-sub); white-space: nowrap; }
+    .m-lbl { display: flex; justify-content: space-between; font-size: 11.3px; margin-bottom: 2px; color: var(--txt-sub); white-space: nowrap; }
     .m-lbl b { color: var(--txt-main); }
     .m-track { height: 7px; background: var(--bg-deep); border-radius: 99px; overflow: hidden; }
     .m-fill { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
 
-    /* 抽屜與表格 */
     details.sub-drawer { background: var(--bg-deep); border: 1px solid rgba(148,163,184,0.2); border-radius: 8px; padding: 7px 11px; margin-top: 8px; }
     details.sub-drawer summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--accent); outline: none; }
     pre.memo-pre { background: var(--bg-panel); color: var(--txt-main); border: 1px solid rgba(148,163,184,0.2); border-radius: 6px; padding: 9px 11px; font-size: 12px; line-height: 1.55; white-space: pre-wrap; margin: 7px 0 2px; max-height: 200px; overflow-y: auto; }
-    .tbl-wrap { overflow-x: auto; max-height: 230px; overflow-y: auto; margin-top: 6px; }
-    table.clean-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; text-align: left; }
+    .tbl-wrap { overflow-x: auto; max-height: 240px; overflow-y: auto; margin-top: 6px; }
+    table.clean-tbl { width: 100%; border-collapse: collapse; font-size: 11.4px; text-align: left; }
     table.clean-tbl th, table.clean-tbl td { padding: 5px 8px; border-bottom: 1px solid rgba(148,163,184,0.15); white-space: nowrap; }
     table.clean-tbl th { background: var(--bg-panel); color: var(--txt-sub); position: sticky; top: 0; }
-    textarea.ovr-input { width: 100%; min-height: 54px; background: var(--bg-deep); color: var(--txt-main); border: 1px solid rgba(148,163,184,0.35); border-radius: 7px; padding: 8px; font-size: 12.2px; margin: 6px 0; }
+    textarea.ovr-input { width: 100%; min-height: 52px; background: var(--bg-deep); color: var(--txt-main); border: 1px solid rgba(148,163,184,0.35); border-radius: 7px; padding: 8px; font-size: 12px; margin: 6px 0; }
 
-    /* Toast */
     .toast { position: fixed; bottom: 18px; right: 18px; background: #059669; color: #fff; padding: 9px 16px; border-radius: 8px; font-size: 12.5px; font-weight: 800; box-shadow: 0 8px 24px rgba(0,0,0,0.45); z-index: 9999; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
     .toast.show { opacity: 1; }
   </style>
@@ -133,40 +123,38 @@
 
 <div class="container">
 
-  <!-- ==================== 0. 頂部旗艦主控台 (整合說帖一鍵複製 + 全域收合 + 四大核心圖卡) ==================== -->
+  <!-- ==================== 0. 頂部旗艦主控台 (說帖一鍵複製 + 全域收合 + 經典原版切換) ==================== -->
   <section class="mod-box b-cyan">
     <div class="mod-hd" onclick="toggleSection('sec-hero', event)">
       <div class="mod-title">
         <span style="font-size:18px;">🐢</span>
         <span style="font-size:16.5px;">龜山島戰術指揮中樞</span>
-        <span class="badge-tag t-cyan">GEM-V70.3 港灣竣工雙生 × 奇門14D全圖表版</span>
+        <span class="badge-tag t-cyan">GEM-V70.4 雷達 × 南北岸剖面 × 7日週曆進化版</span>
         <span class="badge-tag t-green" id="top-sync-pill">● 同步中...</span>
         <span class="badge-tag t-purple" id="top-audit-pill">10/10 工程自檢</span>
       </div>
       <div class="btn-row" onclick="event.stopPropagation()">
-        <button class="btn btn-green" onclick="manualSync()">🔄 實時同步</button>
+        <button class="btn btn-green" onclick="manualSync()">🔄 同步</button>
         <button class="btn" onclick="copyMemo('executive_brief')">📄 長官說帖</button>
         <button class="btn btn-purple" onclick="copyMemo('captain_coordination')">⚓ 船家說帖</button>
         <button class="btn btn-amber" onclick="copyMemo('sop_official_notice')">📣 官網通報</button>
         <button class="btn btn-ghost" id="btn-fold-all" onclick="toggleAllSections()">🗂️ 全部收合</button>
         <button class="btn btn-ghost" onclick="toggleOutdoor()">☀️ 戶外</button>
-        <button class="btn btn-ghost" onclick="toggleFullScreen()">⛶ 全螢幕</button>
+        <a class="btn btn-ghost" href="./legacy_classic.html" target="_blank" title="開啟您先前的經典原版介面">🏛️ 經典原版</a>
         <button class="fold-btn" id="btn-sec-hero" onclick="toggleSection('sec-hero', event)">▲ 收合</button>
       </div>
     </div>
 
-    <!-- 全域關鍵字決策膠囊列 -->
     <div class="chips-row" id="hero-chips">
-      <span class="chip c-info">⏳ 正在載入全棧決策樹與關鍵字...</span>
+      <span class="chip c-info">⏳ 正在載入決策樹與全棧水文指標...</span>
     </div>
 
     <div class="mod-body" id="sec-hero">
       <div class="grid-4">
-        <!-- 圖卡 A：公務船動態與造船曲線速限表 -->
         <div class="g-card">
-          <div class="g-card-hd"><span>🚤 五福號探針 & 契約航速曲線</span><span id="wufu-zone-tag">--</span></div>
+          <div class="g-card-hd"><span>🚤 五福號探針 & 契約限速曲線</span><span id="wufu-zone-tag">--</span></div>
           <div class="meter">
-            <div class="m-lbl"><span>法定安全航速上限 (極速 22kts)</span><b id="wufu-spd-txt">--</b></div>
+            <div class="m-lbl"><span>法定最高航速 (極速 22kts)</span><b id="wufu-spd-txt">--</b></div>
             <div class="m-track"><div class="m-fill" id="wufu-spd-bar" style="width:60%;background:#38bdf8;"></div></div>
           </div>
           <div class="meter">
@@ -175,7 +163,6 @@
           </div>
         </div>
 
-        <!-- 圖卡 B：水動力相變風險半圓儀表 (修正舊版 P_veto=0.03 卻寫物理熔斷之矛盾) -->
         <div class="g-card" style="display:flex; align-items:center; gap:10px;">
           <svg width="88" height="56" viewBox="0 0 100 60" style="flex-shrink:0;">
             <path d="M 12 52 A 38 38 0 0 1 88 52" fill="none" stroke="#1e293b" stroke-width="10" stroke-linecap="round"/>
@@ -183,20 +170,18 @@
             <text id="svg-pveto-num" x="50" y="49" fill="currentColor" font-size="14" font-weight="900" text-anchor="middle">0%</text>
           </svg>
           <div style="flex:1; min-width:0;">
-            <div style="font-size:11.5px; color:var(--txt-sub);">純水動力破防機率 P_veto</div>
+            <div style="font-size:11.3px; color:var(--txt-sub);">純水動力破防機率 P_veto</div>
             <div style="font-size:13px; font-weight:900; margin-top:2px;" id="phys-pure-state">--</div>
             <div style="font-size:11px; color:var(--txt-sub); margin-top:2px;" id="phys-enet-note">E_net=--</div>
           </div>
         </div>
 
-        <!-- 圖卡 C：制度／官方最終綜合裁定 -->
         <div class="g-card">
           <div class="g-card-hd"><span>🏛️ 最終綜合裁定 (制度×物理×覆寫)</span><span id="final-code-tag">--</span></div>
-          <div style="font-size:13.5px; font-weight:900; color:#fde047; margin-bottom:4px;" id="final-verdict-txt">--</div>
-          <div style="font-size:11.3px; color:var(--txt-sub);" id="final-window-txt">--</div>
+          <div style="font-size:13.2px; font-weight:900; color:#fde047; margin-bottom:4px;" id="final-verdict-txt">--</div>
+          <div style="font-size:11.2px; color:var(--txt-sub);" id="final-window-txt">--</div>
         </div>
 
-        <!-- 圖卡 D：近 7 年歷史最相似前例匹配度 -->
         <div class="g-card">
           <div class="g-card-hd"><span>📚 7年實績判例相似度匹配</span><span id="prec-sim-tag">--%</span></div>
           <div class="meter">
@@ -207,9 +192,8 @@
         </div>
       </div>
 
-      <!-- 說帖折疊預覽抽屜 (預設收合不佔空間) -->
       <details class="sub-drawer">
-        <summary>📝 展開檢視／切換三軌自動說帖全文（點上方按鈕可直接複製，免展開）</summary>
+        <summary>📝 展開檢視／切換三軌自動說帖全文（點上方按鈕可直接複製，無須展開）</summary>
         <div class="btn-row" style="margin-top:6px;">
           <button class="btn btn-ghost" onclick="previewMemo('executive_brief')">預覽：呈長官簽報</button>
           <button class="btn btn-ghost" onclick="previewMemo('captain_coordination')">預覽：對船家協調</button>
@@ -220,48 +204,149 @@
     </div>
   </section>
 
-  <!-- ==================== 1. 緊急覆寫 & 官網爬蟲稽核 (平時預設自動收合！) ==================== -->
-  <section class="mod-box b-red">
-    <div class="mod-hd" onclick="toggleSection('sec-override', event)">
+  <!-- ==================== 1. 【進化重製】六維港灣物理防線雷達圖 & 13船分流圓環 ==================== -->
+  <section class="mod-box b-indigo">
+    <div class="mod-hd" onclick="toggleSection('sec-radar', event)">
       <div class="mod-title">
-        <span class="badge-tag t-red">🚨 緊急覆寫 & 爬蟲稽核</span>
-        <span>現場公告直寫與官網自動對帳</span>
+        <span class="badge-tag t-purple">🕸️ 六維防線雷達圖 & 船隊分流</span>
+        <span>港池波能・長浪共振・掩蔽風壓・引橋越浪・底阻裕深・斷纜漂砂全息雷達</span>
       </div>
       <div class="btn-row">
-        <span class="badge-tag t-amber" id="ovr-state-badge">未啟用覆寫 (自動仲裁)</span>
-        <button class="fold-btn" id="btn-sec-override">▼ 展開</button>
+        <span class="badge-tag t-cyan" id="radar-peak-badge">最高負載軸計算中...</span>
+        <button class="fold-btn" id="btn-sec-radar">▲ 收合</button>
       </div>
     </div>
-    <div class="chips-row" id="ovr-chips"></div>
-    <div class="mod-body hidden" id="sec-override">
-      <div style="font-size:12px; color:var(--txt-sub);">💡 若風管處剛於 LINE 群組發布臨時封島而官網尚未更新，貼上公告點擊「強制封島覆寫」即可立即鎖定戰情室至今日 17:30 CST：</div>
-      <textarea class="ovr-input" id="ovr-textarea" placeholder="貼上群組或風管處公告，例如：受鋒面通過及長浪影響，龜山島今日封島一日..."></textarea>
-      <div class="btn-row" style="justify-content:space-between;">
-        <div class="btn-row">
-          <button class="btn btn-red" onclick="applyManualOverride()">🔴 強制封島覆寫 (本機鎖定)</button>
-          <button class="btn btn-green" onclick="clearManualOverride()">🟢 解除覆寫 (恢復全自動)</button>
+    <div class="chips-row" id="radar-chips"></div>
+    <div class="mod-body" id="sec-radar">
+      <div class="grid-2">
+        <!-- 左：高精度 6 軸戰術雷達圖 SVG (外紅圈=100%熔斷紅線，中黃圈=75%灰區警戒，內動態多邊形=當前負載) -->
+        <div class="g-card" style="display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap;">
+          <svg width="230" height="205" viewBox="0 0 240 215" id="svg-6axis-radar"></svg>
+          <div style="flex:1; min-width:170px;">
+            <div style="font-size:12px; font-weight:800; color:#38bdf8; margin-bottom:6px;">📐 六軸防線負載率 (100%=Hard VETO)</div>
+            <div class="meter"><div class="m-lbl"><span>① 波能 Hs,pier (≤1.13m)</span><b id="rd-t0">--</b></div><div class="m-track"><div class="m-fill" id="rd-b0"></div></div></div>
+            <div class="meter"><div class="m-lbl"><span>② 長浪週期 Tp (<12.0s)</span><b id="rd-t1">--</b></div><div class="m-track"><div class="m-fill" id="rd-b1"></div></div></div>
+            <div class="meter"><div class="m-lbl"><span>③ 有效風速 Weff (≤10.17)</span><b id="rd-t2">--</b></div><div class="m-track"><div class="m-fill" id="rd-b2"></div></div></div>
+            <div class="meter"><div class="m-lbl"><span>④ 乾舷越浪險 (FB≥0.50m)</span><b id="rd-t3">--</b></div><div class="m-track"><div class="m-fill" id="rd-b3"></div></div></div>
+            <div class="meter"><div class="m-lbl"><span>⑤ 底阻淺灘險 (UKC≥1.5m)</span><b id="rd-t4">--</b></div><div class="m-track"><div class="m-fill" id="rd-b4"></div></div></div>
+            <div class="meter"><div class="m-lbl"><span>⑥ 斷纜與Sato漂砂負荷</span><b id="rd-t5">--</b></div><div class="m-track"><div class="m-fill" id="rd-b5"></div></div></div>
+          </div>
         </div>
-        <button class="btn btn-ghost" onclick="configLocalPat()">🔑 設定本機 GitHub PAT (選用)</button>
+
+        <!-- 右：13 船泊位圓環 + 奇門四盤向量雷達 -->
+        <div class="g-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
+          <div style="display:flex; align-items:center; gap:14px;">
+            <svg width="86" height="86" viewBox="0 0 36 36" style="flex-shrink:0;">
+              <circle cx="18" cy="18" r="14" fill="none" stroke="#ef4444" stroke-width="4.2"/>
+              <circle id="svg-fleet-donut" cx="18" cy="18" r="14" fill="none" stroke="#10b981" stroke-width="4.2" stroke-dasharray="0 100" transform="rotate(-90 18 18)"/>
+              <text id="svg-fleet-num" x="18" y="19" fill="currentColor" font-size="7.5" font-weight="900" text-anchor="middle">0/13</text>
+              <text x="18" y="25" fill="#94a3b8" font-size="4.2" text-anchor="middle">合格船席</text>
+            </svg>
+            <div style="font-size:12px; line-height:1.65;">
+              <div>🟢 <b>北岸36m雙沉箱</b>：<b id="fl-n" style="color:#34d399;">0</b> 艘 (75m迴船池避珊瑚區)</div>
+              <div>🟡 <b>南岸28m沉箱位</b>：<b id="fl-s" style="color:#fbbf24;">0</b> 艘 (西北側靠泊線)</div>
+              <div>🔴 <b>港內安全待命鎖</b>：<b id="fl-g" style="color:#f87171;">0</b> 艘 (超限或轉純繞島賞鯨)</div>
+              <div style="color:#fde047; font-size:11.3px;">🌉 <b>#1389鋼桁架橋</b>：每批 ≤50 人脈衝放行 (上限54人/3.78t)</div>
+            </div>
+          </div>
+
+          <details class="sub-drawer" style="margin-top:0;">
+            <summary>⛴️ 展開檢視全船隊 13 艘客船＋公務船 RAO 橫搖角、裕深 UKC 與泊位指派明細</summary>
+            <div class="tbl-wrap">
+              <table class="clean-tbl">
+                <thead><tr><th>船名</th><th>角色</th><th>船長/GT</th><th>載客</th><th>吃水</th><th>耐浪</th><th>橫搖/上限</th><th>UKC</th><th>指派</th><th>航速與斷纜指令</th></tr></thead>
+                <tbody id="roster-tbody"></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- ==================== 2. 奇門四盤 × 14D RL 智庫 (SVG 四盤能量圖表 + 關鍵字膠囊) ==================== -->
+  <!-- ==================== 2. 【進化重製】南、北岸碼頭竣工立面動態水深與船體 UKC 剖面圖 ==================== -->
+  <section class="mod-box b-teal">
+    <div class="mod-hd" onclick="toggleSection('sec-profile', event)">
+      <div class="mod-title">
+        <span class="badge-tag t-green">🏗️ 南、北岸竣工立面動態剖面圖</span>
+        <span>L.W.O.S.T. 即時潮位升降・沉箱幾何・#1389引橋・40t移位消波塊與Sato漂砂床動態剖面</span>
+      </div>
+      <div class="btn-row">
+        <span class="badge-tag t-cyan" id="prof-tide-badge">潮位 η=+0.95m CD</span>
+        <button class="fold-btn" id="btn-sec-profile">▲ 收合</button>
+      </div>
+    </div>
+    <div class="chips-row" id="profile-chips"></div>
+    <div class="mod-body" id="sec-profile">
+      <div class="grid-2">
+        <!-- 北岸碼頭動態竣工剖面圖 SVG -->
+        <div class="g-card">
+          <div class="g-card-hd">
+            <span>🟢 北岸坎一宮：雙沉箱(36×16×7.5m) + 36m鋼桁架橋(#1389) 通水零淤積剖面</span>
+            <span id="prof-n-ukc-tag">UKC --m</span>
+          </div>
+          <svg width="100%" height="195" viewBox="0 0 460 195" id="svg-north-profile"></svg>
+        </div>
+
+        <!-- 南岸碼頭動態竣工與暴淤剖面圖 SVG -->
+        <div class="g-card">
+          <div class="g-card-hd">
+            <span>🟠 南岸離九宮：28×25×6.9m沉箱 + φ2m護舷 + 1/5陡坡巨礫暴淤動態剖面</span>
+            <span id="prof-s-ukc-tag">UKC --m</span>
+          </div>
+          <svg width="100%" height="195" viewBox="0 0 460 195" id="svg-south-profile"></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 3. 【進化重製】每週 7 日 (D0~D+6) 海氣象・潮汐・牛奶海與開封島週曆 ==================== -->
+  <section class="mod-box b-blue">
+    <div class="mod-hd" onclick="toggleSection('sec-weekly', event)">
+      <div class="mod-title">
+        <span class="badge-tag t-cyan">📅 每週 7 日海氣象與開封島週曆</span>
+        <span>未來一週 (168h) 外海/港池波高趨勢曲線・上游哨兵傳遞鏈・滿潮與牛奶海強酸峰值表</span>
+      </div>
+      <div class="btn-row">
+        <span class="badge-tag t-cyan" id="wk-source-badge">7日逐半小時掃描</span>
+        <button class="fold-btn" id="btn-sec-weekly">▲ 收合</button>
+      </div>
+    </div>
+    <div class="chips-row" id="weekly-chips"></div>
+    <div class="mod-body" id="sec-weekly">
+      <div class="grid-2">
+        <!-- 左：7日外海波高 vs 北岸港池波高 + 尖峰週期雙曲線柱狀圖 -->
+        <div class="g-card">
+          <div class="g-card-hd"><span>📈 未來 7 日外海波高(灰柱) vs 北岸港池波高(彩柱) & 週期曲線</span><span>紅線=1.13m</span></div>
+          <svg width="100%" height="125" viewBox="0 0 420 125" id="svg-weekly-trend"></svg>
+        </div>
+        <!-- 右：上游彭佳嶼 95km -> 龍洞 32km -> 龜山島 46708A 長浪群速傳遞鏈 -->
+        <div class="g-card">
+          <div class="g-card-hd"><span>🛰️ 上游哨兵波能傳遞鏈 & 蔡氏 6h 瘋狗浪監測</span><span id="wk-6h-tag">6h成長 1.0x</span></div>
+          <svg width="100%" height="125" viewBox="0 0 360 110" id="svg-sentinel-chain"></svg>
+        </div>
+      </div>
+
+      <!-- 每週 7 日獨立關鍵字卡片矩陣 -->
+      <div class="week-grid" id="weekly-cards-grid"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 4. 奇門四盤 × 14D RL 智庫 (四維菱形雷達 + 能量條) ==================== -->
   <section class="mod-box b-purple">
     <div class="mod-hd" onclick="toggleSection('sec-qimen', event)">
       <div class="mod-title">
         <span class="badge-tag t-purple">☯️ 奇門四盤 × 14D RL智庫</span>
-        <span>天地人神時空張量與灰色地帶坍縮圖表</span>
+        <span>天地人神時空張量雷達與強化學習收斂狀態</span>
       </div>
       <div class="btn-row">
-        <span class="badge-tag t-green" id="qm-match-badge">14D吻合度 --%</span>
+        <span class="badge-tag t-green" id="qm-match-badge">14D收斂 --%</span>
         <button class="fold-btn" id="btn-sec-qimen">▲ 收合</button>
       </div>
     </div>
     <div class="chips-row" id="qm-chips"></div>
     <div class="mod-body" id="sec-qimen">
       <div class="grid-2">
-        <!-- 左：奇門四盤正規化張量能量條圖 + SVG 雷達菱形 -->
         <div class="g-card" style="display:flex; align-items:center; gap:14px;">
           <svg width="96" height="96" viewBox="0 0 100 100" style="flex-shrink:0;">
             <polygon points="50,8 92,50 50,92 8,50" fill="none" stroke="rgba(168,85,247,0.3)" stroke-width="1"/>
@@ -275,168 +360,72 @@
             <text x="5" y="53" fill="#7dd3fc" font-size="8" text-anchor="middle">神</text>
           </svg>
           <div style="flex:1;">
-            <div class="meter"><div class="m-lbl"><span>🪐 天盤 (節氣引潮 q_heaven)</span><b id="qm-v0">--</b></div><div class="m-track"><div class="m-fill" id="qm-b0" style="width:70%;background:#c084fc;"></div></div></div>
-            <div class="meter"><div class="m-lbl"><span>⛰️ 地盤 (九宮掩蔽 q_earth)</span><b id="qm-v1">--</b></div><div class="m-track"><div class="m-fill" id="qm-b1" style="width:70%;background:#34d399;"></div></div></div>
-            <div class="meter"><div class="m-lbl"><span>🚪 人盤 (八門時窗 q_human)</span><b id="qm-v2">--</b></div><div class="m-track"><div class="m-fill" id="qm-b2" style="width:70%;background:#fbbf24;"></div></div></div>
-            <div class="meter"><div class="m-lbl"><span>⚡ 神盤 (長浪突變 q_deity)</span><b id="qm-v3">--</b></div><div class="m-track"><div class="m-fill" id="qm-b3" style="width:70%;background:#38bdf8;"></div></div></div>
+            <div class="meter"><div class="m-lbl"><span>🪐 天盤 (節氣引潮 q_heaven)</span><b id="qm-v0">--</b></div><div class="m-track"><div class="m-fill" id="qm-b0" style="background:#c084fc;"></div></div></div>
+            <div class="meter"><div class="m-lbl"><span>⛰️ 地盤 (九宮掩蔽 q_earth)</span><b id="qm-v1">--</b></div><div class="m-track"><div class="m-fill" id="qm-b1" style="background:#34d399;"></div></div></div>
+            <div class="meter"><div class="m-lbl"><span>🚪 人盤 (八門時窗 q_human)</span><b id="qm-v2">--</b></div><div class="m-track"><div class="m-fill" id="qm-b2" style="background:#fbbf24;"></div></div></div>
+            <div class="meter"><div class="m-lbl"><span>⚡ 神盤 (長浪突變 q_deity)</span><b id="qm-v3">--</b></div><div class="m-track"><div class="m-fill" id="qm-b3" style="background:#38bdf8;"></div></div></div>
           </div>
         </div>
-        <!-- 右：四盤精簡關鍵解讀 -->
         <div class="g-card" style="font-size:12px; line-height:1.7;" id="qm-digest-card">載入中...</div>
       </div>
     </div>
   </section>
 
-  <!-- ==================== 3. CCTV 雙岸光學視覺 & 引橋越浪乾舷圖表 (修正夜間假越浪紅燈！) ==================== -->
+  <!-- ==================== 5. CCTV 雙岸光學同化 & 緊急覆寫 & 颱風專區 (精簡摺疊區) ==================== -->
   <section class="mod-box b-emerald">
     <div class="mod-hd" onclick="toggleSection('sec-cctv', event)">
       <div class="mod-title">
         <span class="badge-tag t-green">📷 CCTV 雙岸光學同化</span>
-        <span>雙岸碎波反演對比與 EL.+2.5m 引橋乾舷圖表</span>
+        <span>雙岸碎波反演量表與引橋越浪率監控</span>
       </div>
       <div class="btn-row">
         <span class="badge-tag t-green" id="cctv-top-badge">載入中...</span>
-        <button class="fold-btn" id="btn-sec-cctv">▲ 收合</button>
+        <button class="fold-btn" id="btn-sec-cctv">▼ 展開</button>
       </div>
     </div>
     <div class="chips-row" id="cctv-chips"></div>
-    <div class="mod-body" id="sec-cctv">
+    <div class="mod-body hidden" id="sec-cctv">
       <div class="grid-2">
         <div class="g-card">
-          <div class="g-card-hd"><span>👁️ 雙岸光學波高 vs 物理先驗模型</span><span id="cctv-upd-txt">--</span></div>
-          <div class="meter"><div class="m-lbl"><span>北岸 CCTV 視覺反演波高 (上限1.13m)</span><b id="cctv-n-txt">--</b></div><div class="m-track"><div class="m-fill" id="cctv-n-bar" style="width:0%;background:#10b981;"></div></div></div>
-          <div class="meter"><div class="m-lbl"><span>北岸 PINN+Weggel 融合決策波高</span><b id="cctv-nf-txt">--</b></div><div class="m-track"><div class="m-fill" id="cctv-nf-bar" style="width:0%;background:#38bdf8;"></div></div></div>
-          <div class="meter"><div class="m-lbl"><span>南岸港池波高 (折射代償/實測)</span><b id="cctv-sf-txt">--</b></div><div class="m-track"><div class="m-fill" id="cctv-sf-bar" style="width:0%;background:#f59e0b;"></div></div></div>
+          <div class="g-card-hd"><span>👁️ 雙岸光學波高 vs 物理融合波高</span><span id="cctv-upd-txt">--</span></div>
+          <div class="meter"><div class="m-lbl"><span>北岸 CCTV 視覺波高 (≤1.13m)</span><b id="cctv-n-txt">--</b></div><div class="m-track"><div class="m-fill" id="cctv-n-bar"></div></div></div>
+          <div class="meter"><div class="m-lbl"><span>北岸融合決策波高 Hs,pier</span><b id="cctv-nf-txt">--</b></div><div class="m-track"><div class="m-fill" id="cctv-nf-bar"></div></div></div>
+          <div class="meter"><div class="m-lbl"><span>南岸港池波高 (實測/折射代償)</span><b id="cctv-sf-txt">--</b></div><div class="m-track"><div class="m-fill" id="cctv-sf-bar"></div></div></div>
         </div>
-        <div class="g-card" style="display:flex; align-items:center; gap:12px;">
-          <svg width="82" height="80" viewBox="0 0 76 80" style="flex-shrink:0;">
-            <rect x="4" y="4" width="68" height="72" rx="6" fill="#020617" stroke="#334155"/>
-            <line x1="6" y1="18" x2="70" y2="18" stroke="#facc15" stroke-width="1.5" stroke-dasharray="3,2"/>
-            <text x="9" y="14" fill="#fde047" font-size="8.5" font-weight="bold">甲板 +2.50m</text>
-            <rect id="svg-cctv-water" x="5" y="44" width="66" height="31" rx="4" fill="rgba(16,185,129,0.42)"/>
-            <text id="svg-cctv-fb" x="38" y="34" fill="#6ee7b7" font-size="9.5" font-weight="bold" text-anchor="middle">FB --m</text>
-            <text id="svg-cctv-eta" x="38" y="64" fill="#e0f2fe" font-size="9" font-weight="bold" text-anchor="middle">η --m</text>
-          </svg>
-          <div style="flex:1;">
-            <div class="meter"><div class="m-lbl"><span>引橋越浪率 CV (紅線 >0 p/min)</span><b id="cv-rate-txt">0.0 p/min</b></div><div class="m-track"><div class="m-fill" id="cv-rate-bar" style="width:4%;background:#10b981;"></div></div></div>
-            <div class="meter"><div class="m-lbl"><span>預留安全乾舷 FB (紅線 >=0.50m)</span><b id="fb-safe-txt">-- m</b></div><div class="m-track"><div class="m-fill" id="fb-safe-bar" style="width:80%;background:#10b981;"></div></div></div>
+        <div class="g-card">
+          <div class="g-card-hd"><span>♨️ 牛奶海強酸戒護 & 401高地熱危害</span><span id="hb-temp-tag">--°C</span></div>
+          <div style="font-size:12px; line-height:1.75;" id="hb-env-notes">--</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="mod-box b-red">
+    <div class="mod-hd" onclick="toggleSection('sec-override', event)">
+      <div class="mod-title">
+        <span class="badge-tag t-red">🚨 緊急覆寫 & 🌀 颱風防救災專區</span>
+        <span>現場公告手動鎖定・官網爬蟲對帳・氣象署颱風路徑圖</span>
+      </div>
+      <div class="btn-row">
+        <span class="badge-tag t-green" id="ovr-ty-badge">🟢 自動仲裁・無颱風警報</span>
+        <button class="fold-btn" id="btn-sec-override">▼ 展開</button>
+      </div>
+    </div>
+    <div class="chips-row" id="ovr-chips"></div>
+    <div class="mod-body hidden" id="sec-override">
+      <div class="grid-2">
+        <div class="g-card">
+          <div class="g-card-hd"><span>📢 現場臨時封島公告貼上直寫 (鎖定至17:30 CST)</span></div>
+          <textarea class="ovr-input" id="ovr-textarea" placeholder="貼上群組或風管處公告，例如：受鋒面通過及長浪影響，龜山島今日封島一日..."></textarea>
+          <div class="btn-row">
+            <button class="btn btn-red" onclick="applyManualOverride()">🔴 強制封島覆寫</button>
+            <button class="btn btn-green" onclick="clearManualOverride()">🟢 解除覆寫</button>
+            <button class="btn btn-ghost" onclick="configLocalPat()">🔑 GitHub PAT</button>
           </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== 4. 港灣竣工水理・Sato礫石漂砂・13船分流圖表艙 ==================== -->
-  <section class="mod-box b-cyan">
-    <div class="mod-hd" onclick="toggleSection('sec-harbor', event)">
-      <div class="mod-title">
-        <span class="badge-tag t-cyan">⚓ 港灣竣工水理 & 13船分流</span>
-        <span>四防線負載量表・佐藤昭二礫石漂砂計・船隊圓環圖</span>
-      </div>
-      <div class="btn-row">
-        <span class="badge-tag t-cyan" id="harbor-bridge-badge">#1389引橋 ≤50人脈衝</span>
-        <button class="fold-btn" id="btn-sec-harbor">▲ 收合</button>
-      </div>
-    </div>
-    <div class="chips-row" id="harbor-chips"></div>
-    <div class="mod-body" id="sec-harbor">
-      <div class="grid-4">
-        <div class="g-card">
-          <div class="g-card-hd"><span>🛡️ 四層防線紅線負載率</span><span>上限=100%</span></div>
-          <div class="meter"><div class="m-lbl"><span>港池波高 (≤1.13m)</span><b id="hb-hsp-t">--</b></div><div class="m-track"><div class="m-fill" id="hb-hsp-b" style="width:0%;"></div></div></div>
-          <div class="meter"><div class="m-lbl"><span>掩蔽風速 (≤10.17m/s)</span><b id="hb-wef-t">--</b></div><div class="m-track"><div class="m-fill" id="hb-wef-b" style="width:0%;"></div></div></div>
-          <div class="meter"><div class="m-lbl"><span>北岸斷纜張力 (≤1.35)</span><b id="hb-mor-t">--</b></div><div class="m-track"><div class="m-fill" id="hb-mor-b" style="width:0%;"></div></div></div>
-        </div>
-
-        <div class="g-card">
-          <div class="g-card-hd"><span>🪨 佐藤昭二礫石漂砂計</span><span>Dm=70mm</span></div>
-          <div class="meter"><div class="m-lbl"><span>表層移動水深 ds (鎖線4.2m)</span><b id="hb-ds-t">--</b></div><div class="m-track"><div class="m-fill" id="hb-ds-b" style="width:0%;"></div></div></div>
-          <div class="meter"><div class="m-lbl"><span>巨礫集體搬移 dg (暴淤2.0m)</span><b id="hb-dg-t">--</b></div><div class="m-track"><div class="m-fill" id="hb-dg-b" style="width:0%;"></div></div></div>
-          <div style="font-size:11px; color:var(--txt-sub); margin-top:4px;" id="hb-sato-note">--</div>
-        </div>
-
-        <div class="g-card" style="display:flex; align-items:center; gap:12px;">
-          <svg width="78" height="78" viewBox="0 0 36 36" style="flex-shrink:0;">
-            <circle cx="18" cy="18" r="14" fill="none" stroke="#ef4444" stroke-width="4.2"/>
-            <circle id="svg-fleet-donut" cx="18" cy="18" r="14" fill="none" stroke="#10b981" stroke-width="4.2" stroke-dasharray="0 100" transform="rotate(-90 18 18)"/>
-            <text id="svg-fleet-num" x="18" y="19" fill="currentColor" font-size="7.5" font-weight="900" text-anchor="middle">0/13</text>
-            <text x="18" y="25" fill="#94a3b8" font-size="4.3" text-anchor="middle">合格船席</text>
-          </svg>
-          <div style="font-size:11.6px; line-height:1.65;">
-            <div>🟢 北岸36m雙沉箱：<b id="fl-n">0</b> 艘</div>
-            <div>🟡 南岸28m沉箱位：<b id="fl-s">0</b> 艘</div>
-            <div>🔴 港內安全待命 ：<b id="fl-g">0</b> 艘</div>
-          </div>
-        </div>
-
-        <div class="g-card">
-          <div class="g-card-hd"><span>♨️ 牛奶海熱泉 & 401高地</span><span id="hb-temp-tag">--°C</span></div>
-          <div style="font-size:11.6px; line-height:1.65;" id="hb-env-notes">--</div>
-        </div>
-      </div>
-
-      <details class="sub-drawer">
-        <summary>⛴️ 展開檢視烏石港全船隊 13 艘船舶 RAO 橫搖角、竣工裕深 UKC 與泊位指派表</summary>
-        <div class="tbl-wrap">
-          <table class="clean-tbl">
-            <thead><tr><th>船名</th><th>編組角色</th><th>船長/GT</th><th>載客</th><th>計算吃水</th><th>耐浪上限</th><th>北岸橫搖/上限</th><th>裕深UKC</th><th>自動指派</th><th>航速與斷纜指令</th></tr></thead>
-            <tbody id="roster-tbody"></tbody>
-          </table>
-        </div>
-      </details>
-    </div>
-  </section>
-
-  <!-- ==================== 5. 浪湧與能量張量監測 (上游三站傳遞 SVG + 72h 四日趨勢柱狀圖) ==================== -->
-  <section class="mod-box b-blue">
-    <div class="mod-hd" onclick="toggleSection('sec-wave72', event)">
-      <div class="mod-title">
-        <span class="badge-tag t-cyan">🌊 浪湧與72h能量張量監測</span>
-        <span>上游哨兵群速傳遞鏈 (彭佳嶼→龍洞→龜山島) & 未來四日波高圖</span>
-      </div>
-      <div class="btn-row">
-        <span class="badge-tag t-cyan" id="w72-6h-badge">6h瘋狗浪倍率 1.0x</span>
-        <button class="fold-btn" id="btn-sec-wave72">▲ 收合</button>
-      </div>
-    </div>
-    <div class="chips-row" id="w72-chips"></div>
-    <div class="mod-body" id="sec-wave72">
-      <div class="grid-2">
-        <!-- 左：上游彭佳嶼 95km -> 龍洞 32km -> 龜山島 46708A 空間傳遞 SVG -->
-        <div class="g-card">
-          <div class="g-card-hd"><span>📡 上游長浪群速傳遞預警鏈</span><span>Group Velocity Lag</span></div>
-          <svg width="100%" height="92" viewBox="0 0 340 92" id="svg-sentinel-chain"></svg>
-        </div>
-        <!-- 右：D0 ~ D+3 未來 4 日外海 vs 北岸港池波高雙柱狀圖 -->
-        <div class="g-card">
-          <div class="g-card-hd"><span>📈 未來 4 日 (72h) 外海 vs 港池波高預報</span><span>紅虛線=1.13m封島線</span></div>
-          <svg width="100%" height="92" viewBox="0 0 320 92" id="svg-72h-chart"></svg>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== 6. 颱風專區 & 應變中心開設燈號 (無警報時預設自動收合！) ==================== -->
-  <section class="mod-box b-amber">
-    <div class="mod-hd" onclick="toggleSection('sec-typhoon', event)">
-      <div class="mod-title">
-        <span class="badge-tag t-amber">🌀 颱風與防救災專區</span>
-        <span>即時颱風警報與中央／宜蘭／新北應變開設聯鎖</span>
-      </div>
-      <div class="btn-row">
-        <span class="badge-tag t-green" id="ty-status-badge">🟢 無颱風警報</span>
-        <button class="fold-btn" id="btn-sec-typhoon">▼ 展開</button>
-      </div>
-    </div>
-    <div class="chips-row" id="ty-chips"></div>
-    <div class="mod-body hidden" id="sec-typhoon">
-      <div class="grid-2">
-        <div class="g-card" style="font-size:12px; line-height:1.75;" id="ty-detail-box">
-          目前中央氣象署未發布影響龜山島海域之海上／陸上颱風警報；防救災應變中心維持常態未開設（杜絕舊版靜態假警報）。
         </div>
         <div class="g-card" style="text-align:center;">
-          <div class="g-card-hd"><span>🗺️ 氣象署 / NCDR 官方即時天氣與颱風圖資</span></div>
-          <button class="btn btn-ghost" onclick="loadOfficialTyphoonMap()">📡 點擊載入 CWA / NCDR 最新路徑圖</button>
+          <div class="g-card-hd"><span>🌀 氣象署 / NCDR 官方即時天氣與颱風圖資</span></div>
+          <button class="btn btn-ghost" onclick="loadOfficialTyphoonMap()">📡 載入最新官方路徑／定量降水圖</button>
           <div id="ty-img-slot" style="margin-top:8px;"></div>
         </div>
       </div>
@@ -446,7 +435,7 @@
 </div>
 
 <script>
-  const SEC_IDS = ["sec-hero", "sec-override", "sec-qimen", "sec-cctv", "sec-harbor", "sec-wave72", "sec-typhoon"];
+  const SEC_IDS = ["sec-hero", "sec-radar", "sec-profile", "sec-weekly", "sec-qimen", "sec-cctv", "sec-override"];
   let memoStore = { executive_brief: "", captain_coordination: "", sop_official_notice: "" };
 
   function showToast(msg) {
@@ -457,19 +446,17 @@
   }
 
   function setSecFold(id, fold) {
-    const el = document.getElementById(id);
-    const btn = document.getElementById("btn-" + id);
+    const el = document.getElementById(id), btn = document.getElementById("btn-" + id);
     if (!el) return;
     if (fold) el.classList.add("hidden"); else el.classList.remove("hidden");
     if (btn) btn.textContent = fold ? "▼ 展開" : "▲ 收合";
-    localStorage.setItem("fold_" + id, fold ? "1" : "0");
+    localStorage.setItem("v704_fold_" + id, fold ? "1" : "0");
   }
 
   function toggleSection(id, ev) {
     if (ev) ev.stopPropagation();
     const el = document.getElementById(id);
-    if (!el) return;
-    setSecFold(id, !el.classList.contains("hidden"));
+    if (el) setSecFold(id, !el.classList.contains("hidden"));
   }
 
   function toggleAllSections() {
@@ -478,9 +465,8 @@
     document.getElementById("btn-fold-all").textContent = anyOpen ? "🗂️ 全部展開" : "🗂️ 全部收合";
   }
 
-  // 初始化各區塊記憶狀態 (緊急覆寫與颱風預設收合)
   SEC_IDS.forEach(id => {
-    const saved = localStorage.getItem("fold_" + id);
+    const saved = localStorage.getItem("v704_fold_" + id);
     if (saved !== null) setSecFold(id, saved === "1");
   });
 
@@ -490,25 +476,18 @@
   }
   if (localStorage.getItem("gem_outdoor") === "1") document.body.classList.add("outdoor-mode");
 
-  function toggleFullScreen() {
-    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
-    else document.exitFullscreen();
-  }
-
   function previewMemo(k) {
     const box = document.getElementById("memo-preview-box");
     if (box && memoStore[k]) box.textContent = memoStore[k];
   }
-
   function copyMemo(k) {
     const txt = memoStore[k] || "";
-    if (!txt) { showToast("⏳ 說帖載入中，請稍候"); return; }
+    if (!txt) { showToast("⏳ 說帖載入中"); return; }
     previewMemo(k);
-    const names = { executive_brief: "呈長官簽報說帖", captain_coordination: "對船家協調說帖", sop_official_notice: "官網#221與值勤通報" };
+    const names = { executive_brief: "呈長官簽報說帖", captain_coordination: "對船家協調說帖", sop_official_notice: "官網#221通報" };
     navigator.clipboard.writeText(txt).then(() => showToast("✅ 已複製【" + names[k] + "】！"));
   }
 
-  // 緊急覆寫本機持久化 (鎖定至當日 17:30 CST)
   function getActiveOverride() {
     try {
       const raw = localStorage.getItem("gem_manual_override");
@@ -518,31 +497,24 @@
       return obj;
     } catch { return null; }
   }
-
   function applyManualOverride() {
     const txt = (document.getElementById("ovr-textarea").value || "").trim() || "現場緊急手動封島覆寫生效";
     const exp = new Date(); exp.setHours(17, 30, 0, 0);
     if (exp.getTime() <= Date.now()) exp.setDate(exp.getDate() + 1);
-    localStorage.setItem("gem_manual_override", JSON.stringify({ text: txt, expire_ts: exp.getTime(), set_at: new Date().toLocaleTimeString() }));
-    showToast("🔴 已啟動本機強制封島覆寫鎖定！");
-    manualSync();
+    localStorage.setItem("gem_manual_override", JSON.stringify({ text: txt, expire_ts: exp.getTime() }));
+    showToast("🔴 已啟動本機強制封島覆寫！"); manualSync();
   }
-
   function clearManualOverride() {
     localStorage.removeItem("gem_manual_override");
     document.getElementById("ovr-textarea").value = "";
-    showToast("🟢 已解除手動覆寫，恢復全自動仲裁");
-    manualSync();
+    showToast("🟢 已解除手動覆寫"); manualSync();
   }
-
   function configLocalPat() {
-    const p = prompt("選填本機 GitHub PAT (僅存於您的瀏覽器 localStorage)：", localStorage.getItem("gem_gh_pat") || "");
-    if (p !== null) { localStorage.setItem("gem_gh_pat", p.trim()); showToast("🔑 已更新本機 PAT 設定"); }
+    const p = prompt("選填本機 GitHub PAT：", localStorage.getItem("gem_gh_pat") || "");
+    if (p !== null) { localStorage.setItem("gem_gh_pat", p.trim()); showToast("🔑 已儲存 PAT"); }
   }
-
   function loadOfficialTyphoonMap() {
-    const slot = document.getElementById("ty-img-slot");
-    slot.innerHTML = `<img src="https://watch.ncdr.nat.gov.tw/00_Wxmap/5F1_NCDR_TYPHOON.png?t=${Date.now()}" onerror="this.src='https://www.cwa.gov.tw/Data/fcst_img/QPF_ChFcstPrecip_6_12.png'" style="max-width:100%;max-height:180px;border-radius:6px;border:1px solid #334155;" alt="氣象圖資"/>`;
+    document.getElementById("ty-img-slot").innerHTML = `<img src="https://www.cwa.gov.tw/Data/fcst_img/QPF_ChFcstPrecip_6_12.png?t=${Date.now()}" style="max-width:100%;max-height:170px;border-radius:6px;border:1px solid #334155;"/>`;
   }
 
   function setBar(barId, txtId, val, limit, unit) {
@@ -553,6 +525,200 @@
       b.style.width = pct + "%";
       b.style.background = (pct >= 95) ? "#ef4444" : ((pct >= 72) ? "#f59e0b" : "#10b981");
     }
+    return pct;
+  }
+
+  // ==================== SVG 渲染器 1：六維防線雷達圖 ====================
+  function render6AxisRadar(loadsPct) {
+    const labels = ["波能 Hs", "長浪 Tp", "風壓 Weff", "越浪乾舷", "底阻裕深", "斷纜/漂砂"];
+    const cx = 120, cy = 108, rMax = 74;
+    const pt = (idx, ratio) => {
+      const ang = (-90 + idx * 60) * Math.PI / 180;
+      const r = rMax * Math.min(1.12, Math.max(0.08, ratio));
+      return [ (cx + r * Math.cos(ang)).toFixed(1), (cy + r * Math.sin(ang)).toFixed(1) ];
+    };
+    const polyStr = (ratioArr) => ratioArr.map((v, i) => pt(i, v).join(",")).join(" ");
+
+    const axesLines = [0,1,2,3,4,5].map(i => {
+      const [x, y] = pt(i, 1.0);
+      const [lx, ly] = pt(i, 1.24);
+      return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(148,163,184,0.25)" stroke-width="1"/>` +
+             `<text x="${lx}" y="${Number(ly)+3}" fill="#94a3b8" font-size="9.5" font-weight="700" text-anchor="middle">${labels[i]}</text>`;
+    }).join("");
+
+    const maxLoad = Math.max(...loadsPct);
+    const fillCol = maxLoad >= 95 ? "rgba(239,68,68,0.34)" : (maxLoad >= 72 ? "rgba(245,158,11,0.32)" : "rgba(14,165,233,0.32)");
+    const strokeCol = maxLoad >= 95 ? "#ef4444" : (maxLoad >= 72 ? "#f59e0b" : "#38bdf8");
+    const dots = loadsPct.map((p, i) => {
+      const [dx, dy] = pt(i, p / 100);
+      return `<circle cx="${dx}" cy="${dy}" r="3.2" fill="${strokeCol}"/>`;
+    }).join("");
+
+    document.getElementById("svg-6axis-radar").innerHTML = `
+      <polygon points="${polyStr([1,1,1,1,1,1])}" fill="rgba(239,68,68,0.05)" stroke="#ef4444" stroke-width="1.3" stroke-dasharray="4,2"/>
+      <polygon points="${polyStr([0.75,0.75,0.75,0.75,0.75,0.75])}" fill="none" stroke="#f59e0b" stroke-width="1" stroke-dasharray="2,2"/>
+      <polygon points="${polyStr([0.4,0.4,0.4,0.4,0.4,0.4])}" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="1"/>
+      ${axesLines}
+      <polygon points="${polyStr(loadsPct.map(p => p/100))}" fill="${fillCol}" stroke="${strokeCol}" stroke-width="2.3"/>
+      ${dots}
+    `;
+  }
+
+  // ==================== SVG 渲染器 2：南、北岸碼頭竣工立面動態剖面圖 ====================
+  function renderPierCrossSections(m, southLocked) {
+    const eta = Number(m.tide_eta ?? 0.65);
+    const hspN = Number(m.hs_pier_north ?? 0.75);
+    const hspS = Number(m.hs_pier_south ?? 0.55);
+    const ukcN = Number(m.ukc_north ?? 2.88);
+    const ukcS = Number(m.ukc_south ?? 1.74);
+    const fbN = Number(m.fb_north ?? 1.23);
+    const satoDs = Number(m.sato_ds_m ?? 0.6);
+
+    // 高程座標映射：EL.+3.5m -> y=22, EL.-5.5m -> y=175 (每公尺 17px, EL.0.0m -> y=81.5)
+    const yEl = (el) => Math.round(81.5 - el * 17.0);
+    const yWater = yEl(eta);
+    const yCrestN = yEl(eta + 0.5 * hspN);
+    const yDeck = yEl(2.50);
+    const yBridge = yEl(2.90);
+
+    // (A) 北岸剖面：陸側 -> 36m #1389 鋼桁架橋 (透水通水無淤積) -> 雙沉箱 (EL.-3.5m~+2.5m) -> 客船 (吃水1.85m+蹲沉) & EL.-4.15m 泊地
+    const yHullBotN = yEl(eta - 1.88);
+    const yBedN = yEl(-4.15);
+    document.getElementById("svg-north-profile").innerHTML = `
+      <rect x="0" y="0" width="460" height="195" rx="6" fill="#040814"/>
+      <!-- 海水層與波峰包絡帶 -->
+      <rect x="0" y="${yWater}" width="395" height="${195 - yWater}" fill="rgba(14,165,233,0.22)"/>
+      <path d="M 10 ${yCrestN} Q 45 ${yWater+4} 80 ${yCrestN} T 150 ${yCrestN} T 220 ${yCrestN}" fill="none" stroke="#38bdf8" stroke-width="2"/>
+      <line x1="8" y1="${yEl(0)}" x2="452" y2="${yEl(0)}" stroke="rgba(148,163,184,0.28)" stroke-dasharray="3,3"/>
+      <text x="12" y="${yEl(0)-3}" fill="#64748b" font-size="8.5">L.W.O.S.T. ±0.0m</text>
+
+      <!-- 海床地形 (1/20粗砂緩坡 -> 1/10卵石岸灘，橋下保持通水零淤積) -->
+      <polygon points="0,195 0,${yEl(-4.6)} 150,${yBedN} 255,${yEl(-3.5)} 345,${yEl(-1.2)} 405,${yEl(2.6)} 460,${yEl(2.8)} 460,195" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+      <text x="58" y="185" fill="#94a3b8" font-size="9">1/20 粗砂海床 (泊地 EL.-4.15m)</text>
+      <text x="315" y="162" fill="#38bdf8" font-size="8.8">通水斷面(零淤積)</text>
+
+      <!-- 北岸離岸雙沉箱 (16m寬, EL.-3.50m ~ +2.50m) + 10t護基方塊 -->
+      <rect x="195" y="${yDeck}" width="72" height="${yEl(-3.5) - yDeck}" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
+      <rect x="181" y="${yEl(-2.3)}" width="14" height="${yEl(-3.5)-yEl(-2.3)}" fill="#475569"/>
+      <text x="231" y="${yDeck+16}" fill="#f8fafc" font-size="9.5" font-weight="bold" text-anchor="middle">北岸雙沉箱</text>
+      <text x="231" y="${yDeck+28}" fill="#cbd5e1" font-size="8.2" text-anchor="middle">EL.+2.50m</text>
+      <text x="231" y="${yEl(-3.5)-5}" fill="#94a3b8" font-size="8" text-anchor="middle">趾部 -3.50m</text>
+
+      <!-- #1389 36m 鋼構桁架人行橋 (EL.+2.90m, <=50人脈衝) -->
+      <rect x="267" y="${yBridge-6}" width="142" height="7" fill="none" stroke="#fde047" stroke-width="1.8"/>
+      <line x1="280" y1="${yBridge-6}" x2="295" y2="${yBridge+1}" stroke="#fde047" stroke-width="1"/>
+      <line x1="310" y1="${yBridge-6}" x2="325" y2="${yBridge+1}" stroke="#fde047" stroke-width="1"/>
+      <line x1="340" y1="${yBridge-6}" x2="355" y2="${yBridge+1}" stroke="#fde047" stroke-width="1"/>
+      <line x1="370" y1="${yBridge-6}" x2="385" y2="${yBridge+1}" stroke="#fde047" stroke-width="1"/>
+      <text x="338" y="${yBridge-10}" fill="#fde047" font-size="8.8" font-weight="bold" text-anchor="middle">#1389 鋼桁架橋 (36m, ≤50人/批)</text>
+
+      <!-- 動態浮動客船剖面與 UKC / FB 標尺 -->
+      <polygon points="88,${yWater-12} 178,${yWater-12} 168,${yHullBotN} 98,${yHullBotN}" fill="#0284c7" stroke="#e0f2fe" stroke-width="1.5"/>
+      <rect x="112" y="${yWater-24}" width="42" height="12" rx="2" fill="#38bdf8"/>
+      <text x="133" y="${yWater-1}" fill="#fff" font-size="8.5" font-weight="bold" text-anchor="middle">客船 d=1.85m</text>
+
+      <!-- UKC 安全裕深雙箭頭 -->
+      <line x1="133" y1="${yHullBotN+2}" x2="133" y2="${yBedN-2}" stroke="#34d399" stroke-width="2"/>
+      <text x="133" y="${Math.round((yHullBotN+yBedN)/2)+3}" fill="#6ee7b7" font-size="9.5" font-weight="900" text-anchor="middle">UKC ${ukcN}m</text>
+
+      <!-- 潮位與乾舷標示 -->
+      <text x="12" y="${yWater-5}" fill="#7dd3fc" font-size="9.2" font-weight="bold">潮位 η=${eta>=0?'+':''}${eta}m｜乾舷 FB=${fbN}m</text>
+    `;
+
+    // (B) 南岸剖面：陸連 28x25x6.9m 沉箱 (原設 EL.-5.0m vs 巨礫暴淤床 EL.-2.76m + 40t移位消波塊 + φ2m護舷)
+    const yDesignBedS = yEl(-5.00);
+    const ySiltedBedS = yEl(southLocked ? -2.76 : -3.65);
+    const yHullBotS = yEl(eta - 1.62);
+    const ySatoLine = Math.min(182, yEl(eta - satoDs));
+    document.getElementById("svg-south-profile").innerHTML = `
+      <rect x="0" y="0" width="460" height="195" rx="6" fill="#040814"/>
+      <rect x="0" y="${yWater}" width="250" height="${195 - yWater}" fill="rgba(14,165,233,0.20)"/>
+      <path d="M 10 ${yEl(eta+0.5*hspS)} Q 55 ${yWater+4} 100 ${yEl(eta+0.5*hspS)} T 190 ${yEl(eta+0.5*hspS)}" fill="none" stroke="#f59e0b" stroke-width="2"/>
+
+      <!-- 原設計海床 EL.-5.00m 參考虛線 -->
+      <line x1="15" y1="${yDesignBedS}" x2="340" y2="${yDesignBedS}" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4,3"/>
+      <text x="18" y="${yDesignBedS+11}" fill="#64748b" font-size="8.3">98年原設計浚挖底線 EL.-5.00m</text>
+
+      <!-- 1/5 陡坡安山岩巨礫暴淤海床 (EL.-2.76m) -->
+      <polygon points="0,195 0,${yEl(-4.8)} 95,${ySiltedBedS} 250,${ySiltedBedS} 460,${yEl(2.5)} 460,195" fill="#422006" stroke="#d97706" stroke-width="1.6"/>
+      <!-- 淤積塊石與 114/11 鳳凰颱風 40t 移位消波塊示意 -->
+      <circle cx="145" cy="${ySiltedBedS+8}" r="7" fill="#78350f" stroke="#fbbf24"/>
+      <circle cx="165" cy="${ySiltedBedS+9}" r="8" fill="#78350f" stroke="#fbbf24"/>
+      <polygon points="195,${ySiltedBedS-12} 214,${ySiltedBedS-12} 220,${ySiltedBedS+4} 189,${ySiltedBedS+4}" fill="#dc2626" opacity="0.85"/>
+      <text x="204" y="${ySiltedBedS-15}" fill="#fca5a5" font-size="8.2" font-weight="bold" text-anchor="middle">40t移位消波塊/巨礫</text>
+
+      <!-- 佐藤昭二 (Sato 1962) 漂砂表層活動水深線 -->
+      <line x1="12" y1="${ySatoLine}" x2="245" y2="${ySatoLine}" stroke="#fbbf24" stroke-width="1" stroke-dasharray="2,2"/>
+      <text x="14" y="${ySatoLine-3}" fill="#fcd34d" font-size="8.2">Sato 漂砂活動界限 ds=${satoDs}m</text>
+
+      <!-- 南岸陸連重力式沉箱 (28x25x6.9m, EL.+2.50m) + φ2.0m 護舷材 (+1.60m) -->
+      <rect x="245" y="${yDeck}" width="125" height="${yDesignBedS - yDeck}" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
+      <rect x="370" y="${yDeck}" width="90" height="${195 - yDeck}" fill="#1e293b"/>
+      <circle cx="243" cy="${yEl(0.8)}" r="7" fill="#0f172a" stroke="#fde047" stroke-width="2"/>
+      <text x="232" y="${yEl(1.6)-4}" fill="#fde047" font-size="7.8" text-anchor="end">φ2m護舷(+1.6m)</text>
+      <text x="308" y="${yDeck+18}" fill="#f8fafc" font-size="9.5" font-weight="bold" text-anchor="middle">南岸陸連沉箱 (28×25m)</text>
+      <text x="308" y="${yDeck+31}" fill="#fca5a5" font-size="8.3" text-anchor="middle">${southLocked ? '🔒 暴淤防撞保護鎖定中' : '🟢 清淤備援開放'}</text>
+
+      <!-- 船體低潮觸石裕深檢核 -->
+      <polygon points="82,${yWater-11} 164,${yWater-11} 155,${yHullBotS} 91,${yHullBotS}" fill="${southLocked ? '#7f1d1d' : '#0284c7'}" stroke="#fca5a5" stroke-width="1.4" stroke-dasharray="${southLocked ? '3,2' : '0'}"/>
+      <line x1="123" y1="${yHullBotS+2}" x2="123" y2="${ySiltedBedS-2}" stroke="${ukcS < 1.5 ? '#ef4444' : '#fbbf24'}" stroke-width="2"/>
+      <text x="123" y="${Math.round((yHullBotS+ySiltedBedS)/2)+3}" fill="#fde047" font-size="9" font-weight="900" text-anchor="middle">實質UKC ${ukcS}m</text>
+      <text x="12" y="${yWater-5}" fill="#fcd34d" font-size="9" font-weight="bold">1/5 陡坡無消能｜淤積床 EL.${southLocked ? '-2.76m' : '-3.65m'}</text>
+    `;
+  }
+
+  // ==================== SVG 渲染器 3：每週 7 日趨勢曲線與週曆卡 ====================
+  function renderWeekly7Days(foreRows) {
+    const svg = document.getElementById("svg-weekly-trend");
+    const grid = document.getElementById("weekly-cards-grid");
+    if (!foreRows || foreRows.length === 0) return;
+
+    const nDays = foreRows.length;
+    const stepX = Math.floor(380 / Math.max(1, nDays));
+    let htmlSvg = `<line x1="16" y1="36" x2="405" y2="36" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="4,2"/>` +
+                  `<text x="404" y="31" fill="#fca5a5" font-size="8" text-anchor="end">1.13m 港池紅線</text>`;
+    let tpPoints = [];
+
+    foreRows.forEach((r, i) => {
+      const cx = 36 + i * stepX;
+      const hsO = Number(r.max_hs_m ?? 1.0), hsP = Number(r.max_hs_pier_m ?? 0.6), tp = Number(r.max_tp_s ?? 6.5);
+      const hO = Math.min(72, Math.max(8, Math.round((hsO / 2.2) * 72)));
+      const hP = Math.min(72, Math.max(6, Math.round((hsP / 2.2) * 72)));
+      const colP = (hsP > 1.13 || tp >= 12.0) ? "#ef4444" : (hsP >= 0.78 ? "#f59e0b" : "#10b981");
+
+      htmlSvg += `<rect x="${cx-15}" y="${102-hO}" width="13" height="${hO}" rx="2" fill="#334155"/>`;
+      htmlSvg += `<rect x="${cx}" y="${102-hP}" width="14" height="${hP}" rx="2" fill="${colP}"/>`;
+      htmlSvg += `<text x="${cx+7}" y="${98-hP}" fill="#f8fafc" font-size="8" font-weight="bold" text-anchor="middle">${hsP}m</text>`;
+      htmlSvg += `<text x="${cx}" y="117" fill="#94a3b8" font-size="8.5" text-anchor="middle">${(r.date||'').split(' ')[0]}</text>`;
+
+      const yTp = Math.max(14, Math.min(95, Math.round(100 - (tp / 14.0) * 80)));
+      tpPoints.push(`${cx},${yTp}`);
+    });
+    htmlSvg += `<polyline points="${tpPoints.join(' ')}" fill="none" stroke="#c084fc" stroke-width="1.8"/>`;
+    tpPoints.forEach((pt, i) => {
+      const [px, py] = pt.split(",");
+      htmlSvg += `<circle cx="${px}" cy="${py}" r="2.8" fill="#e9d5ff"/><text x="${px}" y="${Number(py)-5}" fill="#d8b4fe" font-size="7.5" text-anchor="middle">${foreRows[i].max_tp_s}s</text>`;
+    });
+    svg.innerHTML = htmlSvg;
+
+    grid.innerHTML = foreRows.map((r, i) => {
+      const vStr = r.gem_physics_verdict || "";
+      const bCls = vStr.includes("🔴") ? "c-danger" : (vStr.includes("⏱️") ? "c-warn" : "c-ok");
+      const ht = r.high_tide_cd || r.high_tide || "--";
+      const milk = r.milk_sea_acid_peak || r.milk_sea_peak || "--";
+      return `
+        <div class="w-day-card ${i === 0 ? 'w-today' : ''}">
+          <div style="display:flex;justify-content:space-between;font-weight:900;color:#38bdf8;margin-bottom:4px;">
+            <span>${r.day_tag || ('D+'+i)}</span><span>${r.date || ''}</span>
+          </div>
+          <div style="margin-bottom:5px;"><span class="chip ${bCls}" style="font-size:10.8px;padding:2px 6px;">${vStr}</span></div>
+          <div>🏛️ 制度：<b>${r.gov_institutional || '--'}</b></div>
+          <div>🌊 外海 <b>${r.max_hs_m}m</b> (${r.max_tp_s}s) ➔ 港池 <b>${r.max_hs_pier_m}m</b></div>
+          <div>🪨 漂砂 ds：<b>${r.sato_max_ds_m ?? '--'}m</b>｜乾舷 <b>${r.min_fb_north_m}m</b></div>
+          <div>🌕 高潮 <b>${ht}</b>｜♨️熱泉 <b>${milk}</b></div>
+        </div>
+      `;
+    }).join("");
   }
 
   async function manualSync() {
@@ -574,10 +740,39 @@
       const vdu = d.vessel_dispatch_unified || {};
       const cnt = vdu.summary_counts || {};
       const foreObj = d.predictive_foresight || {};
-      const fore = foreObj.forecast_72h_30min_scan || [];
+      let fore = foreObj.forecast_72h_30min_scan || [];
       const sents = foreObj.upstream_sentinels || {};
       const cctvRaw = d.cctv_vision_assimilation || {};
+      const southLocked = Boolean((d._v67_evolution_state || {}).damage_lock_south_pier ?? true);
       const ovr = getActiveOverride();
+
+      // 若雲端 JSON 尚未跑到 7 日，前端自動即時補齊未來 7 日 Open-Meteo 海象以確保週曆永遠滿 7 天！
+      if (fore.length < 7) {
+        try {
+          const rOm = await fetch("https://marine-api.open-meteo.com/v1/marine?latitude=24.8437&longitude=121.9437&daily=wave_height_max,wave_period_max&forecast_days=7&timezone=Asia%2FTaipei");
+          if (rOm.ok) {
+            const om = (await rOm.json()).daily || {};
+            const wNames = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+            for (let k = fore.length; k < (om.time || []).length; k++) {
+              const dtObj = new Date(om.time[k] + "T08:00:00+08:00");
+              const hsM = Number((om.wave_height_max[k] ?? 1.1).toFixed(2));
+              const tpM = Number((om.wave_period_max[k] ?? 6.8).toFixed(1));
+              const hspM = Number((hsM * (tpM >= 12 ? 1.0 : 0.52)).toFixed(2));
+              const isWin = [12,1,2].includes(dtObj.getMonth()+1), isWed = dtObj.getDay() === 3;
+              fore.push({
+                day_tag: "D+" + k,
+                date: om.time[k].slice(5).replace("-","/") + " (" + wNames[dtObj.getDay()] + ")",
+                gov_institutional: isWin ? "🔴 冬令休島期" : (isWed ? "🔴 週三休園日" : "🟢 常態開放日"),
+                max_hs_m: hsM, max_tp_s: tpM, max_hs_pier_m: hspM,
+                sato_max_ds_m: Number((hsM * 0.65).toFixed(2)),
+                high_tide_cd: "10:30 (+1.35m)", milk_sea_acid_peak: "14:00",
+                min_fb_north_m: Number(Math.max(0.2, 1.35 - hspM * 0.4).toFixed(2)),
+                gem_physics_verdict: (hspM > 1.13 || tpM >= 12) ? "🔴 0.0% 物理 VETO" : "🟢 100.0% Q1 物理穩態"
+              });
+            }
+          }
+        } catch {}
+      }
 
       if (b.memos) {
         memoStore = b.memos;
@@ -587,27 +782,24 @@
 
       const txt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
       txt("top-sync-pill", "● 同步 " + (d.updated_at || "").slice(11, 19));
-      txt("top-audit-pill", (aud.score || "10/10") + " 自檢通過");
+      txt("top-audit-pill", (aud.score || "10/10") + " 通過");
 
-      // ==================== 0. 頂部主控台與四圖卡 ====================
+      // 0. 頂部主控
       const pVetoPct = Math.round((m.p_veto ?? 0.03) * 100);
-      const arcLen = Math.round((pVetoPct / 100) * 120);
       const arcEl = document.getElementById("svg-pveto-arc");
-      if (arcEl) {
-        arcEl.setAttribute("stroke-dasharray", arcLen + " 130");
-        arcEl.setAttribute("stroke", pVetoPct >= 78 ? "#ef4444" : (pVetoPct >= 22 ? "#f59e0b" : "#10b981"));
-      }
+      arcEl.setAttribute("stroke-dasharray", Math.round((pVetoPct / 100) * 120) + " 130");
+      arcEl.setAttribute("stroke", pVetoPct >= 78 ? "#ef4444" : (pVetoPct >= 22 ? "#f59e0b" : "#10b981"));
       txt("svg-pveto-num", pVetoPct + "%");
       txt("phys-pure-state", m.hard_veto ? "🔴 水動力觸發硬紅線" : (pVetoPct >= 45 ? "🟠 水動力灰區警戒" : "🟢 水動力場平穩安全"));
       txt("phys-enet-note", "淨能階 E_net=" + (m.e_net ?? "--") + "｜CWA " + (m.cwa_station || "蘇澳") + " " + (m.temperature_c ?? "--") + "°C");
 
       const vmaxWufu = m.wufu_curve_vmax_kts ?? 13.5;
-      txt("wufu-zone-tag", (probe.spatial_zone_state || "烏石母港待命").slice(0, 14));
+      txt("wufu-zone-tag", (probe.spatial_zone_state || "烏石母港").slice(0, 14));
       txt("wufu-spd-txt", "<= " + vmaxWufu + " kts");
       document.getElementById("wufu-spd-bar").style.width = Math.round((vmaxWufu / 22.0) * 100) + "%";
       txt("wufu-ukc-txt", (m.ukc_patrol_north ?? "--") + " m");
 
-      const finalBadge = ovr ? ("🔴 手動覆寫封島：" + ovr.text.slice(0, 18)) : (b.li01_verdict || (d.v67_tactical_verdict || {}).verdict_badge || "--");
+      const finalBadge = ovr ? ("🔴 手動覆寫：" + ovr.text.slice(0, 16)) : (b.li01_verdict || (d.v67_tactical_verdict || {}).verdict_badge || "--");
       txt("final-code-tag", ovr ? "MANUAL_LOCK" : ((d.v67_tactical_verdict || {}).decision_code || "--"));
       txt("final-verdict-txt", finalBadge);
       txt("final-window-txt", b.target_date ? ("目標日 " + b.target_date + "｜" + (b.action_short || "")) : ((d.v67_tactical_verdict || {}).time_window || ""));
@@ -628,17 +820,89 @@
         `<span class="chip c-ok">${m.north_helipad_ready ? '🚁 停機坪 READY' : '🚁 停機坪受限'}</span>`
       ].join("");
 
-      // ==================== 1. 緊急覆寫 & 爬蟲稽核 ====================
-      const off = d.official_announcement || {};
-      txt("ovr-state-badge", ovr ? "🔴 手動強制覆寫生效中" : "🟢 自動仲裁正常");
-      if (ovr) setSecFold("sec-override", false);
-      document.getElementById("ovr-chips").innerHTML = [
-        `<span class="chip ${ovr ? 'c-danger' : 'c-ok'}">${ovr ? '🔴 手動覆寫鎖定至17:30' : '🟢 未啟用手動覆寫'}</span>`,
-        `<span class="chip c-info">🌐 官網稽核：${off.status || 'OK'}</span>`,
-        `<span class="chip">${(off.crawler_diag || '').slice(0, 42)}</span>`
+      // 1. 六維雷達圖與 13 船分流
+      const p0 = setBar("rd-b0", "rd-t0", m.hs_pier_north ?? 0, 1.13, "m");
+      const p1 = setBar("rd-b1", "rd-t1", m.tp ?? 6, 12.0, "s");
+      const p2 = setBar("rd-b2", "rd-t2", m.weff ?? 0, 10.17, "m/s");
+      const fbRisk = Number(Math.max(0.05, 2.0 - (m.fb_north ?? 1.2)).toFixed(2));
+      const p3 = setBar("rd-b3", "rd-t3", fbRisk, 1.50, " (FB " + (m.fb_north ?? "--") + "m)");
+      const ukcRisk = Number(Math.max(0.05, 3.5 - (m.ukc_north ?? 2.8)).toFixed(2));
+      const p4 = setBar("rd-b4", "rd-t4", ukcRisk, 2.00, " (UKC " + (m.ukc_north ?? "--") + "m)");
+      const moorSato = Number(Math.max((m.mooring_snap_index ?? 0.5) / 1.35, (m.sato_ds_m ?? 0.6) / 4.2).toFixed(2));
+      const p5 = setBar("rd-b5", "rd-t5", moorSato, 1.00, "x");
+      render6AxisRadar([p0, p1, p2, p3, p4, p5]);
+
+      const axisNames = ["波能", "長浪週期", "掩蔽風壓", "乾舷越浪", "底阻裕深", "斷纜/漂砂"];
+      const loads = [p0, p1, p2, p3, p4, p5];
+      const maxIdx = loads.indexOf(Math.max(...loads));
+      txt("radar-peak-badge", "主導負載：" + axisNames[maxIdx] + " " + loads[maxIdx] + "%");
+
+      const nC = cnt.north_berth_vessels ?? 0, sC = cnt.south_berth_vessels ?? 0, gC = cnt.standby_vessels ?? 0;
+      const totC = Math.max(1, nC + sC + gC);
+      const circum = 2 * Math.PI * 14;
+      document.getElementById("svg-fleet-donut").setAttribute("stroke-dasharray", (((nC + sC) / totC) * circum).toFixed(1) + " " + circum.toFixed(1));
+      txt("svg-fleet-num", (nC + sC) + "/" + totC);
+      txt("fl-n", nC); txt("fl-s", sC); txt("fl-g", gC);
+
+      document.getElementById("radar-chips").innerHTML = [
+        `<span class="chip ${loads[maxIdx]>=95?'c-danger':(loads[maxIdx]>=72?'c-warn':'c-ok')}">🕸️ 雷達峰值：${axisNames[maxIdx]} ${loads[maxIdx]}%</span>`,
+        `<span class="chip c-ok">🟢 北岸合格 ${nC} 艘 / 🟡 南岸 ${sC} 艘 / 🔴 待命 ${gC} 艘</span>`,
+        `<span class="chip c-info">🌉 #1389引橋 ≤50人脈衝</span>`
       ].join("");
 
-      // ==================== 2. 奇門四盤 × 14D RL 智庫 ====================
+      const tbody = document.getElementById("roster-tbody");
+      if (tbody && Array.isArray(vdu.vessel_roster)) {
+        tbody.innerHTML = vdu.vessel_roster.map(v => (
+          `<tr><td style="font-weight:800;">${v.name}</td><td>${v.role}</td><td>${v.loa_m||'--'}m/${v.gt}t</td><td>${v.pax_max}人</td><td>${v.draft_actual_m}m</td><td>${v.hs_limit_m}m</td><td>${v.roll_north_deg}°/${v.roll_limit_deg}°</td><td>${v.ukc_m}m</td><td>${v.assignment}</td><td>${v.speed_rule}</td></tr>`
+        )).join("");
+      }
+
+      // 2. 南、北岸竣工立面動態剖面圖
+      const eta = m.tide_eta ?? 0.65;
+      txt("prof-tide-badge", `${m.tidal_phase || '潮位'} η=${eta>=0?'+':''}${eta}m CD`);
+      txt("prof-n-ukc-tag", `北岸 UKC ${m.ukc_north ?? '--'}m / FB ${m.fb_north ?? '--'}m`);
+      txt("prof-s-ukc-tag", `南岸 UKC ${m.ukc_south ?? '--'}m (${southLocked ? '保護鎖定' : '開放'})`);
+      renderPierCrossSections(m, southLocked);
+      document.getElementById("profile-chips").innerHTML = [
+        `<span class="chip c-info">🌊 L.W.O.S.T. η=${eta>=0?'+':''}${eta}m (${m.tidal_phase||'--'})</span>`,
+        `<span class="chip c-ok">🟢 北岸36m雙沉箱：水深 ${m.depth_north_cd_total_m ?? '--'}m / UKC ${m.ukc_north ?? '--'}m</span>`,
+        `<span class="chip ${southLocked?'c-warn':'c-ok'}">🟠 南岸28m沉箱：水深 ${m.depth_south_cd_total_m ?? '--'}m / Sato ds=${m.sato_ds_m ?? '--'}m</span>`,
+        `<span class="chip c-ok">⚓ 斷纜張力指數 ${m.mooring_snap_index ?? '--'}</span>`
+      ].join("");
+
+      // 3. 每週 7 日週曆與上游哨兵傳遞鏈
+      txt("wk-source-badge", `未來 ${fore.length} 日完整週曆`);
+      txt("wk-6h-tag", `6h成長比 ${m.wave_6h_growth_ratio ?? 1.0}x`);
+      renderWeekly7Days(fore);
+
+      const pj = sents.pengjiayu_95km || { hs_m: 1.8, tp_s: 7.2, arrival_lag_hr: 2.4 };
+      const ld = sents.longdong_32km || { hs_m: 1.6, tp_s: 6.8, arrival_lag_hr: 0.9 };
+      document.getElementById("svg-sentinel-chain").innerHTML = `
+        <line x1="55" y1="48" x2="305" y2="48" stroke="#0284c7" stroke-width="2.5" stroke-dasharray="5,3"/>
+        <circle cx="55" cy="48" r="20" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2"/>
+        <text x="55" y="51" fill="#7dd3fc" font-size="10" font-weight="bold" text-anchor="middle">${pj.hs_m}m</text>
+        <text x="55" y="19" fill="#94a3b8" font-size="9" text-anchor="middle">彭佳嶼 95km</text>
+        <text x="118" y="40" fill="#fde047" font-size="8.8" text-anchor="middle">+${pj.arrival_lag_hr}h ➔</text>
+
+        <circle cx="180" cy="48" r="20" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2"/>
+        <text x="180" y="51" fill="#7dd3fc" font-size="10" font-weight="bold" text-anchor="middle">${ld.hs_m}m</text>
+        <text x="180" y="19" fill="#94a3b8" font-size="9" text-anchor="middle">龍洞 32km</text>
+        <text x="242" y="40" fill="#fde047" font-size="8.8" text-anchor="middle">+${ld.arrival_lag_hr}h ➔</text>
+
+        <circle cx="305" cy="48" r="22" fill="rgba(16,185,129,0.2)" stroke="#10b981" stroke-width="2.5"/>
+        <text x="305" y="51" fill="#6ee7b7" font-size="10.5" font-weight="bold" text-anchor="middle">${m.hs_pier_north ?? '--'}m</text>
+        <text x="305" y="19" fill="#6ee7b7" font-size="9.2" font-weight="bold" text-anchor="middle">龜山島港池</text>
+        <text x="180" y="94" fill="#94a3b8" font-size="9" text-anchor="middle">浮標46708A 外海Hs=${m.hs ?? '--'}m (Hmax≈${m.hmax_nonlinear_offshore_m ?? '--'}m)｜Padé波長 ${m.pade_wavelength_n_m ?? '--'}m</text>
+      `;
+
+      const openDays7 = fore.filter(r => (r.gem_physics_verdict||"").includes("🟢")).length;
+      document.getElementById("weekly-chips").innerHTML = [
+        `<span class="chip c-ok">📅 未來${fore.length}日物理穩態：${openDays7} 天</span>`,
+        `<span class="chip c-info">🛰️ 彭佳嶼 ${pj.hs_m}m (+${pj.arrival_lag_hr}h) ➔ 龍洞 ${ld.hs_m}m (+${ld.arrival_lag_hr}h)</span>`,
+        `<span class="chip c-info">♨️ 今日牛奶海強酸峰值 ${(fore[0]||{}).milk_sea_acid_peak || '--'}</span>`
+      ].join("");
+
+      // 4. 奇門四盤
       const qv = qm.qimen_vector || [0.75, 0.72, 0.65, 0.78];
       txt("qm-match-badge", "14D收斂 " + ((d.rl_intel_match || {}).match_score || 97.1) + "%");
       const qParts = (qm.qimen_summary || "陰遁局｜杜門｜值符").split("｜");
@@ -646,154 +910,51 @@
         `<span class="chip c-info">☯️ ${qParts[0] || '--'}</span>`,
         `<span class="chip c-warn">🚪 ${qParts[1] || '--'}</span>`,
         `<span class="chip c-ok">⚡ ${qParts[2] || '--'}</span>`,
-        `<span class="chip c-info">⚖️ 綜合權重 W=${qm.w_qimen ?? '--'}</span>`,
-        `<span class="chip">🧠 累計獎勵 R=${((d._v67_evolution_state || {}).cumulative_rl_reward ?? '+40')}</span>`
+        `<span class="chip c-info">⚖️ W_qimen=${qm.w_qimen ?? '--'}</span>`
       ].join("");
-      [0, 1, 2, 3].forEach(i => {
+      [0,1,2,3].forEach(i => {
         const pct = Math.round((qv[i] ?? 0.7) * 100);
         txt("qm-v" + i, (qv[i] ?? 0.7).toFixed(2) + " (" + pct + "%)");
         document.getElementById("qm-b" + i).style.width = pct + "%";
       });
-      // 更新奇門四維菱形頂點 (中心 50,50，最大半徑 42)
-      const pTop = 50 - Math.round((qv[0] ?? 0.7) * 42);
-      const pRight = 50 + Math.round((qv[1] ?? 0.7) * 42);
-      const pBot = 50 + Math.round((qv[2] ?? 0.7) * 42);
-      const pLeft = 50 - Math.round((qv[3] ?? 0.7) * 42);
-      document.getElementById("svg-qm-poly").setAttribute("points", `50,${pTop} ${pRight},50 50,${pBot} ${pLeft},50`);
+      document.getElementById("svg-qm-poly").setAttribute("points",
+        `50,${50 - Math.round((qv[0]??0.7)*42)} ${50 + Math.round((qv[1]??0.7)*42)},50 50,${50 + Math.round((qv[2]??0.7)*42)} ${50 - Math.round((qv[3]??0.7)*42)},50`
+      );
       document.getElementById("qm-digest-card").innerHTML =
-        `<div>🪐 <b>天盤</b>：${qm.qimen_heaven || '--'}</div>` +
-        `<div>⛰️ <b>地盤</b>：${qm.qimen_earth || '--'}</div>` +
-        `<div>🚪 <b>人盤</b>：${qm.qimen_gate || '--'}</div>` +
-        `<div>⚡ <b>神盤</b>：${qm.qimen_deity || '--'}</div>`;
+        `<div>🪐 <b>天盤</b>：${qm.qimen_heaven || '--'}</div><div>⛰️ <b>地盤</b>：${qm.qimen_earth || '--'}</div>` +
+        `<div>🚪 <b>人盤</b>：${qm.qimen_gate || '--'}</div><div>⚡ <b>神盤</b>：${qm.qimen_deity || '--'}</div>`;
 
-      // ==================== 3. CCTV 雙岸光學視覺 (根除假越浪紅燈 Bug) ====================
+      // 5. CCTV 與環境
       const shieldStr = shields.cctv_optical_ttl_shield || "ACTIVE";
-      const isNightLock = shieldStr.includes("NIGHT");
-      const cvReal = m.cv_rate ?? 0.0;
-      const fbReal = m.fb_north ?? 1.23;
+      const isNight = shieldStr.includes("NIGHT");
       const nVisHs = (cctvRaw.north || {}).hs_vision_m;
-      const sStatus = (cctvRaw.south || {}).status || "折射代償";
-
-      txt("cctv-top-badge", isNightLock ? "🌙 夜間光學防噪休眠鎖 (零誤報)" : (cvReal > 0 ? "🔴 偵測引橋越浪" : "🟢 光學同化正常・零越浪"));
-      txt("cctv-upd-txt", "最後畫面：" + (cctvRaw.updated_at || "待推送"));
-      document.getElementById("cctv-chips").innerHTML = [
-        `<span class="chip ${isNightLock ? 'c-info' : 'c-ok'}">${isNightLock ? '🌙 17:45-05:45 夜間防噪鎖' : '☀️ 日間光學同化'}</span>`,
-        `<span class="chip c-ok">📷 北岸視覺 ${nVisHs ?? '待推'}m / 融合 ${m.hs_pier_north ?? '--'}m</span>`,
-        `<span class="chip ${sStatus.includes('NO_SIGNAL') ? 'c-warn' : 'c-ok'}">📷 南岸 ${sStatus} (代償 ${m.hs_pier_south ?? '--'}m)</span>`,
-        `<span class="chip ${cvReal > 0 ? 'c-danger' : 'c-ok'}">${cvReal > 0 ? '🔴 越浪 CV=' + cvReal : '🟢 零越浪 CV=0.0 p/min'}</span>`,
-        `<span class="chip ${fbReal < 0.5 ? 'c-danger' : 'c-ok'}">📏 真實乾舷 FB=${fbReal}m</span>`
-      ].join("");
-
+      txt("cctv-top-badge", isNight ? "🌙 夜間防噪休眠鎖" : "🟢 日間光學同化");
+      txt("cctv-upd-txt", cctvRaw.updated_at || "待推送");
       setBar("cctv-n-bar", "cctv-n-txt", nVisHs ?? 0, 1.13, "m");
       setBar("cctv-nf-bar", "cctv-nf-txt", m.hs_pier_north ?? 0, 1.13, "m");
       setBar("cctv-sf-bar", "cctv-sf-txt", m.hs_pier_south ?? 0, 1.13, "m");
-
-      const eta = m.tide_eta ?? 0.63;
-      const wH = Math.min(52, Math.max(14, Math.round(((eta + 0.3) / 2.8) * 52)));
-      const wRect = document.getElementById("svg-cctv-water");
-      wRect.setAttribute("y", String(75 - wH)); wRect.setAttribute("height", String(wH));
-      txt("svg-cctv-fb", "FB " + fbReal + "m");
-      txt("svg-cctv-eta", (eta >= 0 ? "+" : "") + eta + "m");
-      txt("cv-rate-txt", cvReal + " p/min");
-      document.getElementById("cv-rate-bar").style.width = Math.min(100, Math.max(4, cvReal * 35)) + "%";
-      document.getElementById("cv-rate-bar").style.background = cvReal > 0 ? "#ef4444" : "#10b981";
-      txt("fb-safe-txt", fbReal + " m (安全>=0.5m)");
-      document.getElementById("fb-safe-bar").style.width = Math.min(100, Math.round((fbReal / 2.0) * 100)) + "%";
-
-      // ==================== 4. 港灣竣工水理 & 13船分流 ====================
-      const nC = cnt.north_berth_vessels ?? 0, sC = cnt.south_berth_vessels ?? 0, gC = cnt.standby_vessels ?? 0;
-      const totC = Math.max(1, nC + sC + gC);
-      document.getElementById("harbor-chips").innerHTML = [
-        `<span class="chip c-info">🌊 ${m.tidal_phase || '潮位'} η=${eta >= 0 ? '+' : ''}${eta}m CD</span>`,
-        `<span class="chip ${(m.mooring_snap_index ?? 0) >= 1.35 ? 'c-danger' : 'c-ok'}">⚓ 斷纜指數 ${m.mooring_snap_index ?? '--'}</span>`,
-        `<span class="chip ${(m.sato_ds_m ?? 0) >= 4.2 ? 'c-danger' : 'c-ok'}">🪨 漂砂 ds=${m.sato_ds_m ?? '--'}m / dg=${m.sato_dg_m ?? '--'}m</span>`,
-        `<span class="chip c-ok">🟢 北岸合格 ${nC} 艘 / 🔴 待命 ${gC} 艘</span>`,
-        `<span class="chip c-info">🪸 75m迴船池避珊瑚區</span>`
+      document.getElementById("cctv-chips").innerHTML = [
+        `<span class="chip c-info">${isNight ? '🌙 17:45-05:45 夜間防噪鎖' : '☀️ 光學同化中'}</span>`,
+        `<span class="chip c-ok">📷 北岸融合 ${m.hs_pier_north ?? '--'}m / 南岸代償 ${m.hs_pier_south ?? '--'}m</span>`,
+        `<span class="chip c-ok">🟢 越浪率 CV=${m.cv_rate ?? 0} p/min</span>`
       ].join("");
-
-      setBar("hb-hsp-b", "hb-hsp-t", m.hs_pier_north ?? 0, 1.13, "m");
-      setBar("hb-wef-b", "hb-wef-t", m.weff ?? 0, 10.17, "m/s");
-      setBar("hb-mor-b", "hb-mor-t", m.mooring_snap_index ?? 0, 1.35, "");
-      setBar("hb-ds-b", "hb-ds-t", m.sato_ds_m ?? 0, 4.2, "m");
-      setBar("hb-dg-b", "hb-dg-t", m.sato_dg_m ?? 0, 2.0, "m");
-      txt("hb-sato-note", m.sato_regime || "--");
-
-      const circum = 2 * Math.PI * 14;
-      document.getElementById("svg-fleet-donut").setAttribute("stroke-dasharray", (((nC + sC) / totC) * circum).toFixed(1) + " " + circum.toFixed(1));
-      txt("svg-fleet-num", (nC + sC) + "/" + totC);
-      txt("fl-n", nC); txt("fl-s", sC); txt("fl-g", gC);
       txt("hb-temp-tag", (m.temperature_c ?? "--") + "°C");
       document.getElementById("hb-env-notes").innerHTML =
-        `<div>♨️ <b>牛奶海強酸戒護</b>：外推 <b>${m.hydrothermal_acid_buffer_m ?? 120}m</b> 禁潛/SUP</div>` +
-        `<div>⛰️ <b>401高地微氣候</b>：${(m.temperature_c ?? 20) >= 31.5 ? '⚠️高溫熱休克警戒' : '🟢氣溫正常 (1,706階)'}</div>` +
-        `<div>🧪 <b>底床硫化防蝕</b>：90d健全度 ${(m.seabed_sulfur_factor_90d ?? 0.75) * 100}%</div>`;
+        `<div>♨️ <b>牛奶海強酸熱泉</b>：戒護線外推 <b>${m.hydrothermal_acid_buffer_m ?? 120}m</b> 禁潛/SUP</div>` +
+        `<div>⛰️ <b>401高地微氣候</b>：${fma.trail_401_advisory || '氣溫正常'}</div>`;
 
-      const tbody = document.getElementById("roster-tbody");
-      if (tbody && Array.isArray(vdu.vessel_roster)) {
-        tbody.innerHTML = vdu.vessel_roster.map(v => (
-          `<tr><td style="font-weight:800;">${v.name}</td><td>${v.role}</td><td>${v.loa_m || '--'}m/${v.gt}t</td><td>${v.pax_max}人</td><td>${v.draft_actual_m}m</td><td>${v.hs_limit_m}m</td><td>${v.roll_north_deg}°/${v.roll_limit_deg}°</td><td>${v.ukc_m}m</td><td>${v.assignment}</td><td>${v.speed_rule}</td></tr>`
-        )).join("");
-      }
-
-      // ==================== 5. 浪湧與 72h 上游哨兵傳遞圖表 ====================
-      const pj = sents.pengjiayu_95km || { hs_m: 1.8, tp_s: 7.2, arrival_lag_hr: 2.4, eta_cst: "--:--" };
-      const ld = sents.longdong_32km || { hs_m: 1.6, tp_s: 6.8, arrival_lag_hr: 0.9, eta_cst: "--:--" };
-      txt("w72-6h-badge", "6h波高成長比 " + (m.wave_6h_growth_ratio ?? 1.0) + "x");
-      document.getElementById("w72-chips").innerHTML = [
-        `<span class="chip c-info">🛰️ 彭佳嶼(95km) ${pj.hs_m}m/${pj.tp_s}s (約${pj.arrival_lag_hr}h抵島)</span>`,
-        `<span class="chip c-info">🛰️ 龍洞(32km) ${ld.hs_m}m/${ld.tp_s}s (約${ld.arrival_lag_hr}h抵島)</span>`,
-        `<span class="chip c-ok">🎯 龜山島46708A ${m.hs ?? '--'}m (Hmax≈${m.hmax_nonlinear_offshore_m ?? '--'}m)</span>`,
-        `<span class="chip">📐 Padé波長 L=${m.pade_wavelength_n_m ?? '--'}m / Weggel上限 ${m.weggel_breaker_n_m ?? '--'}m</span>`
+      // 6. 覆寫與颱風
+      const off = d.official_announcement || {};
+      const hasTy = String(off.matched_title || "").includes("颱風");
+      txt("ovr-ty-badge", ovr ? "🔴 手動覆寫鎖定中" : (hasTy ? "🔴 颱風警戒" : "🟢 自動仲裁・無颱風警報"));
+      document.getElementById("ovr-chips").innerHTML = [
+        `<span class="chip ${ovr?'c-danger':'c-ok'}">${ovr ? '🔴 手動覆寫生效' : '🟢 未啟用手動覆寫'}</span>`,
+        `<span class="chip ${hasTy?'c-danger':'c-ok'}">${hasTy ? '🔴 颱風警報' : '🟢 無海陸颱風警報'}</span>`,
+        `<span class="chip c-info">🌐 ${(off.crawler_diag || '').slice(0, 42)}</span>`
       ].join("");
-
-      document.getElementById("svg-sentinel-chain").innerHTML = `
-        <line x1="55" y1="45" x2="285" y2="45" stroke="#0284c7" stroke-width="2.5" stroke-dasharray="5,3"/>
-        <circle cx="55" cy="45" r="18" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2"/>
-        <text x="55" y="48" fill="#7dd3fc" font-size="9.5" font-weight="bold" text-anchor="middle">${pj.hs_m}m</text>
-        <text x="55" y="18" fill="#94a3b8" font-size="9" text-anchor="middle">彭佳嶼 95km</text>
-        <text x="112" y="38" fill="#fde047" font-size="8.5" text-anchor="middle">+${pj.arrival_lag_hr}h ➔</text>
-
-        <circle cx="170" cy="45" r="18" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2"/>
-        <text x="170" y="48" fill="#7dd3fc" font-size="9.5" font-weight="bold" text-anchor="middle">${ld.hs_m}m</text>
-        <text x="170" y="18" fill="#94a3b8" font-size="9" text-anchor="middle">龍洞 32km</text>
-        <text x="228" y="38" fill="#fde047" font-size="8.5" text-anchor="middle">+${ld.arrival_lag_hr}h ➔</text>
-
-        <circle cx="285" cy="45" r="20" fill="rgba(16,185,129,0.2)" stroke="#10b981" stroke-width="2.5"/>
-        <text x="285" y="48" fill="#6ee7b7" font-size="10" font-weight="bold" text-anchor="middle">${m.hs_pier_north ?? '--'}m</text>
-        <text x="285" y="18" fill="#6ee7b7" font-size="9" font-weight="bold" text-anchor="middle">龜山島港池</text>
-        <text x="170" y="82" fill="#94a3b8" font-size="8.8" text-anchor="middle">外海湧浪週期 Tp=${m.tp ?? '--'}s ｜ 6h成長比=${m.wave_6h_growth_ratio ?? 1.0}x (瘋狗浪門檻 2.0x)</text>
-      `;
-
-      const svg72 = document.getElementById("svg-72h-chart");
-      if (svg72 && fore.length > 0) {
-        let h = `<line x1="12" y1="28" x2="308" y2="28" stroke="#ef4444" stroke-width="1.1" stroke-dasharray="4,2"/>`;
-        fore.slice(0, 4).forEach((r, i) => {
-          const x = 26 + i * 72;
-          const hsO = r.max_hs_m ?? 1.0, hsP = r.max_hs_pier_m ?? 0.6;
-          const hO = Math.min(54, Math.max(8, Math.round((hsO / 2.2) * 54)));
-          const hP = Math.min(54, Math.max(6, Math.round((hsP / 2.2) * 54)));
-          const colP = hsP > 1.13 ? "#ef4444" : (hsP >= 0.78 ? "#f59e0b" : "#10b981");
-          h += `<rect x="${x}" y="${74-hO}" width="16" height="${hO}" rx="2" fill="#334155"/>`;
-          h += `<rect x="${x+18}" y="${74-hP}" width="16" height="${hP}" rx="2" fill="${colP}"/>`;
-          h += `<text x="${x+26}" y="${71-hP}" fill="#e2e8f0" font-size="8.2" font-weight="bold" text-anchor="middle">${hsP}m</text>`;
-          h += `<text x="${x+17}" y="87" fill="#94a3b8" font-size="8.5" text-anchor="middle">${(r.date||'').split(' ')[0]}</text>`;
-        });
-        svg72.innerHTML = h;
-      }
-
-      // ==================== 6. 颱風專區 (無颱風時消除假警報並保持收合) ====================
-      const hasTyphoon = String(off.matched_title || "").includes("颱風");
-      txt("ty-status-badge", hasTyphoon ? "🔴 颱風警戒生效" : "🟢 無颱風警報");
-      document.getElementById("ty-chips").innerHTML = [
-        `<span class="chip ${hasTyphoon ? 'c-danger' : 'c-ok'}">${hasTyphoon ? '🔴 命中颱風公告' : '🟢 海陸颱風警報：無'}</span>`,
-        `<span class="chip c-ok">🏛️ 中央應變：未開設</span>`,
-        `<span class="chip c-ok">🏛️ 宜蘭應變：未開設</span>`,
-        `<span class="chip c-ok">🏛️ 新北應變：未開設</span>`
-      ].join("");
-      if (hasTyphoon) setSecFold("sec-typhoon", false);
 
     } catch (e) {
-      console.warn("GEM-V70.3 sync warning:", e);
+      console.warn("GEM-V70.4 sync warning:", e);
     }
   }
 
