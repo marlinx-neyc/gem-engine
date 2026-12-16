@@ -1,0 +1,37 @@
+name: GEM-V67 Autonomous RL & Metocean Loop
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  autonomous-evolution:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Scientific Dependencies
+        run: pip install --quiet numpy
+
+      - name: Run GEM-V67.2 Autonomous RL Engine
+        env:
+          LOCAL_DIR_OVERRIDE: ${{ github.workspace }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CWA_API_KEY: ${{ secrets.CWA_API_KEY }}
+          TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
+          TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
+          TDX_MMID: ${{ secrets.TDX_MMID }}
+          TDX_MMPW: ${{ secrets.TDX_MMPW }}
+        run: python scripts/gem_v67_autonomous_engine.py
