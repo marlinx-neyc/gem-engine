@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-16 20:19:23 CST",
+  "updated_at": "2026-12-16 20:35:52 CST",
   "decision": "🔴 0.0% 物理 VETO 熔斷（冬令歲修清淤封島期）",
   "consensus_status": "🔴【官方制度/公告封島】【例行性冬令封島與開島前清淤整備期】12/1–2/28 暫停一般遊客登島（僅開放專案巡查與海氣象演練） ｜ 水動力同步持續演練校核 (Hs=1.46m)",
   "trust_score": "100.0% (官方公告/制度期)",
@@ -412,7 +412,7 @@
   "_v67_evolution_state": {
     "params": {
       "Kd_base": 0.72,
-      "Kd_nonlinear": 0.55,
+      "Kd_nonlinear": 0.7533,
       "Kw_sheltered": 0.68,
       "Kw_exposed": 0.96,
       "E_crit": 1.25,
@@ -433,7 +433,9 @@
     "historical_match_pct": 96.4,
     "pretrain_113_completed_at": "2026-12-16 20:15:48 CST",
     "pretrain_113_accuracy_pct": 95.0,
-    "deep_pretrain_113_114_at": "2026-12-16 20:19:23 CST"
+    "deep_pretrain_113_114_at": "2026-12-16 20:19:23 CST",
+    "curriculum_109_115_completed_at": "2026-12-16 20:35:52 CST",
+    "blind_test_115_accuracy_pct": 75.9
   },
   "_headless_model_features": {
     "decision_code": "Action 0-INST",
@@ -990,6 +992,23 @@
           "wind_ms_max_stagnant": 3.8,
           "heat_index_c_alert": 37.5
         }
+      }
+    },
+    "li01_official_1630_protocol": {
+      "decision_clock": "每日 16:30 依據中央氣象署東北部海域/宜蘭蘇澳沿海預報判定次日狀態",
+      "hard_close_wind_scale": "平均風力 6、7-9 級(含)以上 -> 直接封島",
+      "gray_zone_transition_rule": "5、6-8 轉 6、7-9 級 (對應 PM_EARLY_EVAC) 或 6、7-9 轉 5、6-8 級 (對應 115/04/21 AM_DELAY_OPEN) -> 啟動模型動態開窗取代人工盲測",
+      "four_slot_quota": "每日四時段分流，每時段上限 450 人",
+      "learned_7yr_monthly_sudden_priors": {
+        "3": 0.0108,
+        "4": -0.0015,
+        "5": -0.0044,
+        "6": -0.0018,
+        "7": -0.0135,
+        "8": -0.0066,
+        "9": -0.0054,
+        "10": -0.0003,
+        "11": 0.0064
       }
     }
   },
