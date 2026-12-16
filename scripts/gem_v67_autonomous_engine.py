@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-GEM-V70.0-COASTAL-TWIN × v9.0 (14D) 龜山島港灣工程竣工雙生與海岸水理強化學習主控引擎
+GEM-V70.4-COASTAL-TWIN × v9.0 (14D) 龜山島港灣工程竣工雙生與海岸水理強化學習主控引擎
 高程基準：全系統對齊工程竣工圖「基隆港/龜山島最低潮位系統 (L.W.O.S.T. = ±0.00 m, M.W.L. = +0.95 m, H.W.O.S.T. = +1.85 m)」
 海岸工程控制方程：
   - 分散與淺化：Neuman (1990) Padé 近似波數解算 + Snell's Law 折射淺化
@@ -375,7 +375,7 @@ def fetch_cwa_buoy_46708a(secrets: Dict[str, str]) -> Dict[str, Any]:
         return {"status": "NO_KEY", "target_station": GUISHAN_BUOY_STATION_ID}
     url = f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-B0075-001?Authorization={urllib.parse.quote(cwa_key)}&StationID={GUISHAN_BUOY_STATION_ID}&format=JSON"
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "GEM-V70.0-Buoy46708A"}), timeout=6.0) as resp:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "GEM-V70.4-Buoy46708A"}), timeout=6.0) as resp:
             raw = json.loads(resp.read().decode("utf-8"))
         dump = json.dumps(raw, ensure_ascii=False)
         if GUISHAN_BUOY_STATION_ID in dump or "龜山島" in dump:
@@ -397,7 +397,7 @@ def fetch_and_parse_cwa_weather(secrets: Dict[str, str], now_cst: datetime) -> T
         return ({"source": "CWA", "status": "NO_KEY_DETECTED"}, {})
     url = f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-A0003-001?Authorization={urllib.parse.quote(cwa_key)}&format=JSON"
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "GEM-V70.0-CWA"}), timeout=8.0) as resp:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "GEM-V70.4-CWA"}), timeout=8.0) as resp:
             raw = json.loads(resp.read().decode("utf-8"))
         if str(raw.get("success", "")).lower() != "true":
             return ({"source": "CWA", "status": "CHECK_DATASET_AUTH"}, {})
@@ -457,10 +457,10 @@ def fetch_upstream_marine_grid_with_6h_history() -> Dict[str, Any]:
         "latitude=24.8437,25.0980,25.6280&longitude=121.9437,121.9200,122.0790"
         "&current=wave_height,wave_period,wave_direction,wind_wave_height,swell_wave_height,swell_wave_period"
         "&hourly=wave_height,wave_period,wind_wave_height,swell_wave_height,swell_wave_period"
-        "&past_days=1&forecast_days=4&timezone=Asia%2FTaipei"
+        "&past_days=1&forecast_days=7&timezone=Asia%2FTaipei"
     )
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "GEM-V70.0-CoastalTwin/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "GEM-V70.4-CoastalTwin/1.0"})
         with urllib.request.urlopen(req, timeout=7.0, context=ssl_ctx) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
         if isinstance(payload, list) and len(payload) >= 3:
@@ -515,7 +515,7 @@ def fetch_tdx_patrol_vessel_probe(secrets: Dict[str, str], now_cst: datetime, pr
         for label, cid, csec in pairs:
             body = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": cid, "client_secret": csec}).encode("utf-8")
             try:
-                req = urllib.request.Request(token_url, data=body, headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "GEM-V70.0-TDX"})
+                req = urllib.request.Request(token_url, data=body, headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "GEM-V70.4-TDX"})
                 with urllib.request.urlopen(req, timeout=6.0) as resp:
                     tok_json = json.loads(resp.read().decode("utf-8"))
                 if tok_json.get("access_token"):
@@ -530,7 +530,7 @@ def fetch_tdx_patrol_vessel_probe(secrets: Dict[str, str], now_cst: datetime, pr
     }
     live_kinematics: Optional[Dict[str, Any]] = None
     if access_tok:
-        hdrs = {"Authorization": f"Bearer {access_tok}", "Accept": "application/json", "User-Agent": "GEM-V70.0-PatrolProbe"}
+        hdrs = {"Authorization": f"Bearer {access_tok}", "Accept": "application/json", "User-Agent": "GEM-V70.4-PatrolProbe"}
         odata_filter = urllib.parse.quote(f"MMSI eq '{PRIMARY_PATROL_MMSI}' or contains(VesselName,'東北角') or contains(VesselName,'五福') or contains(VesselName,'龜山')")
         for l_url in (
             f"https://tdx.transportdata.tw/api/basic/v2/Maritime/Vessel/LivePosition?$filter={odata_filter}&$top=20&$format=JSON",
@@ -610,7 +610,7 @@ def audit_official_web(dt: datetime) -> Dict[str, Any]:
     ssl_ctx.check_hostname = False
     ssl_ctx.verify_mode = ssl.CERT_NONE
     try:
-        req = urllib.request.Request("https://www.necoast-nsa.gov.tw/News-List.aspx?a=110&l=1", headers={"User-Agent": "Mozilla/5.0 (GEM-V70.0-Audit)"})
+        req = urllib.request.Request("https://www.necoast-nsa.gov.tw/News-List.aspx?a=110&l=1", headers={"User-Agent": "Mozilla/5.0 (GEM-V70.4-Audit)"})
         with urllib.request.urlopen(req, timeout=5.0, context=ssl_ctx) as resp:
             http_code = resp.getcode() or 200
             html_body = resp.read().decode("utf-8", errors="ignore")
@@ -631,7 +631,7 @@ def audit_official_web(dt: datetime) -> Dict[str, Any]:
     return {"source": "official_web", "status": "OK" if conn_ok else "FALLBACK_RULE", "official_veto": veto, "matched_title": matched_title or "冬令例行封島期制度管制", "checked_at": dt.strftime("%Y-%m-%d %H:%M:%S CST"), "crawler_diag": diag, "display_text": f"[official_web] {diag}"}
 
 
-# ==================== 4. 奇門四盤張量 & GEM-V70.0 海岸工程竣工雙生核心 ====================
+# ==================== 4. 奇門四盤張量 & GEM-V70.4 海岸工程竣工雙生核心 ====================
 def compute_qimen_4plate_tensor(dt: datetime, ukc_n: float, weff_n: float, hs_pier_n: float, tp: float) -> Dict[str, Any]:
     utc_dt = dt.astimezone(timezone.utc)
     days = (utc_dt - datetime(2000, 1, 1, 12, 0, tzinfo=timezone.utc)).total_seconds() / 86400.0
@@ -1139,12 +1139,12 @@ def run_unified_coastal_calibration(ssot_data: Dict[str, Any]) -> Dict[str, Any]
     for s_d, e_d in year_spans:
         try:
             w_u = f"https://archive-api.open-meteo.com/v1/archive?latitude=24.8437&longitude=121.9437&start_date={s_d}&end_date={e_d}&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=Asia%2FTaipei"
-            with urllib.request.urlopen(urllib.request.Request(w_u, headers={"User-Agent": "GEM-V70.0"}), timeout=12.0, context=ssl_ctx) as rw:
+            with urllib.request.urlopen(urllib.request.Request(w_u, headers={"User-Agent": "GEM-V70.4"}), timeout=12.0, context=ssl_ctx) as rw:
                 wj = json.loads(rw.read().decode("utf-8")).get("hourly", {})
             m_u = f"https://marine-api.open-meteo.com/v1/marine?latitude=24.8437&longitude=121.9437&start_date={s_d}&end_date={e_d}&hourly=wave_height,wave_period,wind_wave_height,swell_wave_height,swell_wave_period&timezone=Asia%2FTaipei"
             mj = {}
             try:
-                with urllib.request.urlopen(urllib.request.Request(m_u, headers={"User-Agent": "GEM-V70.0"}), timeout=10.0, context=ssl_ctx) as rm:
+                with urllib.request.urlopen(urllib.request.Request(m_u, headers={"User-Agent": "GEM-V70.4"}), timeout=10.0, context=ssl_ctx) as rm:
                     mj = json.loads(rm.read().decode("utf-8")).get("hourly", {})
             except Exception:
                 pass
@@ -1306,7 +1306,7 @@ def build_72h_foresight_and_sentinels(marine_grid: Dict[str, Any], base_obs: Dic
     h_periods = hourly_src.get("swell_wave_period") or hourly_src.get("wave_period") or []
 
     daily_rows = []
-    for d_idx in range(4):
+    for d_idx in range(7):
         base_day = (now_cst + timedelta(days=d_idx)).replace(hour=0, minute=0, second=0, microsecond=0)
         max_hs, max_tp, max_hsp, max_ds, min_fb_n, min_ukc_s, ht_val, ht_clk = 0.0, 0.0, 0.0, 0.0, 9.99, 9.99, -9.9, "10:00"
         overtop_slots = []
@@ -1351,7 +1351,7 @@ def build_72h_foresight_and_sentinels(marine_grid: Dict[str, Any], base_obs: Dic
             "gem_physics_verdict": verdict, "window_directive": plan,
         })
     return {
-        "engine_version": "GEM-V70.0-COASTAL-TWIN", "data_source": marine_grid["source"],
+        "engine_version": "GEM-V70.4-COASTAL-TWIN", "data_source": marine_grid["source"],
         "updated_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"),
         "upstream_sentinels": {
             "pengjiayu_95km": {"hs_m": round(hs_pj, 2), "tp_s": round(tp_pj, 1), "arrival_lag_hr": lag_pj, "eta_cst": (now_cst + timedelta(hours=lag_pj)).strftime("%H:%M")},
@@ -1387,12 +1387,12 @@ def run_10gate_coastal_engineering_audit(ls_data: Dict[str, Any], engine: GEM_V7
     rec("9. SSOT 九大核心模組與無頭特徵完整性", all(bool(ls_data.get(k)) for k in req_keys), "9/9 模組齊備且零舊版殘留")
     rec("10. 14D YZ-RL 歷史吻合度安全護欄", engine.historical_match_pct >= 95.0, f"歷史吻合度={engine.historical_match_pct:.1f}% (>=95.0%)")
 
-    return {"audited_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"), "spec_version": "GEM-V70.0-COASTAL-TWIN × v9.0", "score": f"{passed}/{len(items)}", "all_passed": passed == len(items), "items": items}
+    return {"audited_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"), "spec_version": "GEM-V70.4-COASTAL-TWIN × v9.0", "score": f"{passed}/{len(items)}", "all_passed": passed == len(items), "items": items}
 
 
 def github_get_text(gh_tok: str, rel_path: str) -> Tuple[Optional[str], Optional[str]]:
     api_url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{rel_path}?ref={GIT_BRANCH}"
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "GEM-V70.0-CoastalTwin"}
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "GEM-V70.4-CoastalTwin"}
     if gh_tok:
         headers["Authorization"] = f"Bearer {gh_tok}"
     try:
@@ -1409,7 +1409,7 @@ def github_get_text(gh_tok: str, rel_path: str) -> Tuple[Optional[str], Optional
 
 def github_put_text(gh_tok: str, rel_path: str, text_str: str, sha: Optional[str], msg: str) -> int:
     api_url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{rel_path}"
-    headers = {"Authorization": f"Bearer {gh_tok}", "Accept": "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "GEM-V70.0-CoastalTwin"}
+    headers = {"Authorization": f"Bearer {gh_tok}", "Accept": "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "GEM-V70.4-CoastalTwin"}
     if not sha:
         _, sha = github_get_text(gh_tok, rel_path)
     body = {"message": msg, "content": base64.b64encode(text_str.encode("utf-8")).decode("utf-8"), "branch": GIT_BRANCH}
@@ -1510,7 +1510,7 @@ def run_autonomous_cycle(push_to_github: bool = True, run_pretrain_calibration: 
     fma = ls_data.get("field_management_assessment") or {}
     fma.update({
         "evaluated_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"),
-        "architecture_pipeline": "GEM-V70.0 六大知識庫港灣水理竣工雙生：L.W.O.S.T.基準 + 雙岸沉箱竣工幾何 + Padé/Weggel碎波 + Sato(1962)漂砂 + 潮流斷纜防線",
+        "architecture_pipeline": "GEM-V70.4 六大知識庫港灣水理竣工雙生：L.W.O.S.T.基準 + 雙岸沉箱竣工幾何 + Padé/Weggel碎波 + Sato(1962)漂砂 + 潮流斷纜防線",
         "opening_verdict": decision["verdict_badge"],
         "trail_401_advisory": (
             f"⚠️ 401高地高溫休克警戒：氣溫 {temp_c:.1f}°C 達 32°C 門檻，僅北岸36m沉箱甲板可供空勤 NA-107 降落。"
@@ -1542,7 +1542,7 @@ def run_autonomous_cycle(push_to_github: bool = True, run_pretrain_calibration: 
     })
 
     ls_data.update({
-        "schema_version": "GEM-V70.0-COASTAL-TWIN-14D",
+        "schema_version": "GEM-V70.4-COASTAL-TWIN-14D",
         "updated_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"),
         "_v67_evolution_state": engine.export_state(now_cst.strftime("%Y-%m-%d"), float(m["hs"]), float(m["tp"])),
         "_headless_model_features": decision["headless_features"],
@@ -1573,7 +1573,7 @@ def run_autonomous_cycle(push_to_github: bool = True, run_pretrain_calibration: 
 
     counts = decision["fleet_dispatch"]["summary_counts"]
     print("=========================================================================")
-    print(f"⚓ 【GEM-V70.0 港灣竣工雙生 × 海岸工程水理主控報告】 {now_cst.strftime('%Y-%m-%d %H:%M:%S CST')}")
+    print(f"⚓ 【GEM-V70.4 港灣竣工雙生 × 海岸工程水理主控報告】 {now_cst.strftime('%Y-%m-%d %H:%M:%S CST')}")
     print("=========================================================================")
     print(f"1️⃣ 竣工高程與潮位流場：基準={m['tidal_datum']} | η={m['tide_eta']:+.2f}m ({m['tidal_phase']}) | 北岸流={m['current_north_desc']} | 南岸流={m['current_south_desc']}")
     print(f"2️⃣ Padé波場與Weggel碎波：北岸水深={m['depth_north_cd_total_m']}m (波長L={m['pade_wavelength_n_m']}m, Ks={m['shoaling_ks_n']}) | 港池Hs={m['hs_pier_north']}m <= Weggel碎波上限 {m['weggel_breaker_n_m']}m")
