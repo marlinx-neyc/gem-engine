@@ -262,7 +262,7 @@
     "kd_north": 0.883,
     "kd_south": 0.72,
     "w": 3.7,
-    "weff": 4.71,
+    "weff": 0.9,
     "kw": 0.78,
     "delta_theta": 6.0,
     "tide": 0.32,
@@ -309,7 +309,14 @@
     "crawler_diag": "HTTP 200 (2029ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜13:11:49",
     "hydro_state": "🔴 坤卦熔斷態",
     "hs_pier_north": 3.2,
-    "hs_pier": 3.2
+    "hs_pier": 3.2,
+    "temperature_c": 22.5,
+    "wind_speed": 0.9,
+    "wind_dir": "60.0",
+    "pressure_hpa": 1018.6,
+    "gust_speed": 3.5,
+    "precip_mm": 0.5,
+    "cwa_station": "宜蘭"
   },
   "marquee_msg": "📢 實質判定：【例行性冬令封島與開島前清淤整備期】12/1–2/28 暫停一般遊客登島（僅開放專案巡查與海氣象演練） ｜ 🚢 五福號：🌙 五福號非營運時段停泊烏石港母港 (水文推演備援·烏石母港) (🛰️ 水文與工程包絡推演備援) ｜ 🏗️ 工程裕深：北UKC=4.84m / 南有效UKC=-0.77m ｜ 🤖 裁決：🔴 0.0% 物理 VETO 熔斷（冬令歲修清淤封島期） (Hs:1.68m, Tp:6.0s) ｜ ⏱️ 2026-12-15 23:55:53 CST",
   "spec_version": "GEM-ENG-SPEC-2026-V66.5-DEEMPIRICAL-14D-RL-V116",
@@ -749,31 +756,42 @@
     }
   },
   "field_management_assessment": {
-    "evaluated_at": "2026-12-16 13:45:09 CST",
-    "field_mgmt_basis": "《龜山島現場管理_2》SOP、封島判別圖、104年401高地案例、113年逐日表與90-114年歷年表",
+    "evaluated_at": "2026-12-16 13:48:53 CST",
+    "field_mgmt_basis": "《龜山島現場管理》SOP、封島判別圖、104年401高地案例、113年逐日表與90-114年歷年表",
     "status_code": "CLOSED_SEASONAL",
     "opening_verdict": "🔴 制度性休園封島期（12～2月）",
-    "trail_401_advisory": "ℹ️ 401高地山域提醒：全長1,363公尺（1,706階），後送耗時長，攀登仍須留意體能與落石/蜂蛇防護。",
+    "trail_401_advisory": "ℹ️ 401高地山域提醒：全長1,363公尺（1,706階），後送耗時長，攀登仍須留意體能與落石/蜂蛇防護（目前參考氣溫 22.5°C）。",
     "key_metocean_summary": {
       "hs_pier_north_m": 3.2,
       "cctv_vision_hs_m": 3.45,
       "cctv_vs_model_diff_m": 0.25,
       "tp_s": 6.2,
-      "weff_ms": 4.71,
+      "weff_ms": 0.9,
       "ukc_north_m": 4.85,
       "fb_north_m": 1.75,
-      "temperature_c": 22.0
+      "temperature_c": 22.5
     },
     "api_connectors": {
       "cwa": {
         "source": "CWA",
         "status": "ONLINE",
-        "checked_at": "2026-12-16 13:45:29 CST"
+        "station": "宜蘭",
+        "parsed_fields": [
+          "gust_speed",
+          "precip_mm",
+          "pressure_hpa",
+          "temperature_c",
+          "weff",
+          "wind_dir",
+          "wind_speed"
+        ],
+        "checked_at": "2026-12-16 13:49:12 CST"
       },
       "tdx": {
         "source": "TDX",
-        "status": "FALLBACK",
-        "error": "HTTP Error 400: Bad Request",
+        "status": "TOKEN_OK",
+        "credential_group": "TDX_CLIENT",
+        "expires_in": 86400,
         "tdx_keys_found": [
           "TDX_CLIENT_ID",
           "TDX_CLIENT_SECRET",
@@ -799,7 +817,8 @@
     },
     "key_findings_and_notes": [
       "目前處於冬令封島期，非一般遊客常態開島日；若涉公務/專案登島請依 SOP 核對名冊與通報鏈。",
-      "CCTV 北岸視覺反演波高 3.45 m，模型/港池參考波高 3.2 m（差值 +0.25 m）。"
+      "CCTV 北岸視覺反演波高 3.45 m，模型/港池參考波高 3.2 m（差值 +0.25 m）。",
+      "CWA 已連線（測站：宜蘭），氣溫 22.5°C、風速 0.9 m/s。"
     ],
     "prior_113_snapshot": {
       "year_113_summary": {
