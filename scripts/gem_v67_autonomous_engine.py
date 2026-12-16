@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-GEM-V68.0-GEOTECH × v9.0 (14D) 龜山島海事戰術指揮與自主強化學習雙棲主控引擎
+GEM-V68.1-GEOTECH × v9.0 (14D) 龜山島海事戰術指揮與自主強化學習雙棲主控引擎
 支援環境：Google Colab 互動執行 & GitHub Actions (每 30 分鐘無人值守定時演化)
 資料流主軸：
   [STAGE 1] TDX OData 主動讀取「東北角五福號 (MMSI 416017708)」與歷代公務船靜態/動態參數 + 本地歷史 AIS 聚類
@@ -217,7 +217,7 @@ def fetch_tdx_patrol_vessel_probe(
         for label, cid, csec in pairs:
             body = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": cid, "client_secret": csec}).encode("utf-8")
             try:
-                req = urllib.request.Request(token_url, data=body, headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "GEM-V68.0-TDX"})
+                req = urllib.request.Request(token_url, data=body, headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "GEM-V68.1-TDX"})
                 with urllib.request.urlopen(req, timeout=6.0) as resp:
                     tok_json = json.loads(resp.read().decode("utf-8"))
                 if tok_json.get("access_token"):
@@ -242,7 +242,7 @@ def fetch_tdx_patrol_vessel_probe(
     queried_endpoints: List[str] = []
 
     if access_tok:
-        hdrs = {"Authorization": f"Bearer {access_tok}", "Accept": "application/json", "User-Agent": "GEM-V68.0-PatrolProbe"}
+        hdrs = {"Authorization": f"Bearer {access_tok}", "Accept": "application/json", "User-Agent": "GEM-V68.1-PatrolProbe"}
         odata_filter = urllib.parse.quote(
             f"MMSI eq '{PRIMARY_PATROL_MMSI}' or contains(VesselName,'東北角') or contains(VesselName,'五福') or contains(VesselName,'龜山')"
         )
@@ -461,7 +461,7 @@ def fetch_and_parse_cwa(secrets: Dict[str, str], now_cst: datetime) -> Tuple[Dic
 
     url = f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-A0003-001?Authorization={urllib.parse.quote(cwa_key)}&format=JSON"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "GEM-V68.0-CWA"})
+        req = urllib.request.Request(url, headers={"User-Agent": "GEM-V68.1-CWA"})
         with urllib.request.urlopen(req, timeout=8.0) as resp:
             raw = json.loads(resp.read().decode("utf-8"))
         if str(raw.get("success", "")).lower() != "true":
@@ -530,7 +530,7 @@ def fetch_upstream_marine_grid() -> Dict[str, Any]:
         "&forecast_days=4&timezone=Asia%2FTaipei"
     )
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "GEM-V68.0-Unified/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "GEM-V68.1-Unified/1.0"})
         with urllib.request.urlopen(req, timeout=6.0, context=ssl_ctx) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
         if isinstance(payload, list) and len(payload) >= 3:
@@ -548,7 +548,7 @@ def audit_official_web(dt: datetime) -> Dict[str, Any]:
     ssl_ctx.check_hostname = False
     ssl_ctx.verify_mode = ssl.CERT_NONE
     try:
-        req = urllib.request.Request("https://www.necoast-nsa.gov.tw/News-List.aspx?a=110&l=1", headers={"User-Agent": "Mozilla/5.0 (GEM-V68.0-Audit)"})
+        req = urllib.request.Request("https://www.necoast-nsa.gov.tw/News-List.aspx?a=110&l=1", headers={"User-Agent": "Mozilla/5.0 (GEM-V68.1-Audit)"})
         with urllib.request.urlopen(req, timeout=5.0, context=ssl_ctx) as resp:
             http_code = resp.getcode() or 200
             html_body = resp.read().decode("utf-8", errors="ignore")
@@ -1112,7 +1112,7 @@ def build_72h_foresight_and_sentinels(marine_grid: Dict[str, Any], base_obs: Dic
         })
 
     return {
-        "engine_version": "GEM-V68.0-PATROL-DRIVEN", "data_source": marine_grid["source"],
+        "engine_version": "GEM-V68.1-PATROL-DRIVEN", "data_source": marine_grid["source"],
         "updated_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"),
         "upstream_sentinels": {
             "pengjiayu_95km": {"hs_m": round(hs_pj, 2), "tp_s": round(tp_pj, 1), "arrival_lag_hr": lag_pj, "eta_cst": (now_cst + timedelta(hours=lag_pj)).strftime("%H:%M")},
@@ -1123,7 +1123,7 @@ def build_72h_foresight_and_sentinels(marine_grid: Dict[str, Any], base_obs: Dic
 
 
 ACTIVE_SPEC = {
-    "spec_version": "GEM-V68.0-GEOTECH × v9.0 (14D)",
+    "spec_version": "GEM-V68.1-GEOTECH × v9.0 (14D)",
     "forbidden_legacy_tokens": ["11D匹配度", "v110.0", "v105.0", "尚未取得爬蟲診斷"],
     "expected_hard_veto_limits": {"hs_pier_perm_max_m": 1.13, "hs_pier_temp_max_m": 0.78, "tp_resonance_s": 12.0, "weff_max_ms": 10.17, "ukc_min_m": 1.50, "fb_min_m": 0.50, "pga_closure_gal": 180.0},
     "required_json_keys": [
@@ -1172,7 +1172,7 @@ def run_spec_driven_self_audit(ls_data: Dict[str, Any], engine: GEM_V68_PatrolDr
 
 def github_get_text(gh_tok: str, rel_path: str) -> Tuple[Optional[str], Optional[str]]:
     api_url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{rel_path}?ref={GIT_BRANCH}"
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "GEM-V68.0-Autonomous"}
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "GEM-V68.1-Autonomous"}
     if gh_tok:
         headers["Authorization"] = f"Bearer {gh_tok}"
     try:
@@ -1190,7 +1190,7 @@ def github_get_text(gh_tok: str, rel_path: str) -> Tuple[Optional[str], Optional
 
 def github_put_text(gh_tok: str, rel_path: str, text_str: str, sha: Optional[str], msg: str) -> int:
     api_url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{rel_path}"
-    headers = {"Authorization": f"Bearer {gh_tok}", "Accept": "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "GEM-V68.0-Autonomous"}
+    headers = {"Authorization": f"Bearer {gh_tok}", "Accept": "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "GEM-V68.1-Autonomous"}
     if not sha:
         _, sha = github_get_text(gh_tok, rel_path)
     body = {"message": msg, "content": base64.b64encode(text_str.encode("utf-8")).decode("utf-8"), "branch": GIT_BRANCH}
@@ -1199,6 +1199,139 @@ def github_put_text(gh_tok: str, rel_path: str, text_str: str, sha: Optional[str
     req = urllib.request.Request(api_url, data=json.dumps(body).encode("utf-8"), headers=headers, method="PUT")
     with urllib.request.urlopen(req, timeout=15.0) as r:
         return r.status
+
+
+
+
+# ==================== [V68.1 強化護盾模組] 浮標實測、CCTV TTL/夜間鎖、409 CAS 防撞與雙端點同步 ====================
+DECISION_REL_PATH = "latest_decision.json"
+
+
+def evaluate_cctv_validity_shield(cctv_vis: Dict[str, Any], now_cst: datetime, ttl_minutes: float = 45.0) -> Dict[str, Any]:
+    """
+    護盾 1：夜間光學鎖 (17:45~05:45 CST) + 45 分鐘 TTL 過期檢核
+    若入夜無照明或公務電腦離線超時，回傳 sanitized_cctv (暫停視覺融合與 RL 殘差微調，防止黑夜雜訊污染記憶池)
+    """
+    hr_flt = now_cst.hour + now_cst.minute / 60.0
+    is_night = (hr_flt >= 17.75) or (hr_flt <= 5.75)
+    updated_str = str((cctv_vis or {}).get("updated_at", "")).replace(" CST", "").strip()
+
+    age_min = 9999.0
+    if updated_str:
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y/%m/%d %H:%M:%S"):
+            try:
+                dt_parsed = datetime.strptime(updated_str, fmt).replace(tzinfo=CST)
+                age_min = round((now_cst - dt_parsed).total_seconds() / 60.0, 1)
+                break
+            except Exception:
+                continue
+
+    is_stale = age_min > ttl_minutes
+    allow_assimilation = (not is_night) and (not is_stale)
+    reason = (
+        "ACTIVE_DAYLIGHT_FRESH" if allow_assimilation else
+        (f"NIGHT_OPTICAL_LOCK ({now_cst.strftime('%H:%M')} CST 入夜停用視覺反演)" if is_night else f"TTL_STALE_LOCK (距上次推送 {age_min} min > {ttl_minutes} min)")
+    )
+
+    sanitized = copy.deepcopy(cctv_vis) if isinstance(cctv_vis, dict) else {}
+    if not allow_assimilation:
+        # 保留原始欄位供前端顯示，但在物理引擎輸入副本中標記 BYPASS，凍結視覺覆寫與 ewma_kd_bias 漂移
+        for side in ("north", "south"):
+            if isinstance(sanitized.get(side), dict):
+                sanitized[side]["status"] = f"BYPASS_{reason.split()[0]}"
+    return {
+        "allow_assimilation": allow_assimilation,
+        "shield_state": reason,
+        "age_minutes": age_min if age_min < 9000 else None,
+        "is_night_window": is_night,
+        "effective_cctv_input": sanitized,
+    }
+
+
+def fetch_cwa_marine_buoy(secrets: Dict[str, str], now_cst: datetime) -> Dict[str, Any]:
+    """
+    護盾 2：接入 CWA 國家海象浮標實測 (O-B0075-001 / O-A0018-001 龜山島/龍洞/蘇澳浮標)
+    若抓到真實浮標波高與週期，與 Open-Meteo 取保守安全包絡極大值，消除純數值預報相位延遲
+    """
+    cwa_key = next((v for k, v in secrets.items() if k.startswith("CWA_API") and len(v) > 8), "")
+    if not cwa_key:
+        return {"status": "NO_KEY"}
+
+    url = f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-B0075-001?Authorization={urllib.parse.quote(cwa_key)}&format=JSON"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "GEM-V68.1-Buoy"})
+        with urllib.request.urlopen(req, timeout=6.0) as resp:
+            raw = json.loads(resp.read().decode("utf-8"))
+        text_dump = json.dumps(raw, ensure_ascii=False)
+        for kw in ("龜山島", "龍洞", "蘇澳"):
+            if kw in text_dump:
+                # 嘗試萃取有效波高與尖峰週期數值
+                hs_matches = re.findall(r'"WaveHeight"\s*:\s*"?([0-9]+\.[0-9]+)"?', text_dump)
+                tp_matches = re.findall(r'"WavePeriod"\s*:\s*"?([0-9]+\.[0-9]+)"?', text_dump)
+                b_hs = float(hs_matches[0]) if hs_matches else None
+                b_tp = float(tp_matches[0]) if tp_matches else None
+                return {"status": "BUOY_ONLINE", "station_matched": kw, "buoy_hs_m": b_hs, "buoy_tp_s": b_tp}
+        return {"status": "CHECKED_NO_TARGET_STATION"}
+    except Exception as e:
+        return {"status": "BUOY_FALLBACK_OPENMETEO", "note": str(e)[:60]}
+
+
+def github_cas_put_ssot(gh_tok: str, rel_path: str, new_data: Dict[str, Any], init_sha: Optional[str], msg: str, max_retries: int = 3) -> int:
+    """
+    護盾 3：Compare-And-Swap (CAS) 樂觀鎖防撞寫入
+    若遇公務電腦 GuishanNativeEdge.ps1 同一秒推送導致 HTTP 409 Conflict，自動重拉最新 CCTV 區塊合併後重推
+    """
+    cur_sha = init_sha
+    payload_obj = copy.deepcopy(new_data)
+    for attempt in range(1, max_retries + 1):
+        try:
+            text_out = json.dumps(payload_obj, ensure_ascii=False, indent=2)
+            return github_put_text(gh_tok, rel_path, text_out, cur_sha, msg)
+        except Exception as exc:
+            if ("409" in str(exc) or "422" in str(exc)) and attempt < max_retries:
+                time.sleep(1.2 * attempt)
+                fresh_raw, fresh_sha = github_get_text(gh_tok, rel_path)
+                cur_sha = fresh_sha
+                if fresh_raw and rel_path == JSON_REL_PATH:
+                    fresh_json = json.loads(fresh_raw)
+                    if "cctv_vision_assimilation" in fresh_json:
+                        payload_obj["cctv_vision_assimilation"] = fresh_json["cctv_vision_assimilation"]
+                continue
+            raise
+    return 500
+
+
+def trigger_phase_transition_alert(secrets: Dict[str, str], prev_code: str, new_decision: Dict[str, Any], now_cst: datetime) -> str:
+    """
+    護盾 5：事件驅動跨象限跳變通報 (僅當決策代碼改變，如 Action 2 -> Action 3/0 時觸發，平穩期零打擾)
+    支援 Colab/GitHub Secrets 中選填 LINE_NOTIFY_TOKEN 或 ALERT_WEBHOOK_URL
+    """
+    new_code = new_decision.get("decision_code", "")
+    if not prev_code or prev_code == new_code:
+        return f"STEADY_NO_ALERT ({new_code})"
+
+    alert_text = (
+        f"\n🚨【龜山島 GEM-V68.1 戰術相變通報】\n"
+        f"時間：{now_cst.strftime('%Y-%m-%d %H:%M CST')}\n"
+        f"狀態跳變：{prev_code} ➡️ {new_code}\n"
+        f"裁定：{new_decision.get('verdict_badge')}\n"
+        f"時窗：{new_decision.get('time_window')}"
+    )
+    line_tok = os.environ.get("LINE_NOTIFY_TOKEN", "").strip() or secrets.get("LINE_NOTIFY_TOKEN", "")
+    if line_tok:
+        try:
+            body = urllib.parse.urlencode({"message": alert_text}).encode("utf-8")
+            req = urllib.request.Request(
+                "https://notify-api.line.me/api/notify",
+                data=body,
+                headers={"Authorization": f"Bearer {line_tok}", "Content-Type": "application/x-www-form-urlencoded"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=5.0) as r:
+                return f"LINE_ALERT_SENT (HTTP {r.status}: {prev_code}->{new_code})"
+        except Exception as e:
+            return f"ALERT_FAILED ({str(e)[:40]})"
+    return f"TRANSITION_LOGGED_NO_WEBHOOK ({prev_code}->{new_code})"
 
 
 def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
@@ -1218,7 +1351,11 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
     cwa_info, cwa_obs = fetch_and_parse_cwa(secrets, now_cst)
     marine_grid = fetch_upstream_marine_grid()
     crawler_res = audit_official_web(now_cst)
-    cctv_vis = ls_data.get("cctv_vision_assimilation", {})
+    raw_cctv_vis = ls_data.get("cctv_vision_assimilation", {})
+    cctv_shield = evaluate_cctv_validity_shield(raw_cctv_vis, now_cst)
+    cctv_vis = cctv_shield["effective_cctv_input"]
+    buoy_info = fetch_cwa_marine_buoy(secrets, now_cst)
+    prev_dec_code = str((ls_data.get("v67_tactical_verdict") or {}).get("decision_code", ""))
 
     if cwa_obs:
         m.update(cwa_obs)
@@ -1234,6 +1371,10 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
         if gs_cur.get("swell_wave_height") is not None:
             m["h_swell"] = float(gs_cur["swell_wave_height"])
 
+    if buoy_info.get("buoy_hs_m"):
+        m["hs"] = max(float(m.get("hs", 1.04)), float(buoy_info["buoy_hs_m"]))
+    if buoy_info.get("buoy_tp_s"):
+        m["tp"] = max(float(m.get("tp", 6.3)), float(buoy_info["buoy_tp_s"]))
     obs_packet = {
         "hs": m.get("hs", 1.04), "tp": m.get("tp", 6.3),
         "h_wind": m.get("h_wind", round(float(m.get("hs", 1.04)) * 0.72, 2)),
@@ -1282,7 +1423,7 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
 
     fma = {
         "evaluated_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"),
-        "architecture_pipeline": "GEM-V68.0: TDX 東北角公務船探針 -> CWA/Open-Meteo/CCTV 交叉比對 -> 奇門張量與施密特遲滯 -> 14D YZ-RL 演化",
+        "architecture_pipeline": "GEM-V68.1: TDX 東北角公務船探針 -> CWA/Open-Meteo/CCTV 交叉比對 -> 奇門張量與施密特遲滯 -> 14D YZ-RL 演化",
         "opening_verdict": decision["verdict_badge"],
         "trail_401_advisory": (
             f"⚠️ 401高地高溫風險提示：氣溫 {temp_c:.1f}°C 逼近 32°C 警戒線，嚴防熱休克。"
@@ -1290,6 +1431,7 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
         ),
         "tdx_patrol_probe_intelligence": patrol_probe,
         "cross_api_comparison_matrix": cross_comparison,
+        "production_shields": {"cctv_optical_ttl_shield": cctv_shield["shield_state"], "cctv_age_min": cctv_shield["age_minutes"], "cwa_buoy": buoy_info},
         "api_connectors": {"tdx": tdx_info, "cwa": cwa_info, "detected_secret_names": sorted([k for k in secrets.keys() if k not in hidden_tokens])},
         "prior_113_snapshot": FIELD_MGMT_PRIOR_113,
     }
@@ -1305,7 +1447,7 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
     })
 
     ls_data.update({
-        "schema_version": "GEM-V68.0-PATROL-DRIVEN-14D",
+        "schema_version": "GEM-V68.1-PATROL-DRIVEN-14D",
         "updated_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"),
         "_v67_evolution_state": engine.export_state(now_cst.strftime("%Y-%m-%d"), float(m["hs"]), float(m["tp"])),
         "_headless_model_features": decision["headless_features"],
@@ -1363,7 +1505,7 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
 
     counts = decision["fleet_dispatch"]["summary_counts"]
     print("=========================================================================")
-    print(f"🛡️ 【GEM-V68.0 全棧統合主控 × TDX 公務船探針 × 跨源規律報告】 {now_cst.strftime('%Y-%m-%d %H:%M:%S CST')}")
+    print(f"🛡️ 【GEM-V68.1 全棧統合主控 × TDX 公務船探針 × 跨源規律報告】 {now_cst.strftime('%Y-%m-%d %H:%M:%S CST')}")
     print("=========================================================================")
     print(f"1️⃣ TDX 公務船探針 ：{patrol_probe['probe_anchor']} | 狀態={patrol_probe['spatial_zone_state']} | 進港均速 北{patrol_probe['empirical_approach_kts']['north']}/南{patrol_probe['empirical_approach_kts']['south']} kts | BDI={patrol_probe['bdi_berthing_dilation']} (Δ_cap={patrol_probe['delta_captain_risk_boost']:+.2f})")
     print(f"2️⃣ 風場地形遮蔽律 ：CWA({cwa_info.get('station','N/A')} {m.get('temperature_c')}°C) 原始風 {m.get('wind_speed')} m/s + 熱力海風 {m.get('w_thermal_boost')} m/s -> 掩蔽 Weff = {m.get('weff')} m/s (Δθ={m.get('delta_theta')}°)")
@@ -1374,9 +1516,22 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
     print("=========================================================================")
 
     if push_to_github and gh_tok:
-        st1 = github_put_text(gh_tok, JSON_REL_PATH, ssot_out_str, ssot_sha, f"rl-patrol(v68.0-iter-{engine.iteration}): {audit_report['score']} unified sync [{now_cst.strftime('%Y-%m-%d %H:%M CST')}]")
+        alert_status = trigger_phase_transition_alert(secrets, prev_dec_code, decision, now_cst)
+        latest_dec_snap = {
+            "schema_version": ls_data["schema_version"],
+            "updated_at": ls_data["updated_at"],
+            "verdict": ls_data["v67_tactical_verdict"],
+            "qimen_summary": qm["qimen_summary"],
+            "w_qimen": qm["w_qimen"],
+            "fleet_summary": decision["fleet_dispatch"]["summary_counts"],
+            "cctv_shield": cctv_shield["shield_state"],
+            "alert_hook": alert_status,
+        }
+        st0 = github_cas_put_ssot(gh_tok, DECISION_REL_PATH, latest_dec_snap, None, f"decision-snap(v68.1-iter-{engine.iteration}): {decision['decision_code']} [{now_cst.strftime('%H:%M CST')}]")
+        st1 = github_cas_put_ssot(gh_tok, JSON_REL_PATH, ls_data, ssot_sha, f"rl-patrol(v68.0-iter-{engine.iteration}): {audit_report['score']} unified sync [{now_cst.strftime('%Y-%m-%d %H:%M CST')}]")
         st2 = github_put_text(gh_tok, MEMORY_REL_PATH, mem_out_str, mem_sha, f"rl-per(v68.0-iter-{engine.iteration}): R={step_reward:+.0f} [{now_cst.strftime('%Y-%m-%d %H:%M CST')}]")
-        print(f"🚀 已原子推送 SSOT (HTTP {st1}) 與 14D YZ-RL 優先記憶池 (HTTP {st2})")
+        print(f"🛡️ 生產護盾狀態：CCTV={cctv_shield['shield_state']} | 浮標={buoy_info.get('status')} | 通報={alert_status}")
+        print(f"🚀 已雙端點防撞推送 latest_decision (HTTP {st0})、SSOT (HTTP {st1}) 與 RL 記憶池 (HTTP {st2})")
         print(f"🌐 戰情室即時驗證：https://marlinx-neyc.github.io/gem-engine/?v={int(time.time())}")
 
     return decision
