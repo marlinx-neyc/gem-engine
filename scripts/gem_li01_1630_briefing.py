@@ -51,10 +51,10 @@ def match_closest_historical_precedent(hs: float, tp: float, wind_ms: float, d_h
     for item in HISTORICAL_PRECEDENT_BANK:
         _, _, h_i, t_i, w_i, dh_i, _ = item
         dist = math.sqrt(
-            ((hs - h_i) / 0.8) ** 2
-            + ((tp - t_i) / 2.5) ** 2
-            + ((wind_ms - w_i) / 3.5) ** 2
-            + ((d_hs - dh_i) / 0.25) ** 2
+            2.4 * (((hs - h_i) / 0.55) ** 2)
+            + 1.6 * (((tp - t_i) / 2.0) ** 2)
+            + 0.6 * (((wind_ms - w_i) / 4.5) ** 2)
+            + 1.0 * (((d_hs - dh_i) / 0.25) ** 2)
         )
         if dist < best_dist:
             best_dist = dist
