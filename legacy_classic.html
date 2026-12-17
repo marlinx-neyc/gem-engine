@@ -941,7 +941,7 @@
                     const pmHsMax = Number((pmHsVals.length ? Math.max(hs, ...pmHsVals) : hs).toFixed(2));
                     const pmTpMax = Number((pmTpVals.length ? Math.max(tp, ...pmTpVals) : tp).toFixed(1));
 
-                    // 與 Python core/gem_physics.py 100% 統一之 V66.5 物理方程
+                    // 舊版經典頁前端公式（僅供對照，主裁定以 V70.4 後端為準）
                     const kdSPm = pmTpMax >= 12.0 ? 1.00 : 0.72;
                     const afternoonRisk = ((pmTpMax >= 12.0 && pmHsMax * kdSPm > 1.13) || (pmHsMax * kdSPm > 1.13) || (hsSlope3h >= 0.30 && pmHsMax >= 1.45));
                     const riskLabel = afternoonRisk
