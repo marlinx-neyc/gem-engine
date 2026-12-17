@@ -977,8 +977,8 @@
       ].join("");
 
       // 4. 奇門四盤
-      const qv = qm.qimen_vector || [0.75, 0.72, 0.65, 0.78];
-      txt("qm-match-badge", "14D收斂 " + ((d.rl_intel_match || {}).match_score || 97.1) + "%");
+      const _rqv = qm.qimen_vector; const qv = (Array.isArray(_rqv) && _rqv.length >= 4) ? _rqv : ((_rqv && typeof _rqv === 'object') ? [_rqv.q_heaven_tide ?? _rqv.q_heaven ?? 0.5, _rqv.q_earth_berth ?? _rqv.q_earth ?? 0.5, _rqv.q_human_gate ?? _rqv.q_human ?? 0.5, _rqv.q_deity_anomaly ?? _rqv.q_deity ?? 0.5] : [0.5, 0.5, 0.5, 0.5]);
+      const _ms = (d.rl_intel_match || {}).match_score; txt("qm-match-badge", _ms != null ? ("14D收斂 " + _ms + "%") : "奇門參考層");
       const qParts = (qm.qimen_summary || "陰遁局｜杜門｜值符").split("｜");
       document.getElementById("qm-chips").innerHTML = [
         `<span class="chip c-info">☯️ ${qParts[0] || '--'}</span>`,
