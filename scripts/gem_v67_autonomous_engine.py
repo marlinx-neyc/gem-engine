@@ -612,36 +612,149 @@ def fetch_tdx_patrol_vessel_probe(
     return tdx_meta, probe
 
 
+def _parse_cwa_ob0075_payload(raw: Dict[str, Any], target_station_id: str = "46708A") -> Dict[str, Any]:
+    ok_flag = str(raw.get("Success", raw.get("success", "true"))).lower()
+    if ok_flag not in ("true", "1"):
+        return {
+            "status": "BUOY_API_NOT_SUCCESS",
+            "station_id": target_station_id,
+            "buoy_hs_m": None,
+            "buoy_tp_s": None,
+            "dataset_fields": [],
+            "dataset_has_wave_fields": False,
+            "wave_primary_source": "OPEN_METEO_MARINE_PRIMARY",
+        }
+
+    result = raw.get("Result") or raw.get("result") or {}
+    fields = [str(f.get("Id") or f.get("id") or "") for f in (result.get("Fields") or result.get("fields") or []) if isinstance(f, dict)]
+    has_wave_schema = any(any(k in f.lower() for k in ("waveheight", "waveperiod", "swell", "significantwave")) for f in fields)
+
+    recs_root = raw.get("Records") if "Records" in raw else raw.get("records")
+    rows: List[Tuple[str, str, str, Dict[str, Any]]] = []
+
+    def _walk(node: Any, inh_sid: str = "", inh_sname: str = ""):
+        if isinstance(node, list):
+            for it in node:
+                _walk(it, inh_sid, inh_sname)
+        elif isinstance(node, dict):
+            sid = str(node.get("StationID") or node.get("stationId") or "")
+            sname = str(node.get("StationName") or node.get("stationName") or "")
+            st_obj = node.get("Station") or node.get("station")
+            if isinstance(st_obj, dict):
+                sid = str(st_obj.get("StationID") or st_obj.get("stationId") or sid)
+                sname = str(st_obj.get("StationName") or st_obj.get("stationName") or sname)
+            cur_sid = sid or inh_sid
+            cur_sname = sname or inh_sname
+
+            we_obj = node.get("WeatherElements") or node.get("WeatherElement")
+            obs_dict = we_obj if isinstance(we_obj, dict) else node
+            dt_raw = node.get("DateTime") or node.get("DataTime") or node.get("ObsTime") or obs_dict.get("DateTime") or obs_dict.get("DataTime")
+            if isinstance(dt_raw, dict):
+                dt_raw = dt_raw.get("DateTime") or dt_raw.get("DataTime")
+
+            lower_keys = {k.lower(): k for k in obs_dict.keys()}
+            has_val = any(k in lower_keys for k in ("waveheight", "significantwaveheight", "waveperiod", "peakwaveperiod", "tideheight", "tidelevel", "sealevel", "waterlevel"))
+            if has_val and dt_raw is not None:
+                rows.append((cur_sid, cur_sname, str(dt_raw), obs_dict))
+                return
+            for v in node.values():
+                if isinstance(v, (dict, list)):
+                    _walk(v, cur_sid, cur_sname)
+
+    _walk(recs_root)
+    rows.sort(key=lambda x: x[2], reverse=True)
+
+    def _pick_num(d: Dict[str, Any], cands: Tuple[str, ...], lo: float, hi: float):
+        lk = {k.lower(): v for k, v in d.items()}
+        for c in cands:
+            if c.lower() in lk:
+                val = _to_float(lk[c.lower()])
+                if val is not None and lo <= val <= hi:
+                    return val, c
+        return None, None
+
+    # 若檔案沒有列出 Result.Fields，由實際觀測鍵補判斷是否含波浪欄位
+    if not fields and rows:
+        sample_keys = sorted({k for r in rows[:5] for k in r[3].keys()})
+        fields = sample_keys
+        has_wave_schema = any(any(t in k.lower() for t in ("waveheight", "waveperiod", "swell", "significantwave")) for k in sample_keys)
+
+    # 1) 優先萃取目標浮標 46708A / 龜山島 之真實波浪
+    target_rows = [r for r in rows if (target_station_id in r[0]) or ("龜山" in r[1])]
+    valid_hs, valid_tp, wave_ts = None, None, None
+    for _, _, dt_s, d in target_rows:
+        if valid_hs is None:
+            vh, _ = _pick_num(d, ("WaveHeight", "SignificantWaveHeight", "Hs"), 0.0, 30.0)
+            if vh is not None:
+                valid_hs = vh
+                wave_ts = wave_ts or dt_s
+        if valid_tp is None:
+            vt, _ = _pick_num(d, ("WavePeriod", "PeakWavePeriod", "MeanWavePeriod", "Tp"), 2.0, 30.0)
+            if vt is not None:
+                valid_tp = vt
+                wave_ts = wave_ts or dt_s
+        if valid_hs is not None and valid_tp is not None:
+            break
+
+    # 2) 若無波浪欄位（如 O-B0075-001 為潮位觀測），僅記錄鄰近潮位原始值供稽核（不盲寫 L.W.O.S.T.）
+    tide_station, tide_val, tide_field, tide_ts = None, None, None, None
+    if valid_hs is None and valid_tp is None:
+        for kw in (target_station_id, "龜山", "烏石", "梗枋", "龍洞", "蘇澳", "46694", "46706", "C4U"):
+            cand_rows = [r for r in rows if (kw in r[0]) or (kw in r[1])]
+            for sid, sname, dt_s, d in cand_rows:
+                tv, tf = _pick_num(d, ("TideHeight", "TideLevel", "SeaLevel", "WaterLevel"), -500.0, 1000.0)
+                if tv is not None:
+                    tide_station = f"{sid} {sname}".strip()
+                    tide_val, tide_field, tide_ts = tv, tf, dt_s
+                    break
+            if tide_val is not None:
+                break
+
+    if valid_hs is not None or valid_tp is not None:
+        status = "BUOY_46708A_ONLINE"
+    elif fields and not has_wave_schema:
+        status = "O_B0075_001_TIDE_ONLY_NO_WAVE_FIELDS"
+    elif tide_val is not None:
+        status = "BUOY_46708A_NO_WAVE_TIDE_AVAILABLE"
+    elif rows:
+        status = "BUOY_46708A_NOT_IN_DATASET"
+    else:
+        status = "BUOY_46708A_EMPTY_RECORDS"
+
+    return {
+        "status": status,
+        "station_id": target_station_id,
+        "buoy_hs_m": valid_hs,
+        "buoy_tp_s": valid_tp,
+        "observed_at": wave_ts,
+        "dataset_fields": fields[:16],
+        "dataset_has_wave_fields": has_wave_schema,
+        "tide_station_matched": tide_station,
+        "tide_raw_value": tide_val,
+        "tide_field_name": tide_field,
+        "tide_observed_at": tide_ts,
+        "wave_primary_source": "CWA_46708A" if (valid_hs is not None or valid_tp is not None) else "OPEN_METEO_MARINE_PRIMARY",
+    }
+
+
 def fetch_cwa_buoy_46708a(secrets: Dict[str, str]) -> Dict[str, Any]:
     cwa_key = next((v for k, v in secrets.items() if k.startswith("CWA_API") and len(v) > 8), "")
     if not cwa_key:
-        return {"status": "NO_KEY", "station_id": GUISHAN_BUOY_STATION_ID, "buoy_hs_m": None, "buoy_tp_s": None}
-    url = f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-B0075-001?Authorization={urllib.parse.quote(cwa_key)}&StationID={GUISHAN_BUOY_STATION_ID}&format=JSON"
+        return {
+            "status": "NO_KEY", "station_id": GUISHAN_BUOY_STATION_ID,
+            "buoy_hs_m": None, "buoy_tp_s": None, "wave_primary_source": "OPEN_METEO_MARINE_PRIMARY",
+        }
+    url = f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-B0075-001?Authorization={urllib.parse.quote(cwa_key)}&format=JSON"
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "GEM-V70.4-Buoy"}), timeout=6.0) as r:
-            raw = json.loads(r.read().decode("utf-8"))
-        locs = (((raw.get("records") or {}).get("SeaSurfaceObs") or {}).get("Locations") or [])
-        target = next((loc for loc in locs if str((loc.get("Station") or {}).get("StationID", "")) == GUISHAN_BUOY_STATION_ID), None)
-        if not target:
-            return {"status": "BUOY_46708A_NO_DATA", "station_id": GUISHAN_BUOY_STATION_ID, "buoy_hs_m": None, "buoy_tp_s": None}
-        times = ((target.get("StationObsTimes") or {}).get("StationObsTime") or [])
-        valid_hs, valid_tp, obs_ts = None, None, None
-        for rec in reversed(times):
-            we = rec.get("WeatherElements") or {}
-            cand_hs = _to_float(we.get("WaveHeight"))
-            cand_tp = _to_float(we.get("WavePeriod"))
-            if valid_hs is None and cand_hs is not None and 0.0 <= cand_hs <= 30.0:
-                valid_hs = cand_hs
-                obs_ts = obs_ts or rec.get("DateTime")
-            if valid_tp is None and cand_tp is not None and 2.0 <= cand_tp <= 30.0:
-                valid_tp = cand_tp
-                obs_ts = obs_ts or rec.get("DateTime")
-            if valid_hs is not None and valid_tp is not None:
-                break
-        st_lbl = "BUOY_46708A_ONLINE" if (valid_hs is not None or valid_tp is not None) else "BUOY_46708A_FIELDS_NULL"
-        return {"status": st_lbl, "station_id": GUISHAN_BUOY_STATION_ID, "buoy_hs_m": valid_hs, "buoy_tp_s": valid_tp, "observed_at": obs_ts}
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "GEM-V70.4-Buoy"}), timeout=10.0) as r:
+            raw = json.loads(r.read().decode("utf-8", errors="replace"))
+        return _parse_cwa_ob0075_payload(raw, GUISHAN_BUOY_STATION_ID)
     except Exception as e:
-        return {"status": "BUOY_FALLBACK_OPENMETEO", "station_id": GUISHAN_BUOY_STATION_ID, "buoy_hs_m": None, "buoy_tp_s": None, "note": str(e)[:50]}
+        return {
+            "status": "BUOY_FALLBACK_OPENMETEO", "station_id": GUISHAN_BUOY_STATION_ID,
+            "buoy_hs_m": None, "buoy_tp_s": None, "wave_primary_source": "OPEN_METEO_MARINE_PRIMARY",
+            "note": str(e).replace(cwa_key, "***")[:60],
+        }
 
 
 def fetch_cwa_weather(secrets: Dict[str, str], now_cst: datetime) -> Tuple[Dict[str, Any], Dict[str, Any]]:
