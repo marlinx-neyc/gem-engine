@@ -169,7 +169,7 @@ ENGINEERING_REFERENCE_BASELINE: Dict[str, Any] = {
         "island_power_limit": "柴油發電機月耗約 500 L，風光互補評估尚無法完全取代柴油，新增感測器須控管功耗",
     },
     "tidal_datum_reconciliation_note": "不同報告零點不一 (表2.3 MWL+0.96m / A2-001 堤面+2.50m / 表B.4 低潮-50.5cm)；接入 O-B0075-001 實測潮位前須先對齊基準面",
-    "pending_vessel_verification": "朝日2號 (載客84人，列於營運聯絡表頭城區漁會 87/84)，待確認是否在役後再決定是否擴編至14艘",
+    "pending_vessel_verification": "朝日2號 (載客84人) 已確認在役並擴編至 14 艘；其 LOA/GT/吃水/穩度暫採同級龜山朝日號參數，待補實船證書校正",
 }
 
 BUOY_46708A_CLIMATOLOGY_2002_2013: Dict[int, Dict[str, Any]] = {
@@ -222,7 +222,7 @@ HARD_VETO_LIMITS: Dict[str, float] = {
     "sato_ds_siltation_lock_m": 4.20, "sato_dg_mass_lock_m": 2.00, "mooring_snap_index_max": 1.35,
 }
 
-WUSHI_FLEET_13: List[Dict[str, Any]] = [
+WUSHI_FLEET_14: List[Dict[str, Any]] = [
     {"name": "東北角五福號", "mmsi": "416017708", "role": "公務先遣戒護艇", "loa_m": 16.0, "gt": 19.86, "pax_max": 16, "d_light": 1.35, "d_full": 1.50, "cb": 0.52, "hs_lim": 1.13, "beam_m": 4.00, "gm_m": 1.57, "c_roll": 0.39, "zeta": 0.12, "roll_lim": 12.69},
     {"name": "東洋銘珠號",   "mmsi": "", "role": "Tier-1 穿浪雙體",   "loa_m": 26.5, "gt": 82.0, "pax_max": 94, "d_light": 1.32, "d_full": 1.48, "cb": 0.52, "hs_lim": 1.08, "beam_m": 7.60, "gm_m": 4.80, "c_roll": 0.36, "zeta": 0.16, "roll_lim": 10.0},
     {"name": "超級星3號",    "mmsi": "", "role": "Tier-1 大型抗浪",   "loa_m": 25.8, "gt": 78.0, "pax_max": 90, "d_light": 1.78, "d_full": 1.96, "cb": 0.62, "hs_lim": 0.92, "beam_m": 5.80, "gm_m": 0.95, "c_roll": 0.41, "zeta": 0.10, "roll_lim": 10.0},
@@ -232,6 +232,7 @@ WUSHI_FLEET_13: List[Dict[str, Any]] = [
     {"name": "北極星號",     "mmsi": "", "role": "Tier-2 計畫標準船", "loa_m": 25.0, "gt": 49.5, "pax_max": 94, "d_light": 1.48, "d_full": 1.62, "cb": 0.59, "hs_lim": 0.75, "beam_m": 4.85, "gm_m": 0.76, "c_roll": 0.42, "zeta": 0.08, "roll_lim": 9.0},
     {"name": "宏棋號",       "mmsi": "", "role": "Tier-2 計畫標準船", "loa_m": 24.8, "gt": 49.0, "pax_max": 94, "d_light": 1.47, "d_full": 1.61, "cb": 0.59, "hs_lim": 0.74, "beam_m": 4.80, "gm_m": 0.75, "c_roll": 0.42, "zeta": 0.08, "roll_lim": 9.0},
     {"name": "龜山朝日號",   "mmsi": "", "role": "Tier-2 計畫標準船", "loa_m": 24.6, "gt": 48.0, "pax_max": 87, "d_light": 1.46, "d_full": 1.59, "cb": 0.58, "hs_lim": 0.74, "beam_m": 4.80, "gm_m": 0.74, "c_roll": 0.42, "zeta": 0.08, "roll_lim": 9.0},
+    {"name": "朝日2號",       "mmsi": "", "role": "Tier-2 計畫標準船(暫估)", "loa_m": 24.6, "gt": 48.0, "pax_max": 84, "d_light": 1.46, "d_full": 1.59, "cb": 0.58, "hs_lim": 0.74, "beam_m": 4.80, "gm_m": 0.74, "c_roll": 0.42, "zeta": 0.08, "roll_lim": 9.0, "spec_source": "ESTIMATED_PEER_REF_ASAHI1_PENDING_CERT"},
     {"name": "新福豐168號",  "mmsi": "", "role": "Tier-2 計畫標準船", "loa_m": 24.8, "gt": 48.5, "pax_max": 90, "d_light": 1.46, "d_full": 1.60, "cb": 0.58, "hs_lim": 0.74, "beam_m": 4.80, "gm_m": 0.74, "c_roll": 0.42, "zeta": 0.08, "roll_lim": 9.0},
     {"name": "新福豐36號",   "mmsi": "", "role": "Tier-2 淺吃水組",   "loa_m": 24.2, "gt": 46.5, "pax_max": 90, "d_light": 1.44, "d_full": 1.57, "cb": 0.58, "hs_lim": 0.72, "beam_m": 4.80, "gm_m": 0.73, "c_roll": 0.42, "zeta": 0.08, "roll_lim": 9.0},
     {"name": "噶瑪蘭號",     "mmsi": "", "role": "Tier-3 輕巧淺水",   "loa_m": 19.5, "gt": 28.0, "pax_max": 46, "d_light": 1.18, "d_full": 1.32, "cb": 0.56, "hs_lim": 0.68, "beam_m": 4.20, "gm_m": 0.70, "c_roll": 0.42, "zeta": 0.08, "roll_lim": 8.5},
@@ -1262,7 +1263,7 @@ class GEM_V70_4_CoastalTwinEngine:
         roster_out, qual_seats, n_cnt, s_cnt, g_cnt = [], 0, 0, 0, 0
         moor_warn = " (觸岸即離防斷纜)" if ph["mooring_snap_index"] >= HARD_VETO_LIMITS["mooring_snap_index_max"] else ""
 
-        for v in WUSHI_FLEET_13:
+        for v in WUSHI_FLEET_14:
             is_p = (v["mmsi"] == PRIMARY_PATROL_MMSI)
             d_act = WUFU_SPEC["propeller_max_draft_m"] if is_p else round(v["d_light"] + (v["d_full"] - v["d_light"]) * 0.80, 2)
             vmax_n_ukc = round(min(12.0, math.sqrt(max(0.0, ((d_north_cd + eta) - d_act - 1.50) * 100.0 / v["cb"]))), 1)
@@ -1313,7 +1314,7 @@ class GEM_V70_4_CoastalTwinEngine:
         clear_min = max((waves * 28 + (waves - 1) * 20), bridge_delay + 18) if waves > 0 else None
 
         return {
-            "summary_counts": {"north_berth_vessels": n_cnt, "south_berth_vessels": s_cnt, "standby_vessels": g_cnt, "total_roster_vessels": len(WUSHI_FLEET_13)},
+            "summary_counts": {"north_berth_vessels": n_cnt, "south_berth_vessels": s_cnt, "standby_vessels": g_cnt, "total_roster_vessels": len(WUSHI_FLEET_14)},
             "eticket_evacuation": {
                 "drill_pax_basis": sim_pax, "qualified_fleet_seats": qual_seats, "evac_waves_required": waves,
                 "bridge_1389_max_persons_limit": NORTH_BRIDGE_1389["max_simultaneous_persons"],
@@ -1630,8 +1631,8 @@ def run_10gate_engineering_self_audit(ls_data: Dict[str, Any], engine: GEM_V70_4
     rec("4. 蔡氏6小時瘋狗浪監測啟動", "wave_6h_growth_ratio" in m, f"6h成長倍率={m.get('wave_6h_growth_ratio')}x")
     rec("5. 佐藤昭二(Dm=70mm)礫石漂砂解算", ("sato_ds_m" in m) and ("sato_dg_m" in m), f"ds={m.get('sato_ds_m')}m / dg={m.get('sato_dg_m')}m")
     s_cnt = int(counts.get("south_berth_vessels", 0))
-    fleet_ok = (int(counts.get("total_roster_vessels", 0)) == 13) and ((s_cnt == 0) if engine.damage_lock_south_pier else True)
-    rec("6. 南岸災損鎖與13船分派零洩漏", fleet_ok, f"總船數={counts.get('total_roster_vessels')} / 南岸鎖={engine.damage_lock_south_pier} -> 南岸分派={s_cnt}")
+    fleet_ok = (int(counts.get("total_roster_vessels", 0)) == 14) and ((s_cnt == 0) if engine.damage_lock_south_pier else True)
+    rec("6. 南岸災損鎖與14船分派零洩漏", fleet_ok, f"總船數={counts.get('total_roster_vessels')} / 南岸鎖={engine.damage_lock_south_pier} -> 南岸分派={s_cnt}")
     rec("7. 郭氏熱泉滿潮+3.5h強酸戒護圈", m.get("hydrothermal_acid_buffer_m") in (120, 200), f"戒護外推={m.get('hydrothermal_acid_buffer_m')}m")
     probe = (ls_data.get("field_management_assessment") or {}).get("tdx_patrol_probe_intelligence") or {}
     miss = [k for k in ACTIVE_SPEC_REQUIRED_KEYS if not ls_data.get(k)]
@@ -1918,7 +1919,7 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
     print(f"  1️⃣ 裁定與時窗：{decision['verdict_badge']}｜{decision['time_window']}")
     print(f"  2️⃣ TDX探針   ：{probe['probe_anchor']}｜{probe['spatial_zone_state']} (BDI={probe['bdi_berthing_dilation']})")
     print(f"  3️⃣ 港灣水理  ：η={m['tide_eta']:+.2f}m ({m['tidal_phase']}) | Hs={m['hs']}m/Tp={m['tp']}s→港池{m['hs_pier_north']}m | Sato ds={m['sato_ds_m']}m | 浮標={buoy_46708a['status']}")
-    print(f"  4️⃣ 13船分派  ：北{cnt['north_berth_vessels']} / 南{cnt['south_berth_vessels']} / 待命{cnt['standby_vessels']}｜CCTV={cctv_shield['shield_state']}")
+    print(f"  4️⃣ 14船分派  ：北{cnt['north_berth_vessels']} / 南{cnt['south_berth_vessels']} / 待命{cnt['standby_vessels']}｜CCTV={cctv_shield['shield_state']}")
     print(f"  5️⃣ RL與通報  ：{evo_log}｜判例={precedent['precedent_date']} ({precedent['match_basis']})｜通報={alert_status}")
     print(f"  6️⃣ 實測自檢  ：{audit_report['score']} ({'PASS' if audit_report['all_passed'] else 'FAIL'})")
     print("=========================================================================")
