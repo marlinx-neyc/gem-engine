@@ -737,7 +737,8 @@ def _parse_cwa_ob0075_payload(raw: Dict[str, Any], target_station_id: str = "467
         return {
             "status": "BUOY_API_NOT_SUCCESS", "station_id": target_station_id,
             "buoy_hs_m": None, "buoy_tp_s": None, "dataset_fields": [],
-            "dataset_has_wave_fields": False, "wave_primary_source": "OPEN_METEO_MARINE_PRIMARY",
+            "dataset_has_wave_fields": False, "upstream_longdong_46694a": None,
+            "wave_primary_source": "OPEN_METEO_MARINE_PRIMARY",
         }
     result = raw.get("Result") or raw.get("result") or {}
     fields = [str(f.get("Id") or f.get("id") or "") for f in (result.get("Fields") or result.get("fields") or []) if isinstance(f, dict)]
@@ -787,34 +788,56 @@ def _parse_cwa_ob0075_payload(raw: Dict[str, Any], target_station_id: str = "467
         fields = sorted({k for r in rows[:5] for k in r[3].keys()})
         has_wave_schema = any(any(t in k.lower() for t in ("waveheight", "waveperiod", "swell", "significantwave")) for k in fields)
 
-    target_rows = [r for r in rows if (target_station_id in r[0]) or ("龜山" in r[1])]
-    valid_hs, valid_tp, wave_ts = None, None, None
-    for _, _, dt_s, d in target_rows:
-        if valid_hs is None:
-            vh, _ = _pick_num(d, ("WaveHeight", "SignificantWaveHeight", "Hs"), 0.0, 30.0)
-            if vh is not None:
-                valid_hs, wave_ts = vh, wave_ts or dt_s
-        if valid_tp is None:
-            vt, _ = _pick_num(d, ("WavePeriod", "PeakWavePeriod", "MeanWavePeriod", "Tp"), 2.0, 30.0)
-            if vt is not None:
-                valid_tp, wave_ts = vt, wave_ts or dt_s
-        if valid_hs is not None and valid_tp is not None:
-            break
-
-    tide_station, tide_val, tide_field, tide_ts = None, None, None, None
-    if valid_hs is None and valid_tp is None:
-        for kw in (target_station_id, "龜山", "烏石", "梗枋", "龍洞", "蘇澳", "46694", "46706", "C4U"):
-            for sid, sname, dt_s, d in [r for r in rows if (kw in r[0]) or (kw in r[1])]:
-                tv, tf = _pick_num(d, ("TideHeight", "TideLevel", "SeaLevel", "WaterLevel"), -500.0, 1000.0)
-                if tv is not None:
-                    tide_station = f"{sid} {sname}".strip()
-                    tide_val, tide_field, tide_ts = tv, tf, dt_s
-                    break
-            if tide_val is not None:
+    def _extract_wave(st_id_kw: str, name_kw: str):
+        st_rows = [r for r in rows if (st_id_kw in r[0]) or (name_kw and name_kw in r[1])]
+        hs_v, tp_v, wd_v, obs_ts = None, None, None, None
+        for _, _, dt_s, d in st_rows:
+            if hs_v is None:
+                vh, _ = _pick_num(d, ("WaveHeight", "SignificantWaveHeight", "Hs"), 0.0, 30.0)
+                if vh is not None:
+                    hs_v, obs_ts = vh, obs_ts or dt_s
+            if tp_v is None:
+                vt, _ = _pick_num(d, ("WavePeriod", "PeakWavePeriod", "MeanWavePeriod", "Tp"), 2.0, 30.0)
+                if vt is not None:
+                    tp_v, obs_ts = vt, obs_ts or dt_s
+            if wd_v is None:
+                vw, _ = _pick_num(d, ("WaveDirection", "MeanWaveDirection"), 0.0, 360.0)
+                if vw is not None:
+                    wd_v = vw
+            if hs_v is not None and tp_v is not None and wd_v is not None:
                 break
+        return hs_v, tp_v, wd_v, obs_ts
+
+    # 1) 主浮標 46708A (龜山島)
+    valid_hs, valid_tp, valid_wd, wave_ts = _extract_wave(target_station_id, "龜山")
+
+    # 2) 上游 32km 哨兵浮標 46694A (龍洞：僅作驗證與預警參考，不直接覆蓋龜山島波高)
+    ld_hs, ld_tp, ld_wd, ld_ts = _extract_wave("46694A", "龍洞")
+    longdong_sentinel = {
+        "station_id": "46694A",
+        "status": "ONLINE" if (ld_hs is not None or ld_tp is not None) else "OFFLINE_OR_NULL",
+        "hs_m": ld_hs,
+        "tp_s": ld_tp,
+        "wave_dir_deg": ld_wd,
+        "observed_at": ld_ts,
+    }
+
+    # 3) 鄰近潮位原始值（基準面待對齊，僅稽核記錄不直接覆寫 L.W.O.S.T. η）
+    tide_station, tide_val, tide_field, tide_ts = None, None, None, None
+    for kw in (target_station_id, "龜山", "烏石", "梗枋", "龍洞", "蘇澳", "46694", "46706", "C4U"):
+        for sid, sname, dt_s, d in [r for r in rows if (kw in r[0]) or (kw in r[1])]:
+            tv, tf = _pick_num(d, ("TideHeight", "TideLevel", "SeaLevel", "WaterLevel"), -500.0, 1000.0)
+            if tv is not None:
+                tide_station = f"{sid} {sname}".strip()
+                tide_val, tide_field, tide_ts = tv, tf, dt_s
+                break
+        if tide_val is not None:
+            break
 
     if valid_hs is not None or valid_tp is not None:
         status = "BUOY_46708A_ONLINE"
+    elif ld_hs is not None or ld_tp is not None:
+        status = "BUOY_46708A_OFFLINE_LONGDONG_46694A_ONLINE"
     elif fields and not has_wave_schema:
         status = "O_B0075_001_TIDE_ONLY_NO_WAVE_FIELDS"
     elif tide_val is not None:
@@ -826,7 +849,9 @@ def _parse_cwa_ob0075_payload(raw: Dict[str, Any], target_station_id: str = "467
 
     return {
         "status": status, "station_id": target_station_id,
-        "buoy_hs_m": valid_hs, "buoy_tp_s": valid_tp, "observed_at": wave_ts,
+        "buoy_hs_m": valid_hs, "buoy_tp_s": valid_tp, "buoy_wave_dir_deg": valid_wd,
+        "observed_at": wave_ts,
+        "upstream_longdong_46694a": longdong_sentinel,
         "dataset_fields": fields[:16], "dataset_has_wave_fields": has_wave_schema,
         "tide_station_matched": tide_station, "tide_raw_value": tide_val,
         "tide_field_name": tide_field, "tide_observed_at": tide_ts,
@@ -839,7 +864,8 @@ def fetch_cwa_buoy_46708a(secrets: Dict[str, str]) -> Dict[str, Any]:
     if not cwa_key:
         return {
             "status": "NO_KEY", "station_id": GUISHAN_BUOY_STATION_ID,
-            "buoy_hs_m": None, "buoy_tp_s": None, "wave_primary_source": "OPEN_METEO_MARINE_PRIMARY",
+            "buoy_hs_m": None, "buoy_tp_s": None, "upstream_longdong_46694a": None,
+            "wave_primary_source": "OPEN_METEO_MARINE_PRIMARY",
         }
     url = f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-B0075-001?Authorization={urllib.parse.quote(cwa_key)}&format=JSON"
     try:
@@ -849,7 +875,8 @@ def fetch_cwa_buoy_46708a(secrets: Dict[str, str]) -> Dict[str, Any]:
     except Exception as e:
         return {
             "status": "BUOY_FALLBACK_OPENMETEO", "station_id": GUISHAN_BUOY_STATION_ID,
-            "buoy_hs_m": None, "buoy_tp_s": None, "wave_primary_source": "OPEN_METEO_MARINE_PRIMARY",
+            "buoy_hs_m": None, "buoy_tp_s": None, "upstream_longdong_46694a": None,
+            "wave_primary_source": "OPEN_METEO_MARINE_PRIMARY",
             "note": str(e).replace(cwa_key, "***")[:60],
         }
 
@@ -1061,6 +1088,16 @@ class GEM_V70_4_CoastalTwinEngine:
         tp = float(obs.get("tp", 6.3))
         h_wind = float(obs.get("h_wind", round(hs * 0.72, 2)))
         h_swell = float(obs.get("h_swell", round(hs * 0.68, 2)))
+        _ec_raw = math.sqrt(max(0.0, h_wind * h_wind + h_swell * h_swell))
+        wave_energy_retention_raw = round((_ec_raw * _ec_raw) / (hs * hs), 3) if hs > 0.05 else 1.0
+        wave_energy_rescaled = False
+        if hs > 0.05 and _ec_raw < hs:
+            if _ec_raw < 0.05:
+                h_wind, h_swell = round(0.72 * hs, 2), round(0.68 * hs, 2)
+            else:
+                _sc_e = hs / _ec_raw
+                h_wind, h_swell = h_wind * _sc_e, h_swell * _sc_e
+            wave_energy_rescaled = True
         w_raw = float(obs.get("wind_speed", 4.8))
         d_theta = float(obs.get("delta_theta", 41.0))
         temp_c = float(obs.get("temperature_c", 22.0))
@@ -1221,7 +1258,7 @@ class GEM_V70_4_CoastalTwinEngine:
             "hs": round(hs, 2), "hmax_nonlinear_offshore_m": hmax_off, "hmax_15min_north": hmax_15m_n,
             "wave_6h_growth_ratio": growth_6h, "rogue_6h_veto": rogue_6h,
             "tp": round(tp, 1), "tp_longdong": round(tp_longdong, 1),
-            "h_wind": round(h_wind, 2), "h_swell": round(h_swell, 2),
+            "h_wind": round(h_wind, 2), "h_swell": round(h_swell, 2), "wave_energy_retention_raw": wave_energy_retention_raw, "wave_energy_rescaled": wave_energy_rescaled,
             "kd": round(min(1.0, hs_n / max(0.15, hs)), 3),
             "d_hs_dt": d_hs_dt, "d_tp_dt": d_tp_dt, "delta_surge": delta_surge, "sigma_unc": sigma_unc,
             "pade_wavelength_n_m": pade_l_n, "shoaling_ks_n": ks_n, "weggel_breaker_n_m": hb_weg_n,
@@ -1423,6 +1460,9 @@ class GEM_V70_4_CoastalTwinEngine:
             "hydrothermal_milk_sea_buffer_m": ph["hydrothermal_acid_buffer_m"],
             "risk_decomposition": {"e_net": ph["e_net"], "delta_captain": ph["delta_captain_boost"], "delta_markov": ph["delta_markov"], "delta_month": ph["delta_month"], "p_veto_eff": p_veto},
         }
+        _inst_lock = bool(is_winter or is_wed)
+        fleet["summary_counts"]["institutional_lock_active"] = _inst_lock
+        fleet["summary_counts"]["berth_counts_basis"] = "PHYSICAL_SUITABILITY_ONLY" if _inst_lock else "OPERATIONAL_DISPATCH"
         return {
             "decision_code": code, "sudden_event_mode": mode, "verdict_badge": verdict, "time_window": window,
             "evac_minutes": evac_min,
