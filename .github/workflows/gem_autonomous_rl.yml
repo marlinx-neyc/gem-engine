@@ -2,6 +2,8 @@ name: GEM-V70.4 Autonomous Coastal Twin Loop
 on:
   schedule:
     - cron: '*/30 * * * *'
+    - cron: '25 23 * * *'
+    - cron: '25 8 * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,7 +18,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install --quiet numpy
-      - name: Run GEM-V70.4 Unified Engine
+      - name: Run GEM-V70.4 Full Coastal Twin Engine
         env:
           LOCAL_DIR_OVERRIDE: ${{ github.workspace }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -26,4 +28,6 @@ jobs:
           TDX_MMID: ${{ secrets.TDX_MMID }}
           TDX_MMPW: ${{ secrets.TDX_MMPW }}
           PATROL_MMSI_LIST: ${{ secrets.PATROL_MMSI_LIST }}
+          LINE_NOTIFY_TOKEN: ${{ secrets.LINE_NOTIFY_TOKEN }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
         run: python scripts/gem_v67_autonomous_engine.py
