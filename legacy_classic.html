@@ -2169,12 +2169,13 @@
 
 
 
+
 <!-- GEM-EASY-SIMPLE-START -->
 <style id="ges-style">
   #gem-easy-root {
     --g-bg: #070d1b; --g-card: #0f172a; --g-subbg: #152036; --g-deep: #070c18;
     --g-txt: #e2e8f0; --g-mut: #94a3b8; --g-bd: rgba(148,163,184,0.20); --g-acc: #38bdf8;
-    width: 100%; max-width: 540px; margin: 0 auto; padding: 10px 10px 14px;
+    width: 100%; max-width: 540px; margin: 0 auto 10px; padding: 10px 10px 12px;
     font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
     color: var(--g-txt); box-sizing: border-box;
   }
@@ -2188,20 +2189,23 @@
   body.ges-compact > *:not(#gem-easy-root):not(script):not(style):not(link) { display: none !important; }
 
   .ges-card {
-    background: var(--g-card); border: 1px solid var(--g-bd); border-radius: 14px;
-    padding: 13px 14px; box-shadow: 0 10px 28px rgba(0,0,0,0.24);
+    background: var(--g-card); border: 1px solid var(--g-bd); border-radius: 13px;
+    padding: 12px 13px; box-shadow: 0 10px 28px rgba(0,0,0,0.24);
+    display: flex; flex-direction: column; gap: 10px;
   }
+
   .ges-top {
     display: flex; justify-content: space-between; align-items: center;
-    gap: 8px; flex-wrap: wrap; padding-bottom: 10px; margin-bottom: 12px;
-    border-bottom: 1px solid var(--g-bd);
+    gap: 8px; flex-wrap: wrap; padding-bottom: 9px; border-bottom: 1px solid var(--g-bd);
+    order: 1;
   }
-  .ges-brand { font-size: 14.5px; font-weight: 900; display: flex; align-items: center; gap: 7px; }
-  .ges-time-tag {
+  .ges-brand { font-size: 14.5px; font-weight: 900; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .ges-tag {
     font-size: 10.5px; font-weight: 700; color: var(--g-mut);
     background: var(--g-subbg); border: 1px solid var(--g-bd);
     border-radius: 99px; padding: 2px 8px; white-space: nowrap;
   }
+  .ges-tag.ok { color: #34d399; border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.10); }
   .ges-top-tools { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
   .ges-mini-btn {
     border: 1px solid var(--g-bd); background: var(--g-subbg); color: var(--g-mut);
@@ -2211,62 +2215,84 @@
   .ges-mini-btn:hover { color: var(--g-txt); border-color: var(--g-acc); }
   .ges-mini-btn.on { color: #38bdf8; border-color: rgba(56,189,248,0.55); background: rgba(14,165,233,0.12); }
 
-  .ges-main-grid { display: flex; flex-direction: column; gap: 12px; }
-  .ges-col { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
-
-  .ges-hero {
-    display: flex; align-items: center; gap: 12px; padding: 11px 12px;
-    border-radius: 12px; background: var(--g-subbg); border: 1px solid var(--g-bd);
-    border-left: 5px solid #64748b;
+  /* 4 欄 Bento 儀表板容器（手機單欄僅顯示前兩欄；桌面展開全 4 欄） */
+  .ges-bento { display: flex; flex-direction: column; gap: 9px; order: 2; }
+  .ges-tile {
+    background: var(--g-subbg); border: 1px solid var(--g-bd);
+    border-radius: 11px; padding: 10px 11px; min-width: 0;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
   }
-  .ges-verdict-big { font-size: 19px; font-weight: 900; line-height: 1.25; }
-  .ges-verdict-sub { font-size: 11.6px; color: var(--g-txt); opacity: 0.85; margin-top: 3px; line-height: 1.45; }
-  .ges-trigger-line { font-size: 11px; color: var(--g-mut); margin-top: 4px; line-height: 1.4; }
-  .ges-trigger-line.bad { color: #fca5a5; }
-  #gem-easy-root.ges-light .ges-trigger-line.bad { color: #b91c1c; }
+  .ges-tile-pier, .ges-tile-week { display: none; }
 
+  .ges-tile-hd {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 6px; font-size: 11px; font-weight: 800; color: var(--g-mut);
+  }
+  .ges-tile-hd .hl { color: var(--g-acc); white-space: nowrap; }
+  .ges-switch { display: inline-flex; gap: 3px; }
+  .ges-sw-btn {
+    border: 1px solid var(--g-bd); background: var(--g-card); color: var(--g-mut);
+    border-radius: 6px; padding: 2px 7px; font-size: 10.2px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  .ges-sw-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+
+  /* Tile 1：核心裁定 + 半圓儀表 */
+  .ges-tile-verdict { border-left: 5px solid #64748b; }
+  .ges-hero-row { display: flex; align-items: center; gap: 10px; }
+  .ges-verdict-big { font-size: 19px; font-weight: 900; line-height: 1.25; }
+  .ges-verdict-sub { font-size: 11.4px; color: var(--g-txt); opacity: 0.88; margin-top: 3px; line-height: 1.4; }
+  .ges-trigger-line { font-size: 10.8px; color: var(--g-mut); margin-top: 4px; line-height: 1.4; }
+  .ges-trigger-line.bad { color: #fca5a5; font-weight: 700; }
+  #gem-easy-root.ges-light .ges-trigger-line.bad { color: #b91c1c; }
   .ges-gauge-box { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
-  .ges-gauge-lbl { font-size: 9.8px; color: var(--g-mut); margin-top: 1px; white-space: nowrap; }
+  .ges-gauge-lbl { font-size: 9.6px; color: var(--g-mut); margin-top: 1px; white-space: nowrap; }
 
   .ges-pills { display: flex; flex-wrap: wrap; gap: 5px; }
   .ges-pill {
-    font-size: 10.8px; font-weight: 700; padding: 3px 9px; border-radius: 99px;
-    background: var(--g-subbg); border: 1px solid var(--g-bd); color: var(--g-txt); white-space: nowrap;
+    font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px;
+    background: var(--g-card); border: 1px solid var(--g-bd); color: var(--g-txt); white-space: nowrap;
   }
   .gp-ok { color: #34d399; border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.10); }
   .gp-warn { color: #fbbf24; border-color: rgba(245,158,11,0.5); background: rgba(245,158,11,0.10); }
   .gp-bad { color: #f87171; border-color: rgba(239,68,68,0.55); background: rgba(239,68,68,0.12); }
 
-  .ges-panel {
-    background: var(--g-subbg); border: 1px solid var(--g-bd);
-    border-radius: 11px; padding: 10px 11px;
-  }
-  .ges-cap { display: flex; justify-content: space-between; font-size: 10.8px; color: var(--g-mut); margin-bottom: 7px; gap: 8px; }
-  .ges-bar-row { display: grid; grid-template-columns: 58px 1fr 94px; align-items: center; gap: 8px; margin-bottom: 6px; }
-  .ges-bar-row:last-child { margin-bottom: 0; }
-  .ges-lbl { font-size: 11.2px; font-weight: 700; color: var(--g-txt); white-space: nowrap; }
+  /* Tile 2：五項硬紅線 */
+  .ges-bars { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
+  .ges-bar-row { display: grid; grid-template-columns: 54px 1fr 86px; align-items: center; gap: 7px; }
+  .ges-lbl { font-size: 11px; font-weight: 700; color: var(--g-txt); white-space: nowrap; }
   .ges-lbl.is-bad { color: #f87171; }
   #gem-easy-root.ges-light .ges-lbl.is-bad { color: #dc2626; }
   .ges-track { height: 7px; background: var(--g-deep); border-radius: 99px; overflow: hidden; }
   .ges-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
-  .ges-val { font-size: 10.8px; font-weight: 700; color: var(--g-mut); text-align: right; white-space: nowrap; }
+  .ges-val { font-size: 10.6px; font-weight: 700; color: var(--g-mut); text-align: right; white-space: nowrap; }
   .ges-val.is-bad { color: #f87171; font-weight: 900; }
   #gem-easy-root.ges-light .ges-val.is-bad { color: #dc2626; }
 
-  .ges-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  /* Tile 4 底部微摘要膠囊按鈕（可點開船隊/奇門抽屜） */
+  .ges-mini-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ges-foot-btn {
+    border: 1px solid var(--g-bd); background: var(--g-card); color: var(--g-txt);
+    border-radius: 7px; padding: 4px 7px; font-size: 10.6px; font-weight: 700;
+    cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
+  }
+  .ges-foot-btn:hover { border-color: var(--g-acc); }
+  .ges-foot-btn.active { border-color: #38bdf8; color: #38bdf8; background: rgba(14,165,233,0.14); }
+  #gem-easy-root.ges-light .ges-foot-btn.active { color: #0369a1; background: rgba(14,165,233,0.12); }
+
+  /* 手機分頁列 */
+  .ges-mobile-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; order: 3; }
   .ges-tab {
     padding: 7px 4px; border-radius: 8px; border: 1px solid var(--g-bd);
     background: var(--g-subbg); color: var(--g-mut); font-size: 11.5px; font-weight: 800;
-    cursor: pointer; text-align: center; white-space: nowrap; transition: all 0.15s;
+    cursor: pointer; text-align: center; white-space: nowrap;
   }
-  .ges-tab:hover { color: var(--g-txt); border-color: var(--g-acc); }
   .ges-tab.active { background: rgba(14,165,233,0.18); color: #38bdf8; border-color: #38bdf8; }
-  #gem-easy-root.ges-light .ges-tab.active { background: #0284c7; color: #fff; border-color: #0284c7; }
 
-  .ges-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  /* 動作按鈕列 */
+  .ges-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; order: 5; }
   .ges-act {
-    border: 1px solid var(--g-bd); border-radius: 9px; padding: 8px 4px;
-    font-size: 11.6px; font-weight: 800; color: var(--g-txt);
+    border: 1px solid var(--g-bd); border-radius: 8px; padding: 7px 8px;
+    font-size: 11.4px; font-weight: 800; color: var(--g-txt);
     background: var(--g-subbg); cursor: pointer; white-space: nowrap; transition: all 0.15s;
   }
   .ges-act:hover { border-color: var(--g-acc); }
@@ -2275,14 +2301,20 @@
   .ga-cap { border-bottom: 2px solid #a78bfa; }
   .ga-off { border-bottom: 2px solid #fbbf24; }
 
+  /* 按需展開明細抽屜 */
   .ges-drawer {
-    margin-top: 10px; padding: 11px; border-radius: 11px;
-    background: var(--g-subbg); border: 1px solid var(--g-bd); display: none;
+    padding: 10px 12px; border-radius: 10px;
+    background: var(--g-subbg); border: 1px solid var(--g-bd);
+    display: none; order: 4;
   }
   .ges-drawer.show { display: block; }
-  .ges-subtabs { display: flex; gap: 6px; margin-bottom: 8px; max-width: 420px; }
+  .ges-drawer-hd {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.2px; font-weight: 800; color: var(--g-acc); margin-bottom: 7px;
+  }
+  .ges-subtabs { display: flex; gap: 6px; margin-bottom: 8px; max-width: 360px; }
   .ges-subtab {
-    flex: 1; padding: 5px; border-radius: 7px; border: 1px solid var(--g-bd);
+    flex: 1; padding: 4px; border-radius: 7px; border: 1px solid var(--g-bd);
     background: var(--g-card); color: var(--g-mut); font-size: 11px; font-weight: 800; cursor: pointer;
   }
   .ges-subtab.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
@@ -2296,12 +2328,13 @@
     background: var(--g-deep); font-size: 11.2px; line-height: 1.55; display: none;
   }
   .ges-detail.show { display: block; }
-  .ges-svg { width: 100%; height: auto; display: block; max-height: 220px; }
-  .ges-note { font-size: 10.6px; color: var(--g-mut); margin-top: 5px; line-height: 1.45; }
+
+  .ges-svg { width: 100%; height: auto; display: block; }
+  .ges-note { font-size: 10.4px; color: var(--g-mut); margin-top: 4px; line-height: 1.4; }
 
   .ges-legacy-banner {
     margin-top: 10px; padding: 7px 12px; border-radius: 8px;
-    font-size: 11.3px; color: var(--g-mut);
+    font-size: 11.2px; color: var(--g-mut);
     background: rgba(245,158,11,0.10); border: 1px solid rgba(245,158,11,0.35);
     display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
   }
@@ -2314,14 +2347,49 @@
   }
   .ges-toast.show { opacity: 1; }
 
-  @media (min-width: 860px) {
-    #gem-easy-root { max-width: 1180px; padding: 14px 16px 10px; }
-    .ges-card { padding: 15px 18px; }
-    .ges-main-grid {
-      display: grid; grid-template-columns: 1.08fr 1fr; gap: 16px; align-items: stretch;
+  /* 桌面滿寬 4 欄精要儀表板 (>= 960px) */
+  @media (min-width: 960px) {
+    #gem-easy-root { max-width: 100%; padding: 12px 16px 8px; }
+    .ges-card {
+      padding: 13px 16px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      grid-template-areas:
+        "top actions"
+        "bento bento"
+        "drawer drawer";
+      gap: 10px 14px;
+      align-items: center;
     }
-    .ges-verdict-big { font-size: 21px; }
-    .ges-svg-narrow { max-width: 680px; margin: 0 auto; }
+    .ges-top {
+      grid-area: top; border-bottom: none; padding-bottom: 0; margin-bottom: 0;
+      justify-content: flex-start; gap: 10px;
+    }
+    .ges-actions {
+      grid-area: actions; display: flex; gap: 6px; align-items: center; flex-wrap: nowrap;
+    }
+    .ges-act { padding: 5px 10px; font-size: 11.2px; }
+    .ges-bento {
+      grid-area: bento;
+      display: grid;
+      grid-template-columns: 1.24fr 1.06fr 1.16fr 1.02fr;
+      gap: 10px;
+      align-items: stretch;
+      padding-top: 10px;
+      border-top: 1px solid var(--g-bd);
+    }
+    .ges-tile-pier, .ges-tile-week { display: flex; }
+    .ges-mobile-tabs { display: none; }
+    .ges-drawer { grid-area: drawer; }
+    .ges-verdict-big { font-size: 19.5px; }
+    .ges-svg-pier-desk { max-height: 146px; }
+    .ges-svg-week-desk { max-height: 106px; }
+  }
+
+  /* 中平板雙欄過渡 (720px ~ 959px) */
+  @media (min-width: 720px) and (max-width: 959px) {
+    #gem-easy-root { max-width: 100%; padding: 12px; }
+    .ges-bento { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   }
 </style>
 <script id="ges-script">
@@ -2333,7 +2401,6 @@
 
   let gData = null, gBrief = {}, gTab = "", gPier = "north";
   let isLight = lsGet("ges_theme", "dark") === "light";
-  // 使用新鍵 ges_v2_compact，預設收起舊版原文，避免舊測試狀態讓畫面重複疊加
   let isCompact = lsGet("ges_v2_compact", "1") === "1";
 
   const root = document.createElement("div");
@@ -2345,6 +2412,66 @@
     root.classList.toggle("ges-light", isLight);
     document.body.classList.toggle("ges-compact", isCompact);
     document.body.classList.toggle("ges-light-body", isLight);
+  }
+
+  // 動態對齊下方舊版主窗格的真實寬度與左右邊界
+  function syncWidthWithLegacy() {
+    if (window.innerWidth < 960) {
+      root.style.width = "";
+      root.style.maxWidth = "";
+      root.style.paddingLeft = "";
+      root.style.paddingRight = "";
+      root.style.marginLeft = "";
+      root.style.marginRight = "";
+      return;
+    }
+    if (!isCompact) {
+      const bcs = getComputedStyle(document.body);
+      const padL = parseFloat(bcs.paddingLeft) || 0;
+      const padR = parseFloat(bcs.paddingRight) || 0;
+      const bRect = document.body.getBoundingClientRect();
+      const innerLeft = bRect.left + padL + (parseFloat(bcs.borderLeftWidth) || 0);
+      const innerWidth = document.body.clientWidth - padL - padR;
+
+      const sibs = Array.from(document.body.children).filter((el) => {
+        if (el === root || el === toastEl) return false;
+        if (/^(SCRIPT|STYLE|LINK)$/i.test(el.tagName)) return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 420 && r.height > 18;
+      });
+      if (sibs.length > 0) {
+        const tr = sibs[0].getBoundingClientRect();
+        if (Math.abs(tr.width - innerWidth) <= 6) {
+          root.style.width = "100%";
+          root.style.maxWidth = "none";
+          root.style.paddingLeft = "0px";
+          root.style.paddingRight = "0px";
+          root.style.marginLeft = "0px";
+          root.style.marginRight = "0px";
+          return;
+        }
+        const leftGap = Math.max(0, Math.round(tr.left - innerLeft));
+        const rightGap = Math.max(0, Math.round((innerLeft + innerWidth) - tr.right));
+        root.style.width = Math.round(tr.width) + "px";
+        root.style.maxWidth = "100%";
+        root.style.paddingLeft = "0px";
+        root.style.paddingRight = "0px";
+        if (Math.abs(leftGap - rightGap) <= 8) {
+          root.style.marginLeft = "auto";
+          root.style.marginRight = "auto";
+        } else {
+          root.style.marginLeft = leftGap + "px";
+          root.style.marginRight = "0px";
+        }
+        return;
+      }
+    }
+    root.style.width = "100%";
+    root.style.maxWidth = "100%";
+    root.style.paddingLeft = "";
+    root.style.paddingRight = "";
+    root.style.marginLeft = "auto";
+    root.style.marginRight = "auto";
   }
 
   function toast(msg) {
@@ -2391,65 +2518,66 @@
            `<div class="ges-val${isBad ? " is-bad" : ""}">${esc(valTxt)}</div></div>`;
   }
 
-  function pierSvg(m, southLocked, side) {
-    const eta = Math.max(-0.4, Math.min(2.2, num(m.tide_eta) ?? 0.95));
-    const etaDisp = num(m.tide_eta);
+  function pierSvg(m, southLocked, side, extraCls) {
+    const etaRaw = num(m.tide_eta);
+    const eta = Math.max(-0.4, Math.min(2.2, etaRaw === null ? 0.95 : etaRaw));
+    const fbN = num(m.fb_north);
+    const fbBad = fbN !== null && fbN < 0.50;
     const yEl = (el) => Math.round(66 - el * 13.5);
     const yW = yEl(eta), yD = yEl(2.5), y0 = yEl(0);
     if (side === "north") {
       const yBed = yEl(-4.15), yToe = yEl(-3.5), yHull = Math.min(yBed - 4, yEl(eta - 1.85));
-      return `<svg class="ges-svg ges-svg-narrow" viewBox="0 0 380 156">` +
+      return `<svg class="ges-svg ${extraCls || ""}" viewBox="0 0 380 156" aria-label="北岸雙沉箱動態剖面">` +
         `<rect width="380" height="156" rx="8" fill="#040814"/>` +
         `<rect x="0" y="${yW}" width="318" height="${156 - yW}" fill="rgba(14,165,233,0.22)"/>` +
         `<line x1="6" y1="${y0}" x2="374" y2="${y0}" stroke="rgba(148,163,184,0.3)" stroke-dasharray="3,3"/>` +
         `<polygon points="0,156 0,${yEl(-4.6)} 130,${yBed} 214,${yToe} 318,${yEl(-0.4)} 380,${yEl(2.5)} 380,156" fill="#1e293b" stroke="#475569"/>` +
         `<rect x="166" y="${yD}" width="58" height="${yToe - yD}" fill="#334155" stroke="#94a3b8"/>` +
-        `<text x="195" y="${yD + 16}" fill="#f8fafc" font-size="8.5" font-weight="bold" text-anchor="middle">北岸沉箱</text>` +
+        `<text x="195" y="${yD + 16}" fill="#f8fafc" font-size="8.6" font-weight="bold" text-anchor="middle">北岸沉箱</text>` +
         `<rect x="224" y="${yEl(2.9) - 5}" width="112" height="5" fill="none" stroke="#fde047" stroke-width="1.6"/>` +
-        `<text x="280" y="${yEl(2.9) - 9}" fill="#fde047" font-size="8" font-weight="bold" text-anchor="middle">#1389橋 ≤50人</text>` +
+        `<text x="280" y="${yEl(2.9) - 9}" fill="#fde047" font-size="8.2" font-weight="bold" text-anchor="middle">#1389橋 ≤50人</text>` +
         `<polygon points="62,${yW - 9} 142,${yW - 9} 135,${yHull} 69,${yHull}" fill="#0284c7" stroke="#e0f2fe"/>` +
         `<line x1="102" y1="${yHull + 2}" x2="102" y2="${yBed - 2}" stroke="#34d399" stroke-width="2"/>` +
-        `<text x="102" y="${Math.round((yHull + yBed) / 2) + 3}" fill="#6ee7b7" font-size="9" font-weight="900" text-anchor="middle">UKC ${esc(m.ukc_north ?? "--")}m</text>` +
-        `<text x="8" y="${Math.max(13, yW - 4)}" fill="#7dd3fc" font-size="8.5">η=${etaDisp === null ? "--" : (etaDisp >= 0 ? "+" : "") + etaDisp.toFixed(2)}m｜FB ${esc(m.fb_north ?? "--")}m</text>` +
+        `<text x="102" y="${Math.round((yHull + yBed) / 2) + 3}" fill="#6ee7b7" font-size="9.2" font-weight="900" text-anchor="middle">UKC ${esc(m.ukc_north ?? "--")}m</text>` +
+        `<text x="8" y="${Math.max(13, yW - 4)}" fill="${fbBad ? "#fca5a5" : "#7dd3fc"}" font-size="8.6" font-weight="bold">η=${etaRaw === null ? "--" : (etaRaw >= 0 ? "+" : "") + etaRaw.toFixed(2)}m｜FB ${esc(m.fb_north ?? "--")}m${fbBad ? " 破防" : ""}</text>` +
       `</svg>`;
     }
     const bed = southLocked ? -2.76 : -3.65;
     const yBed = yEl(bed), yDes = yEl(-5.0), yHull = Math.min(yBed - 4, yEl(eta - 1.6));
-    return `<svg class="ges-svg ges-svg-narrow" viewBox="0 0 380 156">` +
+    return `<svg class="ges-svg ${extraCls || ""}" viewBox="0 0 380 156" aria-label="南岸沉箱動態剖面">` +
       `<rect width="380" height="156" rx="8" fill="#040814"/>` +
       `<rect x="0" y="${yW}" width="212" height="${156 - yW}" fill="rgba(14,165,233,0.2)"/>` +
       `<line x1="8" y1="${yDes}" x2="280" y2="${yDes}" stroke="#64748b" stroke-dasharray="3,3"/>` +
       `<polygon points="0,156 0,${yEl(-4.6)} 78,${yBed} 212,${yBed} 380,${yEl(2.4)} 380,156" fill="#422006" stroke="#d97706"/>` +
       (southLocked ? `<polygon points="158,${yBed - 9} 174,${yBed - 9} 179,${yBed + 3} 153,${yBed + 3}" fill="#dc2626"/>` +
-                     `<text x="166" y="${yBed - 12}" fill="#fca5a5" font-size="7.6" font-weight="bold" text-anchor="middle">40t塊</text>` : "") +
+                     `<text x="166" y="${yBed - 12}" fill="#fca5a5" font-size="7.8" font-weight="bold" text-anchor="middle">40t塊</text>` : "") +
       `<rect x="212" y="${yD}" width="102" height="${yDes - yD}" fill="#334155" stroke="#94a3b8"/>` +
-      `<text x="263" y="${yD + 16}" fill="#f8fafc" font-size="8.5" font-weight="bold" text-anchor="middle">南岸28m沉箱</text>` +
-      `<text x="263" y="${yD + 29}" fill="${southLocked ? "#fca5a5" : "#6ee7b7"}" font-size="7.8" text-anchor="middle">${southLocked ? "🔒 暴淤鎖定" : "🟢 開放"}</text>` +
+      `<text x="263" y="${yD + 16}" fill="#f8fafc" font-size="8.6" font-weight="bold" text-anchor="middle">南岸28m沉箱</text>` +
+      `<text x="263" y="${yD + 29}" fill="${southLocked ? "#fca5a5" : "#6ee7b7"}" font-size="7.9" text-anchor="middle">${southLocked ? "🔒 暴淤鎖定" : "🟢 開放"}</text>` +
       `<polygon points="56,${yW - 9} 130,${yW - 9} 123,${yHull} 63,${yHull}" fill="${southLocked ? "#7f1d1d" : "#0284c7"}" stroke="#fca5a5" stroke-dasharray="${southLocked ? "3,2" : "0"}"/>` +
       `<line x1="93" y1="${yHull + 2}" x2="93" y2="${yBed - 2}" stroke="${southLocked ? "#ef4444" : "#fbbf24"}" stroke-width="2"/>` +
-      `<text x="93" y="${Math.round((yHull + yBed) / 2) + 3}" fill="#fde047" font-size="9" font-weight="900" text-anchor="middle">UKC ${esc(m.ukc_south ?? "--")}m</text>` +
-      `<text x="8" y="${Math.max(13, yW - 4)}" fill="#fcd34d" font-size="8.4">淤床 EL.${bed.toFixed(2)}m｜ds=${esc(m.sato_ds_m ?? "--")}m</text>` +
+      `<text x="93" y="${Math.round((yHull + yBed) / 2) + 3}" fill="#fde047" font-size="9.2" font-weight="900" text-anchor="middle">UKC ${esc(m.ukc_south ?? "--")}m</text>` +
+      `<text x="8" y="${Math.max(13, yW - 4)}" fill="#fcd34d" font-size="8.5" font-weight="bold">淤床 EL.${bed.toFixed(2)}m｜ds=${esc(m.sato_ds_m ?? "--")}m</text>` +
     `</svg>`;
   }
 
-  function weekSvg(fore) {
+  function weekSvg(fore, extraCls) {
     if (!Array.isArray(fore) || !fore.length) return `<div class="ges-note">尚無多日預報資料。</div>`;
     const n = fore.length, step = 330 / Math.max(1, n), bw = Math.min(22, Math.max(10, Math.floor(step * 0.45)));
-    const maxH = Math.max(1.6, ...fore.map((r) => num(r.max_hs_pier_m) || 0)) * 1.18;
-    const yBase = 76, hMax = 52, yRed = yBase - Math.round((1.13 / maxH) * hMax);
-    let body = `<line x1="12" y1="${yRed}" x2="368" y2="${yRed}" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="3,2"/>` +
-               `<text x="366" y="${yRed - 3}" fill="#ef4444" font-size="7.8" font-weight="700" text-anchor="end">1.13m</text>`;
+    const maxH = Math.max(1.5, ...fore.map((r) => num(r.max_hs_pier_m) || 0)) * 1.18;
+    const yBase = 74, hMax = 52, yRed = yBase - Math.round((1.13 / maxH) * hMax);
+    let body = `<line x1="10" y1="${yRed}" x2="368" y2="${yRed}" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="3,2"/>` +
+               `<text x="366" y="${yRed - 3}" fill="#ef4444" font-size="8.2" font-weight="700" text-anchor="end">1.13m</text>`;
     fore.forEach((r, i) => {
       const cx = Math.round(28 + i * step + step * 0.35);
       const hp = num(r.max_hs_pier_m) || 0, tp = num(r.max_tp_s) || 0;
       const px = Math.max(3, Math.round((hp / maxH) * hMax));
       const col = (hp > 1.13 || tp >= 12) ? "#ef4444" : (hp >= 0.78 ? "#f59e0b" : "#10b981");
       body += `<rect x="${cx - bw / 2}" y="${yBase - px}" width="${bw}" height="${px}" rx="3" fill="${col}"/>` +
-              `<text x="${cx}" y="${yBase - px - 3}" fill="${isLight ? "#0f172a" : "#f8fafc"}" font-size="8" font-weight="700" text-anchor="middle">${hp}</text>` +
-              `<text x="${cx}" y="91" fill="${isLight ? "#475569" : "#94a3b8"}" font-size="8" text-anchor="middle">${esc((r.date || r.day_tag || "").split(" ")[0])}</text>`;
+              `<text x="${cx}" y="${yBase - px - 3}" fill="${isLight ? "#0f172a" : "#f8fafc"}" font-size="8.2" font-weight="700" text-anchor="middle">${hp}</text>` +
+              `<text x="${cx}" y="90" fill="${isLight ? "#475569" : "#94a3b8"}" font-size="8.2" text-anchor="middle">${esc((r.date || r.day_tag || "").split(" ")[0])}</text>`;
     });
-    return `<svg class="ges-svg ges-svg-narrow" viewBox="0 0 380 98">${body}</svg>` +
-           `<div class="ges-note" style="text-align:center;">北岸港池最大波高（紅線 1.13m）｜今日熱泉強酸峰：${esc((fore[0] || {}).milk_sea_acid_peak || (fore[0] || {}).milk_sea_peak || "--")}</div>`;
+    return `<svg class="ges-svg ${extraCls || ""}" viewBox="0 0 380 96" aria-label="未來七日港池波高趨勢">${body}</svg>`;
   }
 
   function renderDrawer() {
@@ -2464,27 +2592,33 @@
     const fore = ((gData.predictive_foresight || {}).forecast_72h_30min_scan) || [];
     const qm = gData.qimen_matrix || {};
     const southLocked = Boolean((gData._v67_evolution_state || {}).damage_lock_south_pier ?? true);
+    const closeBtn = `<button type="button" class="ges-mini-btn" data-act="close-dr">✕ 收合</button>`;
 
     if (gTab === "pier") {
       dr.innerHTML =
+        `<div class="ges-drawer-hd"><span>🏗️ 碼頭 L.W.O.S.T. 動態剖面</span>${closeBtn}</div>` +
         `<div class="ges-subtabs">` +
           `<button type="button" class="ges-subtab ${gPier === "north" ? "active" : ""}" data-pier="north">🟢 北岸雙沉箱</button>` +
           `<button type="button" class="ges-subtab ${gPier === "south" ? "active" : ""}" data-pier="south">🟠 南岸暴淤床</button>` +
-        `</div>` + pierSvg(m, southLocked, gPier);
+        `</div>` + pierSvg(m, southLocked, gPier, "");
       dr.querySelectorAll("[data-pier]").forEach((b) => b.addEventListener("click", () => { gPier = b.dataset.pier; renderDrawer(); }));
     } else if (gTab === "week") {
-      dr.innerHTML = weekSvg(fore);
+      dr.innerHTML =
+        `<div class="ges-drawer-hd"><span>📅 未來 7 日港池最大波高（紅線 1.13m）</span>${closeBtn}</div>` +
+        weekSvg(fore, "") +
+        `<div class="ges-note">今日熱泉強酸峰：${esc((fore[0] || {}).milk_sea_acid_peak || (fore[0] || {}).milk_sea_peak || "--")}</div>`;
     } else if (gTab === "fleet") {
       const nC = num(cnt.north_berth_vessels) || 0, sC = num(cnt.south_berth_vessels) || 0, gC = num(cnt.standby_vessels) || 0;
       const tot = Math.max(1, nC + sC + gC), circ = 2 * Math.PI * 14;
       dr.innerHTML =
+        `<div class="ges-drawer-hd"><span>⛴️ 船隊分流與 #1389 鋼桁架橋脈衝</span>${closeBtn}</div>` +
         `<div style="display:flex;align-items:center;gap:12px;">` +
           `<svg width="62" height="62" viewBox="0 0 36 36" style="flex-shrink:0;">` +
             `<circle cx="18" cy="18" r="14" fill="none" stroke="#ef4444" stroke-width="4.5"/>` +
             `<circle cx="18" cy="18" r="14" fill="none" stroke="#10b981" stroke-width="4.5" stroke-dasharray="${(((nC + sC) / tot) * circ).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 18 18)"/>` +
             `<text x="18" y="20.5" fill="${isLight ? "#0f172a" : "#f8fafc"}" font-size="8" font-weight="900" text-anchor="middle">${nC + sC}/${tot}</text>` +
           `</svg>` +
-          `<div style="font-size:11.6px;line-height:1.55;">北岸 <b>${nC}</b> 艘｜南岸 <b>${sC}</b> 艘｜待命 <b>${gC}</b> 艘<div style="color:#f59e0b;font-size:10.6px;">#1389引橋 ≤50人脈衝｜點船名看明細</div></div>` +
+          `<div style="font-size:11.6px;line-height:1.55;">北岸 <b>${nC}</b> 艘｜南岸 <b>${sC}</b> 艘｜待命 <b>${gC}</b> 艘<div style="color:#f59e0b;font-size:10.6px;">#1389引橋：每批 ≤50 人脈衝放行｜點船名看明細</div></div>` +
         `</div>` +
         `<div class="ges-chips">${roster.map((v, i) => {
           const cl = String(v.assignment || "").includes("🟢") ? "gp-ok" : (String(v.assignment || "").includes("🟡") ? "gp-warn" : "gp-bad");
@@ -2493,7 +2627,7 @@
       dr.querySelectorAll("[data-vi]").forEach((ch) => ch.addEventListener("click", () => {
         const v = roster[+ch.dataset.vi], box = dr.querySelector(".ges-detail");
         if (!v || !box) return;
-        box.innerHTML = `<b>${esc(v.name)}</b>｜載客 ${esc(v.pax_max)} 人｜吃水 ${esc(v.draft_actual_m)}m｜橫搖 ${esc(v.roll_north_deg)}°/${esc(v.roll_limit_deg)}°｜UKC ${esc(v.ukc_m)}m`;
+        box.innerHTML = `<b>${esc(v.name)}</b>｜載客 ${esc(v.pax_max)} 人｜吃水 ${esc(v.draft_actual_m)}m｜橫搖 ${esc(v.roll_north_deg)}°/${esc(v.roll_limit_deg)}°｜UKC ${esc(v.ukc_m)}m｜${esc(v.speed_rule || "")}`;
         box.classList.add("show");
       }));
     } else if (gTab === "qimen") {
@@ -2501,16 +2635,21 @@
       const c = qv.map((x) => Math.max(0.1, Math.min(0.95, Number(x) || 0.5)));
       const pts = `50,${(50 - c[0] * 38).toFixed(1)} ${(50 + c[1] * 38).toFixed(1)},50 50,${(50 + c[2] * 38).toFixed(1)} ${(50 - c[3] * 38).toFixed(1)},50`;
       dr.innerHTML =
-        `<div style="display:flex;align-items:center;gap:12px;">` +
-          `<svg width="78" height="78" viewBox="0 0 100 100" style="flex-shrink:0;">` +
+        `<div class="ges-drawer-hd"><span>☯️ 奇門四盤張量與 14D RL 權重</span>${closeBtn}</div>` +
+        `<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">` +
+          `<svg width="82" height="82" viewBox="0 0 100 100" style="flex-shrink:0;">` +
             `<polygon points="50,12 88,50 50,88 12,50" fill="none" stroke="rgba(168,85,247,0.35)"/>` +
             `<polygon points="${pts}" fill="rgba(168,85,247,0.35)" stroke="#a855f7" stroke-width="2"/>` +
             `<text x="50" y="9" fill="#c084fc" font-size="8.5" text-anchor="middle">天</text><text x="95" y="53" fill="#10b981" font-size="8.5" text-anchor="middle">地</text>` +
             `<text x="50" y="98" fill="#f59e0b" font-size="8.5" text-anchor="middle">人</text><text x="5" y="53" fill="#0ea5e9" font-size="8.5" text-anchor="middle">神</text>` +
           `</svg>` +
-          `<div style="font-size:11.4px;line-height:1.6;"><b>${esc(qm.qimen_summary || "--")}</b><br/>綜合權重 W＝<b>${esc(qm.w_qimen ?? "--")}</b><br/>天 ${c[0]}｜地 ${c[1]}｜人 ${c[2]}｜神 ${c[3]}</div>` +
+          `<div style="font-size:11.4px;line-height:1.65;"><b>${esc(qm.qimen_summary || "--")}</b>｜綜合權重 W＝<b>${esc(qm.w_qimen ?? "--")}</b><br/>` +
+          `天盤：${esc(qm.qimen_heaven || c[0])}<br/>地盤：${esc(qm.qimen_earth || c[1])}<br/>` +
+          `人盤：${esc(qm.qimen_gate || c[2])}｜神盤：${esc(qm.qimen_deity || c[3])}</div>` +
         `</div>`;
     }
+    const cb = dr.querySelector('[data-act="close-dr"]');
+    if (cb) cb.addEventListener("click", () => { gTab = ""; renderUI(); });
   }
 
   function renderUI() {
@@ -2519,6 +2658,10 @@
     const m = d.metrics || {};
     const vd = d.v67_tactical_verdict || {};
     const cnt = (d.vessel_dispatch_unified || {}).summary_counts || {};
+    const fore = ((d.predictive_foresight || {}).forecast_72h_30min_scan) || [];
+    const qm = gData ? (gData.qimen_matrix || {}) : {};
+    const audScore = (d.spec_self_audit || {}).score;
+
     const pv = num(m.p_veto);
     const pvPct = pv === null ? 0 : Math.min(100, Math.max(0, Math.round(pv * 100)));
     const pvCol = pvPct >= 78 ? "#ef4444" : (pvPct >= 22 ? "#f59e0b" : "#10b981");
@@ -2527,7 +2670,6 @@
     const hsPier = num(m.hs_pier_north), tp = num(m.tp), weff = num(m.weff), ukcN = num(m.ukc_north), fbN = num(m.fb_north);
     const southLocked = Boolean((d._v67_evolution_state || {}).damage_lock_south_pier ?? true);
 
-    // 直接組出白話觸發原因，徹底解決「4 條綠棒卻 100% 紅燈」的困惑
     const reasons = [];
     if (decCode === "Action 0-INST") reasons.push("冬令/週三例行封島");
     if (hsPier !== null && hsPier > 1.13) reasons.push(`港池波 ${hsPier}m > 1.13m`);
@@ -2538,9 +2680,13 @@
     const hasPhysBreak = (hsPier !== null && hsPier > 1.13) || (tp !== null && tp >= 12.0) || (weff !== null && weff > 10.17) || (fbN !== null && fbN < 0.50) || (ukcN !== null && ukcN < 1.50);
     const reasonText = reasons.length ? ("觸發：" + reasons.join("・")) : "各項水理均於安全範圍內";
 
+    const subWin = vd.time_window || gBrief.action_short || "";
+    const nC = num(cnt.north_berth_vessels) || 0, sC = num(cnt.south_berth_vessels) || 0, totC = num(cnt.total_roster_vessels) || 0;
+
     const pills = [];
     if (m.tide_eta != null) pills.push(`<span class="ges-pill">潮位 ${m.tide_eta >= 0 ? "+" : ""}${m.tide_eta}m</span>`);
-    if (cnt.total_roster_vessels) pills.push(`<span class="ges-pill">船席 ${(cnt.north_berth_vessels || 0) + (cnt.south_berth_vessels || 0)}/${cnt.total_roster_vessels}</span>`);
+    if (totC > 0) pills.push(`<span class="ges-pill">船席 ${nC + sC}/${totC}</span>`);
+    if (!subWin.includes("五福") && m.wufu_curve_vmax_kts != null) pills.push(`<span class="ges-pill">五福 ≤${m.wufu_curve_vmax_kts}kt</span>`);
     if (southLocked) pills.push(`<span class="ges-pill gp-warn">南岸鎖定</span>`);
     if (m.north_helipad_ready === false) pills.push(`<span class="ges-pill gp-warn">停機坪受限</span>`);
     if (num(m.mooring_snap_index) !== null && m.mooring_snap_index >= 1.35) pills.push(`<span class="ges-pill gp-bad">斷纜警戒</span>`);
@@ -2548,22 +2694,24 @@
     if (num(m.wave_6h_growth_ratio) !== null && m.wave_6h_growth_ratio >= 2.0) pills.push(`<span class="ges-pill gp-bad">6h瘋狗浪</span>`);
     if (num(m.heat_index_c) !== null && m.heat_index_c >= 37.0) pills.push(`<span class="ges-pill gp-warn">401酷熱</span>`);
 
-    const subWin = vd.time_window || gBrief.action_short || "";
     const updTime = (d.updated_at || "").slice(11, 16) || "--:--";
+    const qmShort = qm.qimen_summary ? String(qm.qimen_summary).split("｜").slice(0, 2).join("·") : "奇門四盤";
+    const milkPeak = (fore[0] || {}).milk_sea_acid_peak || (fore[0] || {}).milk_sea_peak || "--";
 
     root.innerHTML =
       `<div class="ges-card">` +
         `<div class="ges-top">` +
-          `<div class="ges-brand">🐢 龜山島戰術摘要 <span class="ges-time-tag">資料 ${esc(updTime)}</span></div>` +
+          `<div class="ges-brand">🐢 龜山島戰術儀表板 <span class="ges-tag">資料 ${esc(updTime)}</span>${audScore ? `<span class="ges-tag ok">自檢 ${esc(audScore)}</span>` : ""}</div>` +
           `<div class="ges-top-tools">` +
             `<button type="button" class="ges-mini-btn${!isCompact ? " on" : ""}" data-act="raw">${isCompact ? "舊版原文" : "隱藏原文"}</button>` +
             `<button type="button" class="ges-mini-btn" data-act="theme">${isLight ? "🌙 深色" : "☀️ 戶外"}</button>` +
-            `<a class="ges-mini-btn" href="./index.html?view=desktop">🖥️ 電腦版</a>` +
+            `<a class="ges-mini-btn" href="./index.html?view=desktop">🖥️ 旗艦版</a>` +
           `</div>` +
         `</div>` +
-        `<div class="ges-main-grid">` +
-          `<div class="ges-col">` +
-            `<div class="ges-hero" style="border-left-color:${vInfo.clr};">` +
+        `<div class="ges-bento">` +
+          /* Tile 1: 核心裁定與水理風險 */
+          `<div class="ges-tile ges-tile-verdict" style="border-left-color:${vInfo.clr};">` +
+            `<div class="ges-hero-row">` +
               `<div style="flex:1;min-width:0;">` +
                 `<div class="ges-verdict-big">${esc(vInfo.title)}</div>` +
                 `<div class="ges-verdict-sub">${esc(subWin || vInfo.sub)}</div>` +
@@ -2579,36 +2727,62 @@
               `</div>` +
             `</div>` +
             `<div class="ges-pills">${pills.join("")}</div>` +
-            `<div class="ges-actions">` +
-              `<button type="button" class="ges-act ga-sync" data-act="sync">🔄 更新</button>` +
-              `<button type="button" class="ges-act ga-exec" data-act="exec">📄 長官</button>` +
-              `<button type="button" class="ges-act ga-cap" data-act="cap">⚓ 船家</button>` +
-              `<button type="button" class="ges-act ga-off" data-act="off">📣 官網</button>` +
-            `</div>` +
           `</div>` +
-          `<div class="ges-col">` +
-            `<div class="ges-panel">` +
-              `<div class="ges-cap"><span>五項硬紅線負載（越滿越危險）</span><span>外海 ${esc(m.hs ?? "--")}m / ${esc(m.tp ?? "--")}s</span></div>` +
+          /* Tile 2: 五項硬紅線 */
+          `<div class="ges-tile">` +
+            `<div class="ges-tile-hd"><span class="hl">五項硬紅線（越滿越危險）</span><span>外海 ${esc(m.hs ?? "--")}m / ${esc(m.tp ?? "--")}s</span></div>` +
+            `<div class="ges-bars">` +
               barHtml("港池波", hsPier === null ? 0 : hsPier / 1.13, hsPier === null ? "--" : `${hsPier} / 1.13m`, hsPier !== null && hsPier > 1.13) +
               barHtml("長浪Tp", tp === null ? 0 : tp / 12.0, tp === null ? "--" : `${tp} / 12.0s`, tp !== null && tp >= 12.0) +
               barHtml("有效風", weff === null ? 0 : weff / 10.17, weff === null ? "--" : `${weff} / 10.2`, weff !== null && weff > 10.17) +
               barHtml("北岸乾舷", fbN === null ? 0 : (fbN < 0.50 ? 1.0 : Math.max(0.05, (2.0 - fbN) / 1.50)), fbN === null ? "--" : (fbN < 0.50 ? `${fbN}m 破防` : `${fbN}m (≥0.5)`), fbN !== null && fbN < 0.50) +
               barHtml("北岸裕深", ukcN === null ? 0 : (ukcN < 1.50 ? 1.0 : Math.max(0.05, (3.5 - ukcN) / 2.00)), ukcN === null ? "--" : (ukcN < 1.50 ? `${ukcN}m 破防` : `${ukcN}m (≥1.5)`), ukcN !== null && ukcN < 1.50) +
             `</div>` +
-            `<div class="ges-tabs">` +
-              `<button type="button" class="ges-tab ${gTab === "pier" ? "active" : ""}" data-tab="pier">剖面</button>` +
-              `<button type="button" class="ges-tab ${gTab === "week" ? "active" : ""}" data-tab="week">7日</button>` +
-              `<button type="button" class="ges-tab ${gTab === "fleet" ? "active" : ""}" data-tab="fleet">船隊</button>` +
-              `<button type="button" class="ges-tab ${gTab === "qimen" ? "active" : ""}" data-tab="qimen">奇門</button>` +
+          `</div>` +
+          /* Tile 3: 碼頭動態剖面（桌面常駐） */
+          `<div class="ges-tile ges-tile-pier">` +
+            `<div class="ges-tile-hd">` +
+              `<span class="hl">碼頭 L.W.O.S.T. 剖面</span>` +
+              `<span class="ges-switch">` +
+                `<button type="button" class="ges-sw-btn ${gPier === "north" ? "active" : ""}" data-dpier="north">北岸</button>` +
+                `<button type="button" class="ges-sw-btn ${gPier === "south" ? "active" : ""}" data-dpier="south">南岸</button>` +
+              `</span>` +
+            `</div>` +
+            pierSvg(m, southLocked, gPier, "ges-svg-pier-desk") +
+          `</div>` +
+          /* Tile 4: 7日波高趨勢 + 船隊/奇門點擊入口（桌面常駐） */
+          `<div class="ges-tile ges-tile-week">` +
+            `<div class="ges-tile-hd"><span class="hl">${fore.length || 7} 日港池波高</span><span>熱泉峰 ${esc(milkPeak)}</span></div>` +
+            weekSvg(fore, "ges-svg-week-desk") +
+            `<div class="ges-mini-foot">` +
+              `<button type="button" class="ges-foot-btn ${gTab === "fleet" ? "active" : ""}" data-tab="fleet">⛴️ 船隊 ${totC ? (nC + sC) + "/" + totC : "--"} ▾</button>` +
+              `<button type="button" class="ges-foot-btn ${gTab === "qimen" ? "active" : ""}" data-tab="qimen">☯️ ${esc(qmShort)} ▾</button>` +
             `</div>` +
           `</div>` +
         `</div>` +
+        /* 手機單欄分頁列 */
+        `<div class="ges-mobile-tabs">` +
+          `<button type="button" class="ges-tab ${gTab === "pier" ? "active" : ""}" data-tab="pier">剖面</button>` +
+          `<button type="button" class="ges-tab ${gTab === "week" ? "active" : ""}" data-tab="week">7日</button>` +
+          `<button type="button" class="ges-tab ${gTab === "fleet" ? "active" : ""}" data-tab="fleet">船隊</button>` +
+          `<button type="button" class="ges-tab ${gTab === "qimen" ? "active" : ""}" data-tab="qimen">奇門</button>` +
+        `</div>` +
         `<div class="ges-drawer"></div>` +
+        `<div class="ges-actions">` +
+          `<button type="button" class="ges-act ga-sync" data-act="sync">🔄 更新</button>` +
+          `<button type="button" class="ges-act ga-exec" data-act="exec">📄 長官</button>` +
+          `<button type="button" class="ges-act ga-cap" data-act="cap">⚓ 船家</button>` +
+          `<button type="button" class="ges-act ga-off" data-act="off">📣 官網</button>` +
+        `</div>` +
       `</div>` +
       (!isCompact
-        ? `<div class="ges-legacy-banner"><span>⚠️ 以下為舊版經典原文（僅供覆寫表單／爬蟲對照；舊區字樣如 V66.5 或 P_veto=0.05 可能與上方 V70.4 資料不同步）</span><button type="button" class="ges-mini-btn" data-act="raw-hide">▲ 收起原文</button></div>`
+        ? `<div class="ges-legacy-banner"><span>⚠️ 以下為舊版經典原文（供覆寫表單／爬蟲對照；舊區字樣如 V66.5 或 P_veto=0.05 可能與上方 V70.4 資料不同步）</span><button type="button" class="ges-mini-btn" data-act="raw-hide">▲ 收起原文</button></div>`
         : "");
 
+    root.querySelectorAll("[data-dpier]").forEach((btn) => btn.addEventListener("click", () => {
+      gPier = btn.dataset.dpier;
+      renderUI();
+    }));
     root.querySelectorAll("[data-tab]").forEach((btn) => btn.addEventListener("click", () => {
       gTab = (gTab === btn.dataset.tab) ? "" : btn.dataset.tab;
       renderUI();
@@ -2630,6 +2804,8 @@
     root.querySelector('[data-act="off"]').addEventListener("click", () => copyMemo("sop_official_notice", "官網通報"));
 
     renderDrawer();
+    syncWidthWithLegacy();
+    setTimeout(syncWidthWithLegacy, 180);
   }
 
   async function fetchAndRender(showToast) {
@@ -2651,6 +2827,7 @@
   function mount() {
     document.body.insertBefore(root, document.body.firstChild);
     document.body.appendChild(toastEl);
+    window.addEventListener("resize", syncWidthWithLegacy);
     renderUI();
     fetchAndRender(false);
     setInterval(() => fetchAndRender(false), 60000);
