@@ -2167,5 +2167,508 @@
 <!-- GEM-DUAL-AND-RADAR-SYNC-END -->
 
 <a href="./index.html?view=desktop" style="position:fixed;bottom:14px;right:14px;z-index:9999;background:#0284c7;color:#fff;padding:8px 12px;border-radius:99px;font-size:12px;font-weight:700;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,0.35);">🖥️ 電腦旗艦版</a>
+<!-- GEM-CLASSIC-SVG-ENHANCER-START -->
+<style id="gem-cs-style">
+  .gcs-box {
+    --gcs-bg: rgba(15, 23, 42, 0.55);
+    --gcs-deep: rgba(4, 8, 20, 0.85);
+    --gcs-bd: rgba(56, 189, 248, 0.28);
+    --gcs-txt: #e2e8f0;
+    --gcs-sub: #94a3b8;
+    --gcs-acc: #38bdf8;
+    margin: 8px 0 10px;
+    padding: 9px 10px;
+    border: 1px solid var(--gcs-bd);
+    border-radius: 10px;
+    background: var(--gcs-bg);
+    color: var(--gcs-txt);
+    font-family: "Noto Sans TC", system-ui, -apple-system, sans-serif;
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .gcs-box.gcs-light {
+    --gcs-bg: rgba(248, 250, 252, 0.96);
+    --gcs-deep: rgba(226, 232, 240, 0.92);
+    --gcs-bd: rgba(14, 116, 144, 0.28);
+    --gcs-txt: #0f172a;
+    --gcs-sub: #475569;
+    --gcs-acc: #0369a1;
+  }
+  .gcs-box * { box-sizing: border-box; }
+  .gcs-hd {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap; font-size: 12px; font-weight: 800; color: var(--gcs-acc);
+  }
+  .gcs-btn {
+    border: 1px solid var(--gcs-bd); background: transparent; color: var(--gcs-sub);
+    border-radius: 99px; padding: 2px 8px; font-size: 10.5px; font-weight: 700; cursor: pointer;
+    white-space: nowrap;
+  }
+  .gcs-body { margin-top: 8px; }
+  .gcs-body.gcs-hide { display: none; }
+  .gcs-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .gcs-col { flex: 1; min-width: 155px; }
+  .gcs-m { margin-bottom: 5px; }
+  .gcs-m:last-child { margin-bottom: 0; }
+  .gcs-ml { display: flex; justify-content: space-between; font-size: 10.8px; color: var(--gcs-sub); gap: 6px; }
+  .gcs-ml b { color: var(--gcs-txt); white-space: nowrap; }
+  .gcs-mt { height: 6px; background: var(--gcs-deep); border-radius: 99px; overflow: hidden; margin-top: 2px; }
+  .gcs-mf { height: 100%; border-radius: 99px; transition: width 0.35s ease; }
+  .gcs-tabs { display: flex; gap: 6px; margin-bottom: 7px; }
+  .gcs-tab {
+    flex: 1; padding: 5px 6px; border-radius: 7px; border: 1px solid var(--gcs-bd);
+    background: var(--gcs-deep); color: var(--gcs-sub); font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+  .gcs-tab.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .gcs-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+  .gcs-chip {
+    padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 800;
+    background: var(--gcs-deep); border: 1px solid rgba(148,163,184,0.32); cursor: pointer;
+  }
+  .gcs-ok { color: #10b981; border-color: rgba(16,185,129,0.55); }
+  .gcs-warn { color: #f59e0b; border-color: rgba(245,158,11,0.55); }
+  .gcs-bad { color: #ef4444; border-color: rgba(239,68,68,0.6); }
+  .gcs-detail {
+    margin-top: 7px; padding: 7px 9px; border-radius: 7px; background: var(--gcs-deep);
+    font-size: 11px; line-height: 1.55; color: var(--gcs-txt); display: none;
+  }
+  .gcs-detail.show { display: block; }
+  .gcs-note { font-size: 10.5px; color: var(--gcs-sub); margin-top: 5px; line-height: 1.45; }
+  #gem-cs-dock { margin: 10px auto; max-width: 1200px; padding: 0 8px; }
+  #gem-cs-dock > details {
+    border: 1px solid rgba(56,189,248,0.35); border-radius: 10px; padding: 6px 10px;
+    background: rgba(15,23,42,0.45);
+  }
+  #gem-cs-dock.gcs-light > details { background: rgba(248,250,252,0.92); color: #0f172a; }
+  #gem-cs-dock summary { cursor: pointer; font-size: 12.5px; font-weight: 800; color: #38bdf8; }
+  #gem-cs-dock.gcs-light summary { color: #0369a1; }
+  .gcs-svg { width: 100%; height: auto; display: block; }
+</style>
+<script id="gem-cs-script">
+(function () {
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+
+  function detectLightTheme() {
+    const parseRgb = (s) => {
+      const m = String(s || "").match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?\)/);
+      if (!m) return null;
+      return { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] };
+    };
+    const lum = (c) => (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255;
+    const cs = getComputedStyle(document.body || document.documentElement);
+    const bg = parseRgb(cs.backgroundColor);
+    if (bg && bg.a >= 0.5) return lum(bg) > 0.55;
+    const fg = parseRgb(cs.color);
+    return fg ? lum(fg) < 0.45 : false;
+  }
+
+  function barRow(label, valTxt, val, limit) {
+    const v = num(val);
+    const pct = (v === null || !limit) ? 0 : Math.min(100, Math.max(3, Math.round((v / limit) * 100)));
+    const col = pct >= 95 ? "#ef4444" : (pct >= 72 ? "#f59e0b" : "#10b981");
+    return `<div class="gcs-m"><div class="gcs-ml"><span>${esc(label)}</span><b>${esc(valTxt)}</b></div>` +
+           `<div class="gcs-mt"><div class="gcs-mf" style="width:${pct}%;background:${col};"></div></div></div>`;
+  }
+
+  function radarSvg(loadsPct, isLight) {
+    const labels = ["波能", "長浪", "風壓", "越浪", "裕深", "漂砂"];
+    const cx = 90, cy = 80, R = 50;
+    const pt = (i, r) => {
+      const a = (-90 + i * 60) * Math.PI / 180;
+      const d = R * Math.min(1.08, Math.max(0.08, r));
+      return [(cx + d * Math.cos(a)).toFixed(1), (cy + d * Math.sin(a)).toFixed(1)];
+    };
+    const poly = (arr) => arr.map((v, i) => pt(i, v).join(",")).join(" ");
+    const mx = Math.max(...loadsPct);
+    const col = mx >= 95 ? "#ef4444" : (mx >= 72 ? "#f59e0b" : "#0ea5e9");
+    const txtCol = isLight ? "#334155" : "#cbd5e1";
+    const axes = labels.map((lb, i) => {
+      const [x, y] = pt(i, 1.0);
+      const [lx, ly] = pt(i, 1.30);
+      return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(148,163,184,0.32)" stroke-width="1"/>` +
+             `<text x="${lx}" y="${(+ly + 3).toFixed(1)}" fill="${txtCol}" font-size="9" font-weight="700" text-anchor="middle">${lb}</text>`;
+    }).join("");
+    const dots = loadsPct.map((p, i) => {
+      const [dx, dy] = pt(i, p / 100);
+      return `<circle cx="${dx}" cy="${dy}" r="2.7" fill="${col}"/>`;
+    }).join("");
+    return `<svg class="gcs-svg" style="max-width:175px;flex-shrink:0;" viewBox="0 0 180 160" aria-label="六維港灣防線雷達圖">` +
+           `<polygon points="${poly([1,1,1,1,1,1])}" fill="rgba(239,68,68,0.06)" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="3,2"/>` +
+           `<polygon points="${poly([0.72,0.72,0.72,0.72,0.72,0.72])}" fill="none" stroke="#f59e0b" stroke-width="1" stroke-dasharray="2,2"/>` +
+           `<polygon points="${poly([0.4,0.4,0.4,0.4,0.4,0.4])}" fill="none" stroke="rgba(148,163,184,0.22)"/>` +
+           axes +
+           `<polygon points="${poly(loadsPct.map(p => p / 100))}" fill="${col}3d" stroke="${col}" stroke-width="2"/>` +
+           dots + `</svg>`;
+  }
+
+  function pierSvg(m, southLocked, side) {
+    const etaRaw = num(m.tide_eta);
+    const eta = etaRaw === null ? 0.95 : etaRaw;
+    const etaVis = Math.max(-0.4, Math.min(2.2, eta));
+    const yEl = (el) => Math.round(75 - el * 16.0);
+    const yW = yEl(etaVis), yDeck = yEl(2.50), yZero = yEl(0.0);
+    if (side === "north") {
+      const yBed = yEl(-4.15), yToe = yEl(-3.50), yBridge = yEl(2.90);
+      const yHull = Math.min(yBed - 4, yEl(etaVis - 1.85));
+      const ukcTxt = num(m.ukc_north) === null ? "--" : m.ukc_north + "m";
+      const fbTxt = num(m.fb_north) === null ? "--" : m.fb_north + "m";
+      return `<svg class="gcs-svg" viewBox="0 0 420 178" aria-label="北岸雙沉箱動態剖面">` +
+        `<rect width="420" height="178" rx="8" fill="#040814"/>` +
+        `<rect x="0" y="${yW}" width="352" height="${178 - yW}" fill="rgba(14,165,233,0.22)"/>` +
+        `<line x1="8" y1="${yZero}" x2="412" y2="${yZero}" stroke="rgba(148,163,184,0.3)" stroke-dasharray="3,3"/>` +
+        `<text x="10" y="${yZero - 3}" fill="#64748b" font-size="8">L.W.O.S.T. ±0.0m</text>` +
+        `<polygon points="0,178 0,${yEl(-4.6)} 145,${yBed} 238,${yToe} 345,${yEl(-0.5)} 380,${yEl(2.6)} 420,${yEl(2.6)} 420,178" fill="#1e293b" stroke="#475569"/>` +
+        `<rect x="182" y="${yDeck}" width="66" height="${yToe - yDeck}" fill="#334155" stroke="#94a3b8" stroke-width="1.3"/>` +
+        `<text x="215" y="${yDeck + 17}" fill="#f8fafc" font-size="9" font-weight="bold" text-anchor="middle">北岸雙沉箱</text>` +
+        `<text x="215" y="${yDeck + 29}" fill="#cbd5e1" font-size="7.8" text-anchor="middle">+2.5 / -3.5m</text>` +
+        `<rect x="248" y="${yBridge - 5}" width="126" height="6" fill="none" stroke="#fde047" stroke-width="1.7"/>` +
+        `<text x="311" y="${yBridge - 9}" fill="#fde047" font-size="8.3" font-weight="bold" text-anchor="middle">#1389橋 (≤50人/批)</text>` +
+        `<text x="315" y="156" fill="#38bdf8" font-size="8">通水零淤積</text>` +
+        `<polygon points="72,${yW - 10} 158,${yW - 10} 150,${yHull} 80,${yHull}" fill="#0284c7" stroke="#e0f2fe" stroke-width="1.3"/>` +
+        `<text x="115" y="${yW - 1}" fill="#fff" font-size="8" font-weight="bold" text-anchor="middle">客船 1.85m</text>` +
+        `<line x1="115" y1="${yHull + 2}" x2="115" y2="${yBed - 2}" stroke="#34d399" stroke-width="2"/>` +
+        `<text x="115" y="${Math.round((yHull + yBed) / 2) + 3}" fill="#6ee7b7" font-size="9.5" font-weight="900" text-anchor="middle">UKC ${esc(ukcTxt)}</text>` +
+        `<text x="10" y="${Math.max(14, yW - 5)}" fill="#7dd3fc" font-size="8.8" font-weight="bold">η=${eta >= 0 ? "+" : ""}${eta.toFixed(2)}m｜FB ${esc(fbTxt)}</text>` +
+      `</svg>`;
+    }
+    const bedEl = southLocked ? -2.76 : -3.65;
+    const yBed = yEl(bedEl), yDesign = yEl(-5.0), yHull = Math.min(yBed - 4, yEl(etaVis - 1.60));
+    const dsVal = num(m.sato_ds_m);
+    const ySato = dsVal === null ? null : Math.max(yW + 6, Math.min(168, yEl(etaVis - dsVal)));
+    const ukcSTxt = num(m.ukc_south) === null ? "--" : m.ukc_south + "m";
+    return `<svg class="gcs-svg" viewBox="0 0 420 178" aria-label="南岸沉箱與暴淤剖面">` +
+      `<rect width="420" height="178" rx="8" fill="#040814"/>` +
+      `<rect x="0" y="${yW}" width="234" height="${178 - yW}" fill="rgba(14,165,233,0.20)"/>` +
+      `<line x1="10" y1="${yDesign}" x2="310" y2="${yDesign}" stroke="#64748b" stroke-dasharray="4,3"/>` +
+      `<text x="14" y="${yDesign + 11}" fill="#64748b" font-size="8">原設計底 EL.-5.00m</text>` +
+      `<polygon points="0,178 0,${yEl(-4.6)} 86,${yBed} 234,${yBed} 420,${yEl(2.4)} 420,178" fill="#422006" stroke="#d97706" stroke-width="1.4"/>` +
+      (southLocked ? `<polygon points="174,${yBed - 11} 192,${yBed - 11} 198,${yBed + 4} 168,${yBed + 4}" fill="#dc2626"/>` +
+                     `<text x="183" y="${yBed - 15}" fill="#fca5a5" font-size="8" font-weight="bold" text-anchor="middle">40t消波塊</text>` : "") +
+      (ySato !== null ? `<line x1="10" y1="${ySato}" x2="228" y2="${ySato}" stroke="#fbbf24" stroke-dasharray="2,2"/>` +
+                        `<text x="12" y="${ySato - 3}" fill="#fcd34d" font-size="8">Sato ds=${dsVal}m</text>` : "") +
+      `<rect x="234" y="${yDeck}" width="114" height="${yDesign - yDeck}" fill="#334155" stroke="#94a3b8" stroke-width="1.3"/>` +
+      `<rect x="348" y="${yDeck}" width="72" height="${178 - yDeck}" fill="#1e293b"/>` +
+      `<circle cx="232" cy="${yEl(0.8)}" r="6" fill="#0f172a" stroke="#fde047" stroke-width="1.8"/>` +
+      `<text x="223" y="${yEl(1.6) - 2}" fill="#fde047" font-size="7.6" text-anchor="end">護舷+1.6m</text>` +
+      `<text x="291" y="${yDeck + 17}" fill="#f8fafc" font-size="9" font-weight="bold" text-anchor="middle">南岸28m沉箱</text>` +
+      `<text x="291" y="${yDeck + 30}" fill="${southLocked ? "#fca5a5" : "#6ee7b7"}" font-size="8" text-anchor="middle">${southLocked ? "🔒 暴淤防撞鎖" : "🟢 清淤備援開放"}</text>` +
+      `<polygon points="62,${yW - 10} 144,${yW - 10} 136,${yHull} 70,${yHull}" fill="${southLocked ? "#7f1d1d" : "#0284c7"}" stroke="#fca5a5" stroke-dasharray="${southLocked ? "3,2" : "0"}"/>` +
+      `<line x1="103" y1="${yHull + 2}" x2="103" y2="${yBed - 2}" stroke="${southLocked ? "#ef4444" : "#fbbf24"}" stroke-width="2"/>` +
+      `<text x="103" y="${Math.round((yHull + yBed) / 2) + 3}" fill="#fde047" font-size="9" font-weight="900" text-anchor="middle">UKC ${esc(ukcSTxt)}</text>` +
+      `<text x="10" y="${Math.max(14, yW - 5)}" fill="#fcd34d" font-size="8.6" font-weight="bold">淤床 EL.${bedEl.toFixed(2)}m｜η=${eta >= 0 ? "+" : ""}${eta.toFixed(2)}m</text>` +
+    `</svg>`;
+  }
+
+  function forecastSvg(fore, sents, m, isLight) {
+    if (!Array.isArray(fore) || !fore.length) return `<div class="gcs-note">尚無多日預報陣列資料。</div>`;
+    const n = fore.length;
+    const step = 340 / Math.max(1, n);
+    const bw = Math.min(18, Math.max(8, Math.floor(step * 0.30)));
+    const maxVal = Math.max(1.8, ...fore.map((r) => num(r.max_hs_m) || 0)) * 1.15;
+    const maxTp = Math.max(13.0, ...fore.map((r) => num(r.max_tp_s) || 0));
+    const yBase = 88, plotH = 60;
+    const yRed = yBase - Math.round((1.13 / maxVal) * plotH);
+    const lblCol = isLight ? "#475569" : "#94a3b8";
+    const valCol = isLight ? "#0f172a" : "#f8fafc";
+    let body = `<line x1="14" y1="${yRed}" x2="366" y2="${yRed}" stroke="#ef4444" stroke-width="1.2" stroke-dasharray="3,2"/>` +
+               `<text x="364" y="${yRed - 3}" fill="#ef4444" font-size="7.8" font-weight="700" text-anchor="end">1.13m</text>`;
+    const pts = [];
+    fore.forEach((r, i) => {
+      const cx = Math.round(28 + i * step + step * 0.3);
+      const ho = num(r.max_hs_m) || 0, hp = num(r.max_hs_pier_m) || 0, tp = num(r.max_tp_s) || 0;
+      const pxO = Math.max(3, Math.round((ho / maxVal) * plotH));
+      const pxP = Math.max(3, Math.round((hp / maxVal) * plotH));
+      const col = (hp > 1.13 || tp >= 12) ? "#ef4444" : (hp >= 0.78 ? "#f59e0b" : "#10b981");
+      body += `<rect x="${cx - bw}" y="${yBase - pxO}" width="${bw}" height="${pxO}" rx="2" fill="#475569" opacity="0.65"/>`;
+      body += `<rect x="${cx + 1}" y="${yBase - pxP}" width="${bw}" height="${pxP}" rx="2" fill="${col}"/>`;
+      body += `<text x="${cx + 1 + bw / 2}" y="${yBase - pxP - 3}" fill="${valCol}" font-size="7.5" font-weight="700" text-anchor="middle">${hp}</text>`;
+      body += `<text x="${cx}" y="102" fill="${lblCol}" font-size="8" text-anchor="middle">${esc((r.date || r.day_tag || "").split(" ")[0])}</text>`;
+      pts.push(`${cx},${yBase - Math.round((tp / maxTp) * plotH)}`);
+    });
+    body += `<polyline points="${pts.join(" ")}" fill="none" stroke="#a855f7" stroke-width="1.6"/>`;
+    pts.forEach((p, i) => {
+      const [px, py] = p.split(",");
+      body += `<circle cx="${px}" cy="${py}" r="2.4" fill="#c084fc"/>`;
+    });
+    const pj = (sents || {}).pengjiayu_95km || {};
+    const ld = (sents || {}).longdong_32km || {};
+    const chain = `<svg class="gcs-svg" style="margin-top:6px;" viewBox="0 0 380 56" aria-label="上游哨兵波能傳遞鏈">` +
+      `<line x1="62" y1="26" x2="318" y2="26" stroke="#0284c7" stroke-width="2" stroke-dasharray="4,3"/>` +
+      `<circle cx="62" cy="26" r="15" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>` +
+      `<text x="62" y="29" fill="#7dd3fc" font-size="8.5" font-weight="700" text-anchor="middle">${esc(pj.hs_m ?? "--")}m</text>` +
+      `<text x="62" y="51" fill="${lblCol}" font-size="7.8" text-anchor="middle">彭佳嶼 95km</text>` +
+      `<text x="126" y="19" fill="#f59e0b" font-size="8" text-anchor="middle">+${esc(pj.arrival_lag_hr ?? "--")}h</text>` +
+      `<circle cx="190" cy="26" r="15" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>` +
+      `<text x="190" y="29" fill="#7dd3fc" font-size="8.5" font-weight="700" text-anchor="middle">${esc(ld.hs_m ?? "--")}m</text>` +
+      `<text x="190" y="51" fill="${lblCol}" font-size="7.8" text-anchor="middle">龍洞 32km</text>` +
+      `<text x="254" y="19" fill="#f59e0b" font-size="8" text-anchor="middle">+${esc(ld.arrival_lag_hr ?? "--")}h</text>` +
+      `<circle cx="318" cy="26" r="16" fill="rgba(16,185,129,0.2)" stroke="#10b981" stroke-width="2"/>` +
+      `<text x="318" y="29" fill="#10b981" font-size="8.5" font-weight="700" text-anchor="middle">${esc(m.hs_pier_north ?? "--")}m</text>` +
+      `<text x="318" y="51" fill="#10b981" font-size="7.8" font-weight="700" text-anchor="middle">龜山島港池</text>` +
+    `</svg>`;
+    return `<svg class="gcs-svg" viewBox="0 0 380 108" aria-label="多日波高與週期趨勢圖">${body}</svg>` +
+           `<div class="gcs-note">灰柱＝外海 Hs｜彩柱＝北岸港池 Hs,pier｜紫線＝長浪週期 Tp｜紅虛線＝1.13m 紅線</div>` + chain;
+  }
+
+  function fleetDonutSvg(nC, sC, gC, isLight) {
+    const tot = Math.max(1, nC + sC + gC), r = 15, circ = 2 * Math.PI * r;
+    const nL = (nC / tot) * circ, sL = (sC / tot) * circ;
+    return `<svg width="74" height="74" viewBox="0 0 40 40" style="flex-shrink:0;" aria-label="船隊分流環形圖">` +
+      `<circle cx="20" cy="20" r="${r}" fill="none" stroke="#ef4444" stroke-width="4.5"/>` +
+      `<circle cx="20" cy="20" r="${r}" fill="none" stroke="#f59e0b" stroke-width="4.5" stroke-dasharray="${sL.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-nL).toFixed(1)}" transform="rotate(-90 20 20)"/>` +
+      `<circle cx="20" cy="20" r="${r}" fill="none" stroke="#10b981" stroke-width="4.5" stroke-dasharray="${nL.toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 20 20)"/>` +
+      `<text x="20" y="21" fill="${isLight ? "#0f172a" : "#f8fafc"}" font-size="8.2" font-weight="900" text-anchor="middle">${nC + sC}/${tot}</text>` +
+      `<text x="20" y="27.5" fill="#94a3b8" font-size="3.9" text-anchor="middle">合格船席</text></svg>`;
+  }
+
+  function qimenSvg(qm, isLight) {
+    const qv = Array.isArray(qm.qimen_vector) && qm.qimen_vector.length >= 4 ? qm.qimen_vector : [0.5, 0.5, 0.5, 0.5];
+    const c = qv.map((x) => Math.max(0.1, Math.min(0.95, Number(x) || 0.5)));
+    const pts = `50,${(50 - c[0] * 38).toFixed(1)} ${(50 + c[1] * 38).toFixed(1)},50 50,${(50 + c[2] * 38).toFixed(1)} ${(50 - c[3] * 38).toFixed(1)},50`;
+    return `<svg width="88" height="88" viewBox="0 0 100 100" style="flex-shrink:0;" aria-label="奇門四盤菱形圖">` +
+      `<polygon points="50,12 88,50 50,88 12,50" fill="none" stroke="rgba(168,85,247,0.35)" stroke-width="1"/>` +
+      `<polygon points="50,31 69,50 50,69 31,50" fill="none" stroke="rgba(168,85,247,0.22)" stroke-width="1"/>` +
+      `<polygon points="${pts}" fill="rgba(168,85,247,0.32)" stroke="#a855f7" stroke-width="2"/>` +
+      `<text x="50" y="9" fill="${isLight ? "#6b21a8" : "#d8b4fe"}" font-size="8.5" font-weight="700" text-anchor="middle">天</text>` +
+      `<text x="95" y="53" fill="#10b981" font-size="8.5" font-weight="700" text-anchor="middle">地</text>` +
+      `<text x="50" y="98" fill="#f59e0b" font-size="8.5" font-weight="700" text-anchor="middle">人</text>` +
+      `<text x="5" y="53" fill="#0ea5e9" font-size="8.5" font-weight="700" text-anchor="middle">神</text></svg>`;
+  }
+
+  function makeBox(id, title, bodyHtml, isLight, defaultOpen) {
+    const folded = lsGet("gcs_fold_" + id) === "1" ? true : (lsGet("gcs_fold_" + id) === "0" ? false : !defaultOpen);
+    const wrap = document.createElement("div");
+    wrap.className = "gcs-box" + (isLight ? " gcs-light" : "");
+    wrap.setAttribute("data-gcs-id", id);
+    wrap.innerHTML =
+      `<div class="gcs-hd"><span>${esc(title)}</span>` +
+      `<button type="button" class="gcs-btn" data-toggle="${esc(id)}">${folded ? "▼ 展開圖表" : "▲ 收合圖表"}</button></div>` +
+      `<div class="gcs-body${folded ? " gcs-hide" : ""}">${bodyHtml}</div>`;
+    wrap.querySelector("button[data-toggle]").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const body = wrap.querySelector(".gcs-body");
+      const hide = !body.classList.contains("gcs-hide");
+      body.classList.toggle("gcs-hide", hide);
+      e.currentTarget.textContent = hide ? "▼ 展開圖表" : "▲ 收合圖表";
+      lsSet("gcs_fold_" + id, hide ? "1" : "0");
+    });
+    return wrap;
+  }
+
+  function findHeadingAnchor(regex, usedSet) {
+    const cands = document.querySelectorAll("h2, h3, h4, summary, .card-title, .card-header, .mod-title, .panel-title, .section-title, .box-title");
+    for (const el of cands) {
+      if (usedSet.has(el) || el.closest(".gcs-box, #gem-cs-dock, nav, script, style")) continue;
+      const txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (txt.length >= 2 && txt.length <= 44 && regex.test(txt)) {
+        usedSet.add(el);
+        return el;
+      }
+    }
+    return null;
+  }
+
+  function placeBox(box, anchor, fallbackContainer) {
+    if (anchor) {
+      if (anchor.tagName === "SUMMARY") {
+        anchor.insertAdjacentElement("afterend", box);
+        return;
+      }
+      const p = anchor.parentElement;
+      const pDisp = p ? getComputedStyle(p).display : "";
+      if (p && p !== document.body && /flex|inline-flex/.test(pDisp) && p.children.length <= 4) {
+        p.insertAdjacentElement("afterend", box);
+      } else {
+        anchor.insertAdjacentElement("afterend", box);
+      }
+      return;
+    }
+    fallbackContainer.appendChild(box);
+  }
+
+  async function renderAll() {
+    const ts = Date.now();
+    let d = null, b = {};
+    try {
+      const [rL, rB] = await Promise.all([
+        fetch("./data/live_status.json?t=" + ts, { cache: "no-store" }),
+        fetch("./data/li01_daily_1630_briefing.json?t=" + ts, { cache: "no-store" }).catch(() => null),
+      ]);
+      if (!rL.ok) return;
+      d = await rL.json();
+      b = (rB && rB.ok) ? await rB.json() : {};
+    } catch { return; }
+
+    document.querySelectorAll(".gcs-box, #gem-cs-dock").forEach((el) => el.remove());
+
+    const isLight = detectLightTheme();
+    const m = d.metrics || {};
+    const qm = d.qimen_matrix || {};
+    const vdu = d.vessel_dispatch_unified || {};
+    const cnt = vdu.summary_counts || {};
+    const roster = Array.isArray(vdu.vessel_roster) ? vdu.vessel_roster : [];
+    const foreObj = d.predictive_foresight || {};
+    const fore = foreObj.forecast_72h_30min_scan || [];
+    const sents = foreObj.upstream_sentinels || {};
+    const cctv = d.cctv_vision_assimilation || {};
+    const southLocked = Boolean((d._v67_evolution_state || {}).damage_lock_south_pier ?? true);
+
+    const dock = document.createElement("div");
+    dock.id = "gem-cs-dock";
+    if (isLight) dock.className = "gcs-light";
+    dock.innerHTML = `<details open><summary>📊 經典款圖表輔助視圖（自動讀取最新實時數據，保留原版全文）</summary><div id="gem-cs-dock-inner"></div></details>`;
+    const dockInner = dock.querySelector("#gem-cs-dock-inner");
+
+    const used = new Set();
+
+    // 1. 決策與風險儀表條
+    const pv = num(m.p_veto);
+    const pvPct = pv === null ? 0 : Math.min(100, Math.max(0, Math.round(pv * 100)));
+    const pvCol = pvPct >= 78 ? "#ef4444" : (pvPct >= 22 ? "#f59e0b" : "#10b981");
+    const wSpd = num(m.wufu_curve_vmax_kts);
+    const prec = b.historical_precedent_match || {};
+    const sim = num(prec.similarity_pct);
+    const verdictTxt = b.li01_verdict || (d.v67_tactical_verdict || {}).verdict_badge || "--";
+    const gaugeHtml =
+      `<div class="gcs-row">` +
+        `<svg width="94" height="58" viewBox="0 0 100 62" style="flex-shrink:0;" aria-label="破防機率儀表">` +
+          `<path d="M 10 54 A 40 40 0 0 1 90 54" fill="none" stroke="rgba(148,163,184,0.28)" stroke-width="10" stroke-linecap="round"/>` +
+          `<path d="M 10 54 A 40 40 0 0 1 90 54" fill="none" stroke="${pvCol}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${Math.round((pvPct / 100) * 126)} 130"/>` +
+          `<text x="50" y="48" fill="${isLight ? "#0f172a" : "#f8fafc"}" font-size="14" font-weight="900" text-anchor="middle">${pv === null ? "--" : pvPct + "%"}</text>` +
+          `<text x="50" y="60" fill="#94a3b8" font-size="7.5" text-anchor="middle">P_veto</text>` +
+        `</svg>` +
+        `<div class="gcs-col">` +
+          `<div style="font-size:12px;font-weight:900;margin-bottom:4px;">${esc(verdictTxt)}</div>` +
+          barRow("五福號限速曲線", wSpd === null ? "--" : `≤ ${wSpd} kts`, wSpd, 22.0) +
+          barRow("判例相似度", sim === null ? "--" : `${sim}% (${(prec.precedent_date || "歷史").split(" ")[0]})`, sim, 100) +
+        `</div></div>`;
+    placeBox(makeBox("gauge", "🎯 風險儀表與限速條", gaugeHtml, isLight, true), findHeadingAnchor(/裁定|總裁|決策|戰術|主控/, used), dockInner);
+
+    // 2. 六維港灣防線雷達圖
+    const p0 = num(m.hs_pier_north) === null ? 0 : Math.min(100, Math.round((m.hs_pier_north / 1.13) * 100));
+    const p1 = num(m.tp) === null ? 0 : Math.min(100, Math.round((m.tp / 12.0) * 100));
+    const p2 = num(m.weff) === null ? 0 : Math.min(100, Math.round((m.weff / 10.17) * 100));
+    const p3 = num(m.fb_north) === null ? 0 : Math.min(100, Math.max(4, Math.round((Math.max(0.05, 2.0 - m.fb_north) / 1.50) * 100)));
+    const p4 = num(m.ukc_north) === null ? 0 : Math.min(100, Math.max(4, Math.round((Math.max(0.05, 3.5 - m.ukc_north) / 2.00) * 100)));
+    const p5Val = Math.max(num(m.mooring_snap_index) ? m.mooring_snap_index / 1.35 : 0, num(m.sato_ds_m) ? m.sato_ds_m / 4.20 : 0);
+    const p5 = Math.min(100, Math.max(4, Math.round(p5Val * 100)));
+    const radarHtml =
+      `<div class="gcs-row">${radarSvg([p0, p1, p2, p3, p4, p5], isLight)}` +
+        `<div class="gcs-col">` +
+          barRow("波能 Hs,pier (≤1.13m)", m.hs_pier_north == null ? "--" : `${m.hs_pier_north}m`, m.hs_pier_north, 1.13) +
+          barRow("長浪週期 Tp (<12s)", m.tp == null ? "--" : `${m.tp}s`, m.tp, 12.0) +
+          barRow("掩蔽風速 Weff (≤10.17)", m.weff == null ? "--" : `${m.weff} m/s`, m.weff, 10.17) +
+          barRow("乾舷越浪險 (FB≥0.5m)", m.fb_north == null ? "--" : `FB ${m.fb_north}m`, p3, 100) +
+          barRow("底阻裕深險 (UKC≥1.5m)", m.ukc_north == null ? "--" : `UKC ${m.ukc_north}m`, p4, 100) +
+          barRow("斷纜/Sato漂砂", `${p5}%`, p5, 100) +
+        `</div></div>`;
+    placeBox(makeBox("radar", "🕸️ 六維物理防線雷達圖", radarHtml, isLight, true), findHeadingAnchor(/物理|水文|海象|海氣象|能量|紅線|指標/, used), dockInner);
+
+    // 3. 南北岸碼頭動態剖面圖
+    const pierBox = makeBox(
+      "pier",
+      "🏗️ 碼頭 L.W.O.S.T. 動態剖面",
+      `<div class="gcs-tabs">` +
+        `<button type="button" class="gcs-tab active" data-side="north">🟢 北岸雙沉箱 & #1389橋</button>` +
+        `<button type="button" class="gcs-tab" data-side="south">🟠 南岸沉箱 & 暴淤床</button>` +
+      `</div><div class="gcs-pier-slot">${pierSvg(m, southLocked, "north")}</div>`,
+      isLight,
+      true
+    );
+    pierBox.querySelectorAll(".gcs-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        pierBox.querySelectorAll(".gcs-tab").forEach((x) => x.classList.remove("active"));
+        btn.classList.add("active");
+        pierBox.querySelector(".gcs-pier-slot").innerHTML = pierSvg(m, southLocked, btn.getAttribute("data-side"));
+      });
+    });
+    placeBox(pierBox, findHeadingAnchor(/碼頭|水深|沉箱|工程|北岸|南岸|剖面/, used), dockInner);
+
+    // 4. 船隊分流環形圖 + 可點膠囊
+    const nC = num(cnt.north_berth_vessels) || 0;
+    const sC = num(cnt.south_berth_vessels) || 0;
+    const gC = num(cnt.standby_vessels) || 0;
+    const fleetBox = makeBox(
+      "fleet",
+      "⛴️ 船隊分流環形圖（點擊船名檢視）",
+      `<div class="gcs-row">${fleetDonutSvg(nC, sC, gC, isLight)}` +
+        `<div class="gcs-col" style="font-size:11.2px;line-height:1.6;">` +
+          `<div>🟢 北岸：<b>${nC}</b> 艘 ｜ 🟡 南岸：<b>${sC}</b> 艘 ｜ 🔴 待命：<b>${gC}</b> 艘</div>` +
+          `<div style="color:#f59e0b;font-size:10.6px;">🌉 #1389引橋：每批 ≤50 人脈衝放行</div>` +
+        `</div></div>` +
+      `<div class="gcs-chips">${roster.map((v, i) => {
+        const cls = String(v.assignment || "").includes("🟢") ? "gcs-ok" : (String(v.assignment || "").includes("🟡") ? "gcs-warn" : "gcs-bad");
+        return `<span class="gcs-chip ${cls}" data-vidx="${i}">${esc(v.name)}</span>`;
+      }).join("")}</div>` +
+      `<div class="gcs-detail"></div>`,
+      isLight,
+      true
+    );
+    fleetBox.querySelectorAll(".gcs-chip[data-vidx]").forEach((ch) => {
+      ch.addEventListener("click", () => {
+        const v = roster[Number(ch.getAttribute("data-vidx"))];
+        const box = fleetBox.querySelector(".gcs-detail");
+        if (!v || !box) return;
+        box.innerHTML = `<b>${esc(v.name)}</b>（${esc(v.role)}）｜載客 ${esc(v.pax_max)} 人｜吃水 ${esc(v.draft_actual_m)}m｜耐浪 ${esc(v.hs_limit_m)}m<br/>` +
+                        `橫搖 <b>${esc(v.roll_north_deg)}°</b>／上限 ${esc(v.roll_limit_deg)}°｜UKC <b>${esc(v.ukc_m)}m</b>｜${esc(v.assignment)} (${esc(v.speed_rule)})`;
+        box.classList.add("show");
+      });
+    });
+    placeBox(fleetBox, findHeadingAnchor(/船隊|船舶|名冊|分派|分流|客船|五福/, used), dockInner);
+
+    // 5. 多日預報折柱趨勢圖 + 上游哨兵傳遞鏈
+    placeBox(
+      makeBox("forecast", "📅 多日波高／週期趨勢與哨兵鏈", forecastSvg(fore, sents, m, isLight), isLight, true),
+      findHeadingAnchor(/72|預報|前瞻|7日|週曆|未來|哨兵/, used),
+      dockInner
+    );
+
+    // 6. 奇門四盤菱形圖
+    const qv = Array.isArray(qm.qimen_vector) && qm.qimen_vector.length >= 4 ? qm.qimen_vector : [0.5, 0.5, 0.5, 0.5];
+    const qmHtml =
+      `<div class="gcs-row">${qimenSvg(qm, isLight)}` +
+        `<div class="gcs-col">` +
+          `<div style="font-size:11px;font-weight:800;margin-bottom:4px;">${esc(qm.qimen_summary || "--")} (W=${esc(qm.w_qimen ?? "--")})</div>` +
+          barRow("天盤 (節氣引潮)", String(qv[0] ?? "--"), qv[0], 1.0) +
+          barRow("地盤 (九宮掩蔽)", String(qv[1] ?? "--"), qv[1], 1.0) +
+          barRow("人盤 (八門時窗)", String(qv[2] ?? "--"), qv[2], 1.0) +
+          barRow("神盤 (長浪突變)", String(qv[3] ?? "--"), qv[3], 1.0) +
+        `</div></div>`;
+    placeBox(makeBox("qimen", "☯️ 奇門四盤張量圖", qmHtml, isLight, true), findHeadingAnchor(/奇門|四盤|RL|智庫|演化|強化學習/, used), dockInner);
+
+    // 7. CCTV 雙岸光學對比條圖
+    const nVisHs = num((cctv.north || {}).hs_vision_m);
+    const cctvHtml =
+      barRow("北岸 CCTV 光學反演", nVisHs === null ? "離線/休眠" : `${nVisHs}m`, nVisHs, 1.13) +
+      barRow("北岸融合決策 Hs,pier", m.hs_pier_north == null ? "--" : `${m.hs_pier_north}m`, m.hs_pier_north, 1.13) +
+      barRow("南岸港池 Hs,pier", m.hs_pier_south == null ? "--" : `${m.hs_pier_south}m`, m.hs_pier_south, 1.13) +
+      `<div class="gcs-note">越浪率 CV＝${esc(m.cv_rate ?? "--")} p/min｜對照紅線 1.13m</div>`;
+    placeBox(makeBox("cctv", "📷 CCTV 雙岸波高對比圖", cctvHtml, isLight, false), findHeadingAnchor(/CCTV|光學|視覺|影像|鏡頭/, used), dockInner);
+
+    // 只有仍有未匹配到的圖表時，才把 fallback 面板掛在頁面頂端
+    if (dockInner.children.length > 0) {
+      const topAnchor = document.querySelector("header, h1");
+      if (topAnchor && topAnchor.parentElement) {
+        topAnchor.insertAdjacentElement("afterend", dock);
+      } else {
+        document.body.insertBefore(dock, document.body.firstChild);
+      }
+    }
+  }
+
+  window.gemClassicSvgRefresh = renderAll;
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", renderAll);
+  } else {
+    renderAll();
+  }
+  setInterval(renderAll, 60000);
+})();
+</script>
+<!-- GEM-CLASSIC-SVG-ENHANCER-END -->
 </body>
 </html>
