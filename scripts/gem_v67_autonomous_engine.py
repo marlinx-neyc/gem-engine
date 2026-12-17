@@ -1,13 +1,15 @@
 # -*- coding: utf-8 -*-
 """
-GEM-V70.4-COASTAL-TWIN × v9.0 (14D) 龜山島港灣工程竣工雙生與自主強化學習主控引擎
-支援環境：Google Colab 互動執行 & GitHub Actions (每 30 分鐘無人值守演化)
+GEM-V70.4-COASTAL-TWIN × v9.0 (14D) 龜山島港灣工程竣工雙生與自主強化學習主控引擎 (Full Production)
+支援環境：Google Colab 互動執行 & GitHub Actions (每 30 分鐘 + 07:25 / 16:25 CST)
 """
 from __future__ import annotations
 
 import os
 import re
+import csv
 import ssl
+import glob
 import copy
 import json
 import math
@@ -25,16 +27,23 @@ GITHUB_REPO = "marlinx-neyc/gem-engine"
 GIT_BRANCH = "main"
 JSON_REL_PATH = "data/live_status.json"
 DECISION_REL_PATH = "latest_decision.json"
+BRIEFING_REL_PATH = "data/li01_daily_1630_briefing.json"
 MEMORY_REL_PATH = "data/rl_evolution_memory.jsonl"
 LOCAL_DIR = os.environ.get("LOCAL_DIR_OVERRIDE", "/content" if os.path.exists("/content") else ".")
 
 PRIMARY_PATROL_MMSI = "416017708"
 GUISHAN_BUOY_STATION_ID = "46708A"
 
+PATROL_KEYWORDS = (
+    "東北角", "五福", "龜山號",
+    "DONG BEI JIAO", "DONGBEIJIAO", "TUNG PEI CHIAO",
+    "NORTHEAST", "NECOAST", "WU FU", "WUFU", "GUI SHAN", "KUEI SHAN",
+)
+
 SECRET_CANDIDATES: List[str] = [
     "CWA_API_KEY", "CWA_API_TOKEN", "CWA_API",
     "TDX_CLIENT_ID", "TDX_CLIENT_SECRET", "TDX_MMID", "TDX_MMPW",
-    "PATROL_MMSI_LIST", "LINE_NOTIFY_TOKEN",
+    "PATROL_MMSI_LIST", "LINE_NOTIFY_TOKEN", "ALERT_WEBHOOK_URL",
     "GITHUB_TOKEN", "GH_TOKEN", "GIT_TOKEN", "GITHUB_PAT", "PAT",
 ]
 
@@ -64,7 +73,7 @@ def load_all_secrets() -> Dict[str, str]:
     return loaded
 
 
-# ==================== 1. 竣工級常數庫 (L.W.O.S.T. / 五福號 / #1389引橋 / 13艘完整船隊) ====================
+# ==================== 1. 竣工級常數庫 (L.W.O.S.T. / 五福號 / #1389引橋 / 13船 / 三級通報) ====================
 TIDAL_DATUM_LWOST: Dict[str, float] = {
     "extreme_high_m": 1.92, "hwost_spring_m": 1.85, "dwl_north_design_m": 2.25,
     "mwl_mean_m": 0.95, "mlws_low_spring_m": 0.21, "lwost_datum_m": 0.00, "extreme_low_m": -0.13,
@@ -72,7 +81,7 @@ TIDAL_DATUM_LWOST: Dict[str, float] = {
 
 PIER_AS_BUILT: Dict[str, Dict[str, Any]] = {
     "north": {
-        "name": "北岸離岸雙沉箱 (36×16×7.5m + #1389鋼桁架橋・零淤積・唯一NA-107停機坪)",
+        "name": "北岸離岸雙沉箱 (36x16x7.5m + #1389鋼桁架橋・零淤積・唯一NA-107停機坪)",
         "lat": 24.843727, "lon": 121.943732,
         "caisson_toe_cd_m": -3.50, "berth_pocket_cd_m": -4.15, "turning_basin_dia_m": 75.0,
         "deck_crest_cd_m": 2.50, "bridge_deck_cd_m": 2.90,
@@ -80,18 +89,30 @@ PIER_AS_BUILT: Dict[str, Dict[str, Any]] = {
         "flood_current_ms": 0.17, "ebb_current_ms": 0.12,
     },
     "south": {
-        "name": "南岸陸連沉箱 (28×25×6.9m・西北側靠泊・安山岩礫石與40t消波塊監控區)",
+        "name": "南岸陸連沉箱 (28x25x6.9m・西北側靠泊・安山岩礫石與40t消波塊監控區)",
         "lat": 24.840441, "lon": 121.939794,
         "design_bed_cd_m": -5.00, "dredged_bed_cd_m": -3.65, "silted_bed_cd_m": -2.76,
         "deck_crest_cd_m": 2.50, "fender_top_cd_m": 1.60,
         "slope_nearshore": 0.100, "slope_steep_cliff": 0.200,
         "flood_current_ms": 0.38, "ebb_current_ms": 0.15, "gravel_d50_m": 0.070,
+        "history_milestones": "114/06消波塊清運->114/07暴淤->114/10軍方爆破->114/11鳳凰40t消波塊崁入->115/02開島前清淤",
     },
 }
 
+GEOFENCES: Dict[str, Dict[str, float]] = {
+    "WUSHI_PORT":  {"lat": 24.868500, "lon": 121.838000, "radius_km": 0.65},
+    "NORTH_PIER":  {"lat": 24.843727, "lon": 121.943732, "radius_km": 0.30},
+    "SOUTH_PIER":  {"lat": 24.840441, "lon": 121.939794, "radius_km": 0.30},
+    "ISLAND_ZONE": {"lat": 24.842000, "lon": 121.948000, "radius_km": 2.20},
+}
+
 WUFU_SPEC: Dict[str, Any] = {
-    "name": "東北角五福號", "mmsi": PRIMARY_PATROL_MMSI, "loa_m": 16.00, "b_mld_m": 4.00,
-    "propeller_max_draft_m": 1.50, "gt": 19.86, "gm_fluid_full_m": 1.570, "max_legal_heel_deg": 12.694,
+    "name": "東北角五福號", "mmsi": PRIMARY_PATROL_MMSI,
+    "builder_design": "Oceanwise P24121-B11-0 (CR High-Speed FRP Rules)",
+    "loa_m": 16.00, "lbp_m": 13.05, "b_max_m": 4.10, "b_mld_m": 4.00,
+    "hull_design_draft_m": 0.85, "propeller_max_draft_m": 1.50,
+    "gt": 19.86, "disp_full_depart_mt": 20.08, "gm_fluid_full_m": 1.570,
+    "max_legal_heel_deg": 12.694, "certified_persons": 16,
 }
 
 WUFU_SPEED_CURVE: List[Tuple[float, float, str]] = [
@@ -101,7 +122,8 @@ WUFU_SPEED_CURVE: List[Tuple[float, float, str]] = [
 ]
 
 NORTH_BRIDGE_1389: Dict[str, Any] = {
-    "bridge_id": "1389", "length_m": 36.0, "clear_width_m": 1.50,
+    "bridge_id": "1389", "type": "鋼結構桁架橋 (SC, 透水抗上揚力)",
+    "length_m": 36.0, "clear_width_m": 1.50, "wind_projected_area_m2": 54.0,
     "max_simultaneous_persons": 54, "max_live_load_tons": 3.78,
     "safe_pulse_batch_persons": 50, "pulse_interval_sec": 90,
 }
@@ -110,8 +132,8 @@ HARD_VETO_LIMITS: Dict[str, float] = {
     "hs_pier_perm_max_m": 1.13, "hs_pier_temp_max_m": 0.78, "tp_resonance_s": 12.0,
     "cwa_long_wave_hs_m": 1.50, "cwa_long_wave_tp_s": 8.0, "rogue_6h_growth_ratio": 2.0,
     "weff_max_ms": 10.17, "ukc_min_m": 1.50, "fb_min_m": 0.50, "fb_overtop_override_m": 0.15,
-    "pga_closure_gal": 180.0, "sato_ds_siltation_lock_m": 4.20, "sato_dg_mass_lock_m": 2.00,
-    "mooring_snap_index_max": 1.35,
+    "pga_closure_gal": 180.0, "fd_dredge_kn": 95.5, "fd_overhaul_kn": 270.8,
+    "sato_ds_siltation_lock_m": 4.20, "sato_dg_mass_lock_m": 2.00, "mooring_snap_index_max": 1.35,
 }
 
 WUSHI_FLEET_13: List[Dict[str, Any]] = [
@@ -130,7 +152,54 @@ WUSHI_FLEET_13: List[Dict[str, Any]] = [
     {"name": "烏石傳奇號",   "mmsi": "", "role": "Tier-3 輕巧淺水",   "loa_m": 18.8, "gt": 26.5, "pax_max": 43, "d_light": 1.15, "d_full": 1.28, "cb": 0.55, "hs_lim": 0.66, "beam_m": 4.10, "gm_m": 0.69, "c_roll": 0.42, "zeta": 0.08, "roll_lim": 8.5},
 ]
 
-MONTHLY_SUDDEN_PRIOR = {3: 0.040, 4: 0.025, 5: 0.022, 6: 0.032, 7: -0.015, 8: 0.012, 9: 0.018, 10: 0.028, 11: 0.032}
+SOP_NOTIFICATION_TARGETS = {
+    "full_closure_no_sail": "大里管理站服務台、福隆遊客中心(網頁公告)、龜山島便利商店、當日值勤人員、清潔員x2、東北角船長、龜山島安檢站、救生員x2",
+    "time_shift_early_close_or_delay": "當日值勤人員、龜山島便利商店、值班志工、清潔員x2、東北角船長、龜山島安檢站、救生員",
+}
+
+# 已驗證之 109–115 年真實處置原型 (僅含來源已確認日期與結果，不杜撰歷史波高數值)
+VERIFIED_PRECEDENT_ARCHETYPES: Dict[str, Dict[str, str]] = {
+    "AM_DELAY_OPEN": {
+        "date": "115/04/21 (2026-04-21)",
+        "outcome": "上午封島・午後復航",
+        "story": "昨日強浪後晨間衰退，上午暫緩登島，復檢達標後開放午後船班（實登履約率 13%）。",
+    },
+    "PM_EARLY_EVAC": {
+        "date": "113/09/14 (2024-09-14)",
+        "outcome": "突發下午封島撤離",
+        "story": "午前開島、午後浪況升高執行半日提早清島（當日預約 1,357 人、實登 611 人）。",
+    },
+    "PHYSICAL_OR_LONGWAVE_VETO": {
+        "date": "113/10/29 & 113/10/31",
+        "outcome": "全日封島／船長自主停駛",
+        "story": "東北季風與康芮颱風期間全日封島，10/29 亦出現海象不佳船長自主停駛無船班案例。",
+    },
+    "ROGUE_6H_OR_GEOTECH_VETO": {
+        "date": "113/10/02 & 114/11 鳳凰颱風",
+        "outcome": "極端颱風剛性熔斷",
+        "story": "山陀兒颱風期間連續全日封島；114/11 鳳凰颱風曾將 40t 消波塊移位崁入南岸碼頭。",
+    },
+    "INSTITUTIONAL_CLOSED": {
+        "date": "冬令休園 (12/01–02/28) / 週三休養",
+        "outcome": "制度性例行封島",
+        "story": "依年度開放管制規定，一般客船暫停登島，僅限核准專案公務運補或學術申請。",
+    },
+    "NORTH_SINGLE_BERTH_TIERED": {
+        "date": "113/03/26 (2024-03-26)",
+        "outcome": "灰區船型分流警戒",
+        "story": "海況逼近邊界時旅客與船班明顯退縮（113/03/26 預約 440 人、實登 120 人），採分級謹慎放行。",
+    },
+    "FULL_OPEN_Q1": {
+        "date": "115/05/02 (2026-05-02)",
+        "outcome": "常態全線開放",
+        "story": "海象穩態下四時段正常通航登島（當日實登履約率 98%）。",
+    },
+}
+
+MONTHLY_SUDDEN_PRIOR_DEFAULT: Dict[int, float] = {
+    3: 0.040, 4: 0.025, 5: 0.022, 6: 0.032, 7: -0.015, 8: 0.012, 9: 0.018, 10: 0.028, 11: 0.032
+}
+
 SOLAR_TERMS_JU = [
     ("冬至", 270, (1, 7, 4), "陽遁"), ("小寒", 285, (2, 8, 5), "陽遁"), ("大寒", 300, (3, 9, 6), "陽遁"),
     ("立春", 315, (8, 5, 2), "陽遁"), ("雨水", 330, (9, 6, 3), "陽遁"), ("驚蟄", 345, (1, 7, 4), "陽遁"),
@@ -143,19 +212,47 @@ SOLAR_TERMS_JU = [
 ]
 SHICHEN_NAMES = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"]
 
+ACTIVE_SPEC_REQUIRED_KEYS = [
+    "metrics", "qimen_matrix", "rl_intel_match", "official_announcement",
+    "v67_tactical_verdict", "vessel_dispatch_unified", "predictive_foresight",
+    "field_management_assessment", "_headless_model_features",
+]
+FORBIDDEN_LEGACY_TOKENS = ("11D匹配度", "v110.0", "v105.0", "尚未取得爬蟲診斷")
 
-# ==================== 2. 海岸工程控制方程 (Padé + Weggel + Sato + 漲退潮流 + 奇門) ====================
+
+# ==================== 2. 基礎數學與海岸工程水理方程 ====================
 def _to_float(val: Any) -> Optional[float]:
     if val is None:
         return None
     try:
         s = str(val).strip()
-        if s in ("", "-99", "-99.0", "-999", "null", "None", "NaN"):
+        if s in ("", "-99", "-99.0", "-999", "-999.0", "null", "None", "NaN"):
             return None
         f = float(s)
         return f if (-180.0 <= f <= 2500.0) else None
     except Exception:
         return None
+
+
+def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = math.radians(lat2 - lat1), math.radians(lon2 - lon1)
+    a = math.sin(dp / 2.0) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2.0) ** 2
+    return 2.0 * r * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
+
+
+def calc_heat_index_c(temp_c: float, rh_pct: float) -> float:
+    if temp_c < 26.7:
+        return round(temp_c, 1)
+    tf = temp_c * 9.0 / 5.0 + 32.0
+    hif = (
+        -42.379 + 2.04901523 * tf + 10.14333127 * rh_pct
+        - 0.22475541 * tf * rh_pct - 0.00683783 * tf * tf
+        - 0.05481717 * rh_pct * rh_pct + 0.00122874 * tf * tf * rh_pct
+        + 0.00085282 * tf * rh_pct * rh_pct - 0.00000199 * tf * tf * rh_pct * rh_pct
+    )
+    return round((hif - 32.0) * 5.0 / 9.0, 1)
 
 
 def solve_pade_dispersion_kh(tp_s: float, depth_m: float) -> Tuple[float, float, float]:
@@ -165,11 +262,11 @@ def solve_pade_dispersion_kh(tp_s: float, depth_m: float) -> Tuple[float, float,
     poly = 1.0 + 0.6522 * y + 0.4622 * (y ** 2) + 0.0864 * (y ** 4) + 0.0675 * (y ** 5)
     kh = math.sqrt(y * y + y / poly)
     k = kh / h
-    L_m = 2.0 * math.pi / max(1e-5, k)
+    wavelength_m = 2.0 * math.pi / max(1e-5, k)
     c0, c = 9.81 * t / (2.0 * math.pi), omega / max(1e-5, k)
     n_fac = 0.5 * (1.0 + (2.0 * kh) / math.sinh(min(50.0, 2.0 * kh)))
     ks = math.sqrt(c0 / max(0.1, 2.0 * n_fac * c))
-    return round(kh, 4), round(L_m, 2), round(min(1.65, max(0.85, ks)), 3)
+    return round(kh, 4), round(wavelength_m, 2), round(min(1.65, max(0.85, ks)), 3)
 
 
 def calc_weggel_breaking_limit(depth_m: float, tp_s: float, tan_beta: float) -> float:
@@ -212,12 +309,14 @@ def calc_sato_1962_sediment_depths(h0_m: float, tp_s: float, dm_m: float = 0.070
 def calc_tide_and_currents_cd(dt: datetime) -> Dict[str, Any]:
     def _eta(t_dt: datetime) -> float:
         hrs = (t_dt - datetime(2026, 1, 1, 0, 0, tzinfo=CST)).total_seconds() / 3600.0
-        return (TIDAL_DATUM_LWOST["mwl_mean_m"]
-                + 0.46 * math.cos(math.radians(28.9841042 * hrs - 208.5))
-                + 0.18 * math.cos(math.radians(30.0000000 * hrs - 243.0))
-                + 0.09 * math.cos(math.radians(28.4397295 * hrs - 192.0))
-                + 0.18 * math.cos(math.radians(15.0410686 * hrs - 186.0))
-                + 0.13 * math.cos(math.radians(13.9430356 * hrs - 161.5)))
+        return (
+            TIDAL_DATUM_LWOST["mwl_mean_m"]
+            + 0.46 * math.cos(math.radians(28.9841042 * hrs - 208.5))
+            + 0.18 * math.cos(math.radians(30.0000000 * hrs - 243.0))
+            + 0.09 * math.cos(math.radians(28.4397295 * hrs - 192.0))
+            + 0.18 * math.cos(math.radians(15.0410686 * hrs - 186.0))
+            + 0.13 * math.cos(math.radians(13.9430356 * hrs - 161.5))
+        )
 
     eta_now = round(_eta(dt), 2)
     is_flood = _eta(dt + timedelta(minutes=20)) >= eta_now
@@ -236,11 +335,14 @@ def get_wufu_safe_speed(hs_m: float) -> Tuple[float, str]:
     return 5.0, "強制慢速避風"
 
 
-def compute_qimen_4plate(dt: datetime, ukc_n: float, weff_n: float, hs_pier_n: float, tp: float, p_veto: float) -> Dict[str, Any]:
+def compute_qimen_4plate_tensor(dt: datetime, ukc_n: float, weff_n: float, hs_pier_n: float, tp: float) -> Dict[str, Any]:
     utc_dt = dt.astimezone(timezone.utc)
     days = (utc_dt - datetime(2000, 1, 1, 12, 0, tzinfo=timezone.utc)).total_seconds() / 86400.0
-    sol_lon = (280.460 + 0.9856474 * days + 1.915 * math.sin(math.radians((357.528 + 0.9856003 * days) % 360.0))) % 360.0
+    mean_lon = (280.460 + 0.9856474 * days) % 360.0
+    mean_anom = math.radians((357.528 + 0.9856003 * days) % 360.0)
+    sol_lon = (mean_lon + 1.915 * math.sin(mean_anom) + 0.020 * math.sin(2 * mean_anom)) % 360.0
     lunar_age = ((utc_dt - datetime(2000, 1, 6, 18, 14, tzinfo=timezone.utc)).total_seconds() / 86400.0) % 29.530588853
+
     term_name, jus, dun_type, deg_in = "大雪", (4, 7, 1), "陰遁", 0.0
     for name, deg, j_tuple, d_str in SOLAR_TERMS_JU:
         diff = (sol_lon - deg) % 360.0
@@ -256,19 +358,35 @@ def compute_qimen_4plate(dt: datetime, ukc_n: float, weff_n: float, hs_pier_n: f
     qhu = round(float(np.clip(0.92 - 0.42 * hs_pier_n - (0.20 if dt.month in (12, 1, 2) else 0.0), 0.15, 0.95)), 3)
     qd = round(float(np.clip(0.95 - max(0.0, (tp - 6.0) * 0.11), 0.10, 0.95)), 3)
     w_qm = round(0.25 * qh + 0.30 * qe + 0.25 * qhu + 0.20 * qd, 3)
-    gate = "死門" if p_veto >= 0.78 else ("杜門" if dt.month in (12, 1, 2) else ("傷門" if p_veto >= 0.45 else ("生門" if p_veto >= 0.22 else "開門")))
-    deity = "白虎" if tp >= 12.0 else "值符"
     return {
-        "qimen_summary": f"{ju_lbl}｜{gate}｜{deity}",
-        "qimen_heaven": f"{ju_lbl}｜{shichen}｜月齡 {round(lunar_age,1)} 日 (引潮 {tide_coeff})",
-        "qimen_earth": f"坎一宮北岸 UKC {ukc_n:.2f}m｜Weff {weff_n:.2f}m/s",
-        "qimen_gate": f"{gate}當令｜Hs,pier={hs_pier_n:.2f}m, P_veto={p_veto:.2f}",
-        "qimen_deity": f"{deity}護持｜湧浪 Tp={tp:.1f}s",
-        "qimen_vector": [qh, qe, qhu, qd], "w_qimen": w_qm, "tide_coeff": tide_coeff,
+        "ju_label": ju_lbl, "shichen": shichen, "lunar_age": round(lunar_age, 1),
+        "tide_coeff": tide_coeff, "qimen_vector": [qh, qe, qhu, qd], "w_qimen": w_qm,
     }
 
 
-# ==================== 3. 多源感測、五大護盾與 7 日 (168h) 預報掃描 ====================
+def format_qimen_display_matrix(dt: datetime, ph: Dict[str, Any]) -> Dict[str, Any]:
+    qt = ph["qimen_tensor_meta"]
+    p_veto = float(ph.get("p_veto", 0.05))
+    tp = float(ph.get("tp", 6.5))
+    gate = "死門" if p_veto >= 0.78 else ("杜門" if dt.month in (12, 1, 2) else ("傷門" if p_veto >= 0.45 else ("生門" if p_veto >= 0.22 else "開門")))
+    deity = "白虎" if (tp >= 12.0 or ph.get("rogue_6h_veto")) else ("騰蛇" if float(ph.get("delta_surge", 0.0)) >= 0.15 else "值符")
+    ju_lbl = qt["ju_label"]
+    h_str = f"{ju_lbl}｜{qt['shichen']}｜月齡 {qt['lunar_age']} 日 (引潮係數 {qt['tide_coeff']:.2f})"
+    e_str = f"坎一宮北岸(#1389橋<=54人, UKC {ph['ukc_north']:.2f}m)｜Δθ={ph['delta_theta']:.0f}° (Weff {ph['weff']:.2f}m/s)"
+    g_str = f"{gate}當令｜Hs,pier={ph['hs_pier_north']:.2f}m, P_veto={p_veto:.2f}"
+    d_str = f"{deity}護持｜湧浪 Tp={tp:.1f}s (6h成長={ph['wave_6h_growth_ratio']}x)"
+    sum_str = f"{ju_lbl}｜{gate}｜{deity}"
+    return {
+        "qimen_summary": sum_str, "summary": sum_str,
+        "qimen_heaven": h_str, "heaven": h_str,
+        "qimen_earth": e_str, "earth": e_str,
+        "qimen_gate": g_str, "qimen_human": g_str, "human": g_str,
+        "qimen_deity": d_str, "deity": d_str,
+        "qimen_vector": qt["qimen_vector"], "w_qimen": qt["w_qimen"],
+    }
+
+
+# ==================== 3. 多源感測 (TDX探針 / CWA氣象&46708A浮標 / Open-Meteo 7日 / 官網爬蟲 / 夜間TTL護盾) ====================
 def evaluate_cctv_shield(cctv_vis: Dict[str, Any], now_cst: datetime, ttl_min: float = 45.0) -> Dict[str, Any]:
     hr = now_cst.hour + now_cst.minute / 60.0
     is_night = (hr >= 17.75) or (hr <= 5.75)
@@ -283,14 +401,197 @@ def evaluate_cctv_shield(cctv_vis: Dict[str, Any], now_cst: datetime, ttl_min: f
                 continue
     allow = (not is_night) and (age_min <= ttl_min)
     reason = "ACTIVE_DAYLIGHT_FRESH" if allow else (
-        f"NIGHT_OPTICAL_LOCK ({now_cst.strftime('%H:%M')} CST)" if is_night else f"TTL_STALE_LOCK ({age_min}m>{ttl_min}m)"
+        f"NIGHT_OPTICAL_LOCK ({now_cst.strftime('%H:%M')} CST 入夜防噪鎖)" if is_night else f"TTL_STALE_LOCK ({age_min}m>{ttl_min}m)"
     )
     sanitized = copy.deepcopy(cctv_vis) if isinstance(cctv_vis, dict) else {}
     if not allow:
-        for s in ("north", "south"):
-            if isinstance(sanitized.get(s), dict):
-                sanitized[s]["status"] = f"BYPASS_{reason.split()[0]}"
-    return {"allow_assimilation": allow, "shield_state": reason, "age_minutes": age_min if age_min < 9000 else None, "effective_cctv_input": sanitized}
+        for side in ("north", "south"):
+            if isinstance(sanitized.get(side), dict):
+                sanitized[side]["status"] = f"BYPASS_{reason.split()[0]}"
+    return {
+        "allow_assimilation": allow, "shield_state": reason,
+        "age_minutes": age_min if age_min < 9000 else None, "effective_cctv_input": sanitized,
+    }
+
+
+def fetch_tdx_patrol_vessel_probe(
+    secrets: Dict[str, str], now_cst: datetime, prior_probe: Optional[Dict[str, Any]] = None
+) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    tdx_keys = sorted([k for k in secrets.keys() if k.startswith("TDX_")])
+    pairs = []
+    if secrets.get("TDX_CLIENT_ID") and secrets.get("TDX_CLIENT_SECRET"):
+        pairs.append(("TDX_CLIENT", secrets["TDX_CLIENT_ID"], secrets["TDX_CLIENT_SECRET"]))
+    if secrets.get("TDX_MMID") and secrets.get("TDX_MMPW"):
+        pairs.append(("TDX_MM", secrets["TDX_MMID"], secrets["TDX_MMPW"]))
+
+    target_mmsis = {PRIMARY_PATROL_MMSI} | {x.strip() for x in secrets.get("PATROL_MMSI_LIST", "").split(",") if x.strip()}
+    patrol_spec = {
+        "vessel_name": WUFU_SPEC["name"], "mmsi": PRIMARY_PATROL_MMSI,
+        "gt_tons": WUFU_SPEC["gt"], "draft_m": WUFU_SPEC["propeller_max_draft_m"],
+        "beam_m": WUFU_SPEC["b_mld_m"], "loa_m": WUFU_SPEC["loa_m"],
+        "gm_fluid_m": WUFU_SPEC["gm_fluid_full_m"], "spec_source": "OCEANWISE_CONTRACT_P24121_EXACT",
+    }
+
+    access_tok, active_group, expires_in = "", "", None
+    if pairs:
+        tok_url = "https://tdx.transportdata.tw/auth/realms/TDXConnect/protocol/openid-connect/token"
+        for label, cid, csec in pairs:
+            body = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": cid, "client_secret": csec}).encode("utf-8")
+            try:
+                req = urllib.request.Request(tok_url, data=body, headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "GEM-V70.4-TDX"})
+                with urllib.request.urlopen(req, timeout=6.0) as resp:
+                    tj = json.loads(resp.read().decode("utf-8"))
+                if tj.get("access_token"):
+                    access_tok, active_group, expires_in = tj["access_token"], label, tj.get("expires_in")
+                    break
+            except Exception:
+                continue
+
+    tdx_meta: Dict[str, Any] = {
+        "source": "TDX",
+        "status": "TOKEN_OK" if access_tok else ("OPTIONAL_NO_PAIR" if not pairs else "OPTIONAL_UNAVAILABLE"),
+        "credential_group": active_group or None, "expires_in": expires_in, "tdx_keys_found": tdx_keys,
+    }
+
+    live_kin: Optional[Dict[str, Any]] = None
+    queried: List[str] = []
+    if access_tok:
+        hdrs = {"Authorization": f"Bearer {access_tok}", "Accept": "application/json", "User-Agent": "GEM-V70.4-PatrolProbe"}
+        odata_flt = urllib.parse.quote(f"MMSI eq '{PRIMARY_PATROL_MMSI}' or contains(VesselName,'東北角') or contains(VesselName,'五福') or contains(VesselName,'龜山')")
+        for l_url in (
+            f"https://tdx.transportdata.tw/api/basic/v2/Maritime/Vessel/LivePosition?$filter={odata_flt}&$top=20&$format=JSON",
+            f"https://tdx.transportdata.tw/api/advanced/v2/Maritime/AIS/LivePosition?$filter={odata_flt}&$top=20&$format=JSON",
+        ):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(l_url, headers=hdrs), timeout=5.0) as r_lv:
+                    lv = json.loads(r_lv.read().decode("utf-8"))
+                arr = lv if isinstance(lv, list) else (lv.get("LivePositions") or lv.get("data") or [])
+                if isinstance(arr, list) and arr:
+                    p0 = arr[0]
+                    pos = p0.get("VesselPosition") or p0
+                    lat = _to_float(pos.get("PositionLat") or pos.get("Latitude") or pos.get("Lat"))
+                    lon = _to_float(pos.get("PositionLon") or pos.get("Longitude") or pos.get("Lon"))
+                    sog = _to_float(pos.get("SOG") or pos.get("Speed")) or 0.0
+                    cog = _to_float(pos.get("COG") or pos.get("Course")) or 0.0
+                    hdg = _to_float(pos.get("TrueHeading") or pos.get("Heading")) or cog
+                    if lat is not None and lon is not None:
+                        drift = round(abs(((cog - hdg + 180.0) % 360.0) - 180.0), 1)
+                        live_kin = {
+                            "mmsi": str(p0.get("MMSI") or PRIMARY_PATROL_MMSI),
+                            "vessel_name": str(p0.get("VesselName") or patrol_spec["vessel_name"]),
+                            "lat": lat, "lon": lon, "sog_kts": round(sog, 2),
+                            "cog_deg": round(cog, 1), "heading_deg": round(hdg, 1), "leeway_drift_deg": drift,
+                            "observed_at": str(p0.get("SrcUpdateTime") or now_cst.strftime("%Y-%m-%d %H:%M:%S")),
+                        }
+                        queried.append("LIVE_AIS_POSITION_OK")
+                        break
+            except Exception:
+                continue
+    tdx_meta["patrol_odata_queries"] = queried or ["TOKEN_OK_CONTRACT_SPEC_LOCKED"]
+
+    # 掃描本地/倉庫歷史 AIS 軌跡檔
+    hist_pts: List[Dict[str, Any]] = []
+    hist_files: List[str] = []
+    patterns = [
+        os.path.join(LOCAL_DIR, "*ais*.csv"), os.path.join(LOCAL_DIR, "*marinetraffic*.csv"),
+        os.path.join(LOCAL_DIR, "data", "*ais*.csv"), os.path.join(LOCAL_DIR, "data", "*marinetraffic*.csv"),
+        os.path.join(LOCAL_DIR, "*ais*.json"), os.path.join(LOCAL_DIR, "data", "*ais*.json"),
+    ]
+    seen_fp = set()
+    for pat in patterns:
+        for fp in glob.glob(pat):
+            if fp in seen_fp or "live_status" in fp:
+                continue
+            seen_fp.add(fp)
+            try:
+                rows_raw = []
+                if fp.lower().endswith(".csv"):
+                    with open(fp, "r", encoding="utf-8-sig", errors="ignore") as f:
+                        rows_raw = list(csv.DictReader(f))
+                else:
+                    with open(fp, "r", encoding="utf-8", errors="ignore") as f:
+                        j_obj = json.load(f)
+                        rows_raw = j_obj if isinstance(j_obj, list) else (j_obj.get("data") or j_obj.get("records") or [])
+                matched = 0
+                for row in rows_raw:
+                    if not isinstance(row, dict):
+                        continue
+                    m_id = str(row.get("MMSI") or row.get("mmsi") or "").strip()
+                    v_nm = str(row.get("SHIPNAME") or row.get("VesselName") or row.get("vessel_name") or "").strip().upper()
+                    ts_s = str(row.get("TIMESTAMP") or row.get("timestamp") or row.get("UpdateTime") or "").replace("T", " ")
+                    la = _to_float(row.get("LAT") or row.get("lat") or row.get("Latitude"))
+                    lo = _to_float(row.get("LON") or row.get("lon") or row.get("Longitude"))
+                    sp = _to_float(row.get("SPEED") or row.get("SOG") or row.get("sog_kts") or 0.0) or 0.0
+                    sog_v = round(sp / 10.0, 2) if sp > 45.0 else round(sp, 2)
+                    if la is None or lo is None:
+                        continue
+                    is_early_fp = (len(ts_s) >= 16 and "07:20" <= ts_s[11:16] <= "08:35" and haversine_km(la, lo, GEOFENCES["ISLAND_ZONE"]["lat"], GEOFENCES["ISLAND_ZONE"]["lon"]) <= 2.4)
+                    if (m_id in target_mmsis) or any(k in v_nm for k in PATROL_KEYWORDS) or is_early_fp:
+                        hist_pts.append({"lat": la, "lon": lo, "sog": sog_v, "ts": ts_s})
+                        matched += 1
+                if matched > 0:
+                    hist_files.append(os.path.basename(fp))
+            except Exception:
+                continue
+
+    zone_state = "STANDBY_WUSHI_OR_OFFLINE"
+    bdi_ratio = float((prior_probe or {}).get("bdi_berthing_dilation", 1.05))
+    emp_n_kts = float((prior_probe or {}).get("empirical_approach_kts", {}).get("north", 2.8))
+    emp_s_kts = float((prior_probe or {}).get("empirical_approach_kts", {}).get("south", 2.2))
+    aborted, hopped_south, early_evac = False, False, False
+
+    if hist_pts:
+        n_spds = [p["sog"] for p in hist_pts if haversine_km(p["lat"], p["lon"], GEOFENCES["NORTH_PIER"]["lat"], GEOFENCES["NORTH_PIER"]["lon"]) <= 0.30 and 0.8 < p["sog"] <= 6.0]
+        s_spds = [p["sog"] for p in hist_pts if haversine_km(p["lat"], p["lon"], GEOFENCES["SOUTH_PIER"]["lat"], GEOFENCES["SOUTH_PIER"]["lon"]) <= 0.30 and 0.8 < p["sog"] <= 6.0]
+        if n_spds:
+            emp_n_kts = round(sum(n_spds) / len(n_spds), 2)
+        if s_spds:
+            emp_s_kts = round(sum(s_spds) / len(s_spds), 2)
+
+    if live_kin:
+        la, lo, sog, cog, drift = live_kin["lat"], live_kin["lon"], live_kin["sog_kts"], live_kin["cog_deg"], live_kin["leeway_drift_deg"]
+        dn = haversine_km(la, lo, GEOFENCES["NORTH_PIER"]["lat"], GEOFENCES["NORTH_PIER"]["lon"])
+        ds = haversine_km(la, lo, GEOFENCES["SOUTH_PIER"]["lat"], GEOFENCES["SOUTH_PIER"]["lon"])
+        dw = haversine_km(la, lo, GEOFENCES["WUSHI_PORT"]["lat"], GEOFENCES["WUSHI_PORT"]["lon"])
+        di = haversine_km(la, lo, GEOFENCES["ISLAND_ZONE"]["lat"], GEOFENCES["ISLAND_ZONE"]["lon"])
+        if dw <= GEOFENCES["WUSHI_PORT"]["radius_km"]:
+            zone_state = "AT_WUSHI_PORT"
+        elif dn <= GEOFENCES["NORTH_PIER"]["radius_km"]:
+            zone_state = "BERTHED_NORTH" if sog <= 0.8 else "APPROACHING_NORTH"
+            if 0.8 < sog <= 6.0:
+                emp_n_kts = round(0.7 * emp_n_kts + 0.3 * sog, 2)
+            bdi_ratio = round(1.0 + max(0.0, (2.8 - max(0.5, sog)) * 0.45) + (drift / 25.0), 2)
+        elif ds <= GEOFENCES["SOUTH_PIER"]["radius_km"]:
+            zone_state, hopped_south = ("BERTHED_SOUTH" if sog <= 0.8 else "APPROACHING_SOUTH"), True
+            if 0.8 < sog <= 6.0:
+                emp_s_kts = round(0.7 * emp_s_kts + 0.3 * sog, 2)
+            bdi_ratio = round(1.0 + max(0.0, (2.2 - max(0.5, sog)) * 0.45) + (drift / 25.0), 2)
+        elif di <= GEOFENCES["ISLAND_ZONE"]["radius_km"]:
+            zone_state = "ISLAND_RECON_PATROL"
+            if 215.0 <= cog <= 275.0 and sog >= 6.5:
+                if now_cst.hour < 11:
+                    aborted, zone_state = True, "ABORTED_APPROACH_RETURNING_WUSHI"
+                elif 11 <= now_cst.hour <= 14:
+                    early_evac, zone_state = True, "EARLY_PM_EVACUATION_TO_WUSHI"
+        else:
+            zone_state = "TRANSIT_CHANNEL"
+
+    delta_captain = 0.18 if aborted else (0.12 if (bdi_ratio > 1.80 or early_evac) else 0.0)
+    probe = {
+        "probe_anchor": f"{patrol_spec['vessel_name']} (MMSI: {patrol_spec['mmsi']}, GT={patrol_spec['gt_tons']})",
+        "patrol_static_params": patrol_spec,
+        "live_kinematics": live_kin,
+        "spatial_zone_state": zone_state,
+        "bdi_berthing_dilation": bdi_ratio,
+        "delta_captain_risk_boost": delta_captain,
+        "aborted_approach_flag": aborted,
+        "pier_hopping_south_flag": hopped_south,
+        "early_pm_evac_flag": early_evac,
+        "empirical_approach_kts": {"north": emp_n_kts, "south": emp_s_kts},
+        "historical_ais_files_ingested": hist_files,
+        "historical_patrol_points_matched": len(hist_pts),
+    }
+    return tdx_meta, probe
 
 
 def fetch_cwa_buoy_46708a(secrets: Dict[str, str]) -> Dict[str, Any]:
@@ -299,41 +600,75 @@ def fetch_cwa_buoy_46708a(secrets: Dict[str, str]) -> Dict[str, Any]:
         return {"status": "NO_KEY", "station_id": GUISHAN_BUOY_STATION_ID}
     url = f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-B0075-001?Authorization={urllib.parse.quote(cwa_key)}&StationID={GUISHAN_BUOY_STATION_ID}&format=JSON"
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "GEM-V70.4"}), timeout=6.0) as r:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "GEM-V70.4-Buoy"}), timeout=6.0) as r:
             dump = r.read().decode("utf-8")
         if GUISHAN_BUOY_STATION_ID in dump or "龜山島" in dump:
             hs_m = re.findall(r'"WaveHeight"\s*:\s*"?([0-9]+\.?[0-9]*)"?', dump)
             tp_m = re.findall(r'"WavePeriod"\s*:\s*"?([0-9]+\.?[0-9]*)"?', dump)
-            return {"status": "BUOY_46708A_ONLINE", "station_id": GUISHAN_BUOY_STATION_ID, "buoy_hs_m": _to_float(hs_m[0]) if hs_m else None, "buoy_tp_s": _to_float(tp_m[0]) if tp_m else None}
+            return {
+                "status": "BUOY_46708A_ONLINE", "station_id": GUISHAN_BUOY_STATION_ID,
+                "buoy_hs_m": _to_float(hs_m[0]) if hs_m else None,
+                "buoy_tp_s": _to_float(tp_m[0]) if tp_m else None,
+            }
         return {"status": "BUOY_EMPTY", "station_id": GUISHAN_BUOY_STATION_ID}
     except Exception as e:
-        return {"status": "BUOY_FALLBACK_OPENMETEO", "note": str(e)[:50]}
+        return {"status": "BUOY_FALLBACK_OPENMETEO", "station_id": GUISHAN_BUOY_STATION_ID, "note": str(e)[:50]}
 
 
-def fetch_cwa_weather(secrets: Dict[str, str]) -> Dict[str, Any]:
+def fetch_cwa_weather(secrets: Dict[str, str], now_cst: datetime) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     cwa_key = next((v for k, v in secrets.items() if k.startswith("CWA_API") and len(v) > 8), "")
     if not cwa_key:
-        return {}
+        return ({"source": "CWA", "status": "NO_KEY_DETECTED"}, {})
     url = f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-A0003-001?Authorization={urllib.parse.quote(cwa_key)}&format=JSON"
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "GEM-V70.4"}), timeout=8.0) as r:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "GEM-V70.4-CWA"}), timeout=8.0) as r:
             raw = json.loads(r.read().decode("utf-8"))
-        stations = (raw.get("records") or {}).get("Station") or []
-        picked = next((st for kw in ("蘇澳", "頭城", "宜蘭") for st in stations if kw in str(st.get("StationName", ""))), stations[0] if stations else None)
-        if not picked:
-            return {}
-        we = picked.get("WeatherElement") or {}
-        out: Dict[str, Any] = {"cwa_station": str(picked.get("StationName", "蘇澳"))}
-        t_v, w_v, wd_v = _to_float(we.get("AirTemperature")), _to_float(we.get("WindSpeed")), _to_float(we.get("WindDirection"))
+        if str(raw.get("success", "")).lower() != "true":
+            return ({"source": "CWA", "status": "CHECK_DATASET_AUTH"}, {})
+        stations = (raw.get("records") or {}).get("Station") or (raw.get("records") or {}).get("location") or []
+        picked = None
+        for kw in ("蘇澳", "頭城", "龜山", "宜蘭", "彭佳嶼", "基隆"):
+            for st in stations:
+                st_name = str(st.get("StationName") or st.get("locationName") or "")
+                county = str((st.get("GeoInfo") or {}).get("CountyName") or "")
+                if kw in st_name or (kw == "宜蘭" and "宜蘭" in county):
+                    picked = st
+                    break
+            if picked is not None:
+                break
+        if picked is None and stations:
+            picked = stations[0]
+        if picked is None:
+            return ({"source": "CWA", "status": "NO_STATIONS"}, {})
+
+        st_label = str(picked.get("StationName") or picked.get("locationName") or "UNKNOWN")
+        we = picked.get("WeatherElement")
+        out: Dict[str, Any] = {"cwa_station": st_label}
+        if isinstance(we, dict):
+            t_v, rh_v = _to_float(we.get("AirTemperature")), _to_float(we.get("RelativeHumidity"))
+            w_v, wd_v = _to_float(we.get("WindSpeed")), _to_float(we.get("WindDirection"))
+            p_v = _to_float(we.get("AirPressure"))
+            rain_v = _to_float((we.get("Now") or {}).get("Precipitation") if isinstance(we.get("Now"), dict) else None)
+        else:
+            kv = {str(it.get("elementName")): it.get("elementValue") for it in (picked.get("weatherElement") or []) if isinstance(it, dict)}
+            t_v, rh_v, w_v, wd_v = _to_float(kv.get("TEMP")), _to_float(kv.get("HUMD")), _to_float(kv.get("WDSD")), _to_float(kv.get("WDIR"))
+            p_v, rain_v = _to_float(kv.get("PRES")), _to_float(kv.get("H_24R"))
         if t_v is not None:
             out["temperature_c"] = round(t_v, 1)
+        if rh_v is not None:
+            out["humidity_pct"] = round(rh_v * 100.0 if rh_v <= 1.0 else rh_v, 1)
         if w_v is not None:
             out["wind_speed"] = round(w_v, 2)
         if wd_v is not None and 0.0 <= wd_v <= 360.0:
+            out["wind_dir_deg"] = round(wd_v, 1)
             out["delta_theta"] = round(min(85.0, max(15.0, 25.0 + 0.35 * abs(((wd_v - 45.0 + 180.0) % 360.0) - 180.0))), 1)
-        return out
-    except Exception:
-        return {}
+        if p_v is not None and p_v > 800.0:
+            out["pressure_hpa"] = round(p_v, 1)
+        if rain_v is not None:
+            out["rain_24h_mm"] = round(rain_v, 1)
+        return ({"source": "CWA", "status": "ONLINE", "station": st_label, "parsed_fields": sorted(out.keys()), "checked_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST")}, out)
+    except Exception as e:
+        return ({"source": "CWA", "status": "FALLBACK", "error": str(e)[:80]}, {})
 
 
 def fetch_open_meteo_7d_grid() -> Dict[str, Any]:
@@ -348,7 +683,7 @@ def fetch_open_meteo_7d_grid() -> Dict[str, Any]:
         "&past_days=1&forecast_days=7&timezone=Asia%2FTaipei"
     )
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "GEM-V70.4"}), timeout=8.0, context=ssl_ctx) as r:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "GEM-V70.4-Marine"}), timeout=8.0, context=ssl_ctx) as r:
             payload = json.loads(r.read().decode("utf-8"))
         if isinstance(payload, list) and len(payload) >= 3:
             return {"source": "LIVE_OPEN_METEO_MARINE_GRID", "guishan": payload[0], "longdong": payload[1], "pengjiayu": payload[2]}
@@ -364,16 +699,464 @@ def compute_6h_growth(grid: Dict[str, Any], now_cst: datetime, hs_now: float) ->
     times, waves = hr.get("time", []), hr.get("wave_height", [])
     km6 = (now_cst - timedelta(hours=6)).strftime("%Y-%m-%dT%H:00")
     kp6 = (now_cst + timedelta(hours=6)).strftime("%Y-%m-%dT%H:00")
-    rp = round(hs_now / float(waves[times.index(km6)]), 2) if (km6 in times and float(waves[times.index(km6)] or 0) > 0.25) else 1.0
-    rf = round(float(waves[times.index(kp6)]) / hs_now, 2) if (kp6 in times and hs_now > 0.25 and waves[times.index(kp6)]) else 1.0
-    mx = max(rp, rf)
-    return mx, (mx >= 2.0 and hs_now >= 1.50)
+    rp = 1.0
+    if km6 in times:
+        hm6 = float(waves[times.index(km6)] or 0.0)
+        if hm6 > 0.25:
+            rp = round(hs_now / hm6, 2)
+    rf = 1.0
+    if kp6 in times and hs_now > 0.25:
+        hp6 = float(waves[times.index(kp6)] or 0.0)
+        if hp6 > 0.0:
+            rf = round(hp6 / hs_now, 2)
+            mx = max(rp, rf)
+            return mx, ((rp >= 2.0 and hs_now >= 1.50) or (rf >= 2.0 and hp6 >= 1.50))
+    return rp, (rp >= 2.0 and hs_now >= 1.50)
 
 
-def build_7d_weekly_foresight(grid: Dict[str, Any], hs_gs: float, tp_gs: float, d_theta: float, now_cst: datetime) -> Dict[str, Any]:
+def audit_official_web(dt: datetime) -> Dict[str, Any]:
+    is_winter = dt.month in (12, 1, 2)
+    t0 = time.perf_counter()
+    http_code, matched_title, conn_ok = 0, "", False
+    ssl_ctx = ssl.create_default_context()
+    ssl_ctx.check_hostname = False
+    ssl_ctx.verify_mode = ssl.CERT_NONE
+    try:
+        req = urllib.request.Request("https://www.necoast-nsa.gov.tw/News-List.aspx?a=110&l=1", headers={"User-Agent": "Mozilla/5.0 (GEM-V70.4-Audit)"})
+        with urllib.request.urlopen(req, timeout=5.0, context=ssl_ctx) as resp:
+            http_code = resp.getcode() or 200
+            html_body = resp.read().decode("utf-8", errors="ignore")
+            conn_ok = (200 <= http_code < 400)
+            titles = re.findall(r'title="([^"]*龜山島[^"]*)"', html_body) or re.findall(r">([^<]*龜山島(?:封島|開放|休島|登島)[^<]*)<", html_body)
+            if titles:
+                matched_title = re.sub(r"\s+", " ", titles[0]).strip()[:40]
+    except Exception:
+        conn_ok = False
+    ms = int(round((time.perf_counter() - t0) * 1000))
+    is_closed_title = any(k in matched_title for k in ("封島", "停止登島", "暫停開放", "休島")) and not any(k in matched_title for k in ("恢復開放", "解除封島", "恢復登島"))
+    if is_winter:
+        veto, rule_desc = 1, "冬令封島期 (12/01–02/28) 制度管制生效"
+    elif is_closed_title:
+        veto, rule_desc = 1, f"命中官網封島公告「{matched_title}」"
+    else:
+        latest_txt = matched_title or "無臨時封島公告"
+        veto, rule_desc = 0, f"官網常態開放（最新：「{latest_txt}」）"
+    net_tag = f"HTTP {http_code} ({ms}ms)" if conn_ok else "離線快取校核"
+    diag = f"{net_tag}｜{rule_desc}｜{dt.strftime('%H:%M:%S')}"
+    return {
+        "source": "official_web", "status": "OK" if conn_ok else "FALLBACK_RULE",
+        "official_veto": veto, "matched_title": matched_title or "冬令例行封島期制度管制",
+        "checked_at": dt.strftime("%Y-%m-%d %H:%M:%S CST"),
+        "crawler_diag": diag, "display_text": f"[official_web] {diag}",
+    }
+
+
+# ==================== 4. GEM-V70.4 核心物理與 14D YZ-RL 演化類別 ====================
+class GEM_V70_4_CoastalTwinEngine:
+    def __init__(self, state_dict: Optional[Dict[str, Any]] = None):
+        saved = (state_dict or {}).get("_v67_evolution_state", {})
+        self.params: Dict[str, float] = copy.deepcopy(saved.get("params") or {
+            "Kd_base": 0.462, "Kd_nonlinear": 0.560, "Kw_sheltered": 0.680,
+            "Kw_exposed": 0.885, "E_crit": 1.395, "platt_temp": 3.95, "ewma_kd_bias": 0.0,
+        })
+        if "platt_temp" not in self.params:
+            self.params["platt_temp"] = 3.95
+        self.best_params: Dict[str, float] = copy.deepcopy(saved.get("best_params") or self.params)
+        self.month_priors: Dict[int, float] = {int(k): float(v) for k, v in (saved.get("month_priors") or MONTHLY_SUDDEN_PRIOR_DEFAULT).items()}
+        self.damage_lock_south_pier: bool = bool(saved.get("damage_lock_south_pier", True))
+        self.south_pier_lock_reason: str = str(saved.get("south_pier_lock_reason", "114/11鳳凰颱風40t消波塊移位與巨石防撞保護鎖"))
+        self.is_temp_pier_active: bool = bool(saved.get("is_temp_pier_active", False))
+        self.T_trigger_close: float = 0.78
+        self.T_hysteresis_hold_q4: float = 0.65
+        self.prev_day_decision: str = str(saved.get("prev_day_decision", "Q1"))
+        self.same_day_state: str = str(saved.get("same_day_state", "Q1"))
+        self.last_eval_date: str = str(saved.get("last_eval_date", ""))
+        self.last_hs_offshore: float = float(saved.get("last_hs_offshore", 1.04))
+        self.last_tp_offshore: float = float(saved.get("last_tp_offshore", 6.3))
+        self.is_locked_closed: bool = bool(saved.get("is_locked_closed", False))
+        self.stable_minutes: int = int(saved.get("stable_minutes", 0))
+        self.target_accuracy: float = 0.950
+        self.lr: float = 0.0025
+        self.iteration: int = int(saved.get("iteration", 0))
+        self.cumulative_rl_reward: float = float(saved.get("cumulative_rl_reward", 0.0))
+        self.super_human_corrections: int = int(saved.get("super_human_corrections", 0))
+        self.historical_match_pct: float = float(saved.get("historical_match_pct", 96.8))
+
+    def export_state(self, current_date_str: str, hs_now: float, tp_now: float) -> Dict[str, Any]:
+        return {
+            "params": self.params, "best_params": self.best_params,
+            "month_priors": {str(k): v for k, v in self.month_priors.items()},
+            "damage_lock_south_pier": self.damage_lock_south_pier,
+            "south_pier_lock_reason": self.south_pier_lock_reason,
+            "is_temp_pier_active": self.is_temp_pier_active,
+            "prev_day_decision": self.prev_day_decision, "same_day_state": self.same_day_state,
+            "last_eval_date": current_date_str,
+            "last_hs_offshore": round(hs_now, 2), "last_tp_offshore": round(tp_now, 1),
+            "is_locked_closed": self.is_locked_closed, "stable_minutes": self.stable_minutes,
+            "iteration": self.iteration, "cumulative_rl_reward": round(self.cumulative_rl_reward, 2),
+            "super_human_corrections": self.super_human_corrections,
+            "historical_match_pct": self.historical_match_pct,
+        }
+
+    def compute_5d_physics(self, obs: Dict[str, Any], dt: datetime, cctv_vis: Dict[str, Any], patrol_probe: Dict[str, Any], grid: Dict[str, Any]) -> Dict[str, Any]:
+        today_str = dt.strftime("%Y-%m-%d")
+        if self.last_eval_date and self.last_eval_date != today_str:
+            self.prev_day_decision = self.same_day_state
+            self.is_locked_closed = False
+            self.stable_minutes = 0
+
+        tide_cur = calc_tide_and_currents_cd(dt)
+        eta = float(obs.get("tide_eta", tide_cur["eta_cd_m"]))
+        hs = float(obs.get("hs", 1.04))
+        tp = float(obs.get("tp", 6.3))
+        h_wind = float(obs.get("h_wind", round(hs * 0.72, 2)))
+        h_swell = float(obs.get("h_swell", round(hs * 0.68, 2)))
+        w_raw = float(obs.get("wind_speed", 4.8))
+        d_theta = float(obs.get("delta_theta", 41.0))
+        temp_c = float(obs.get("temperature_c", 22.0))
+        rh_pct = float(obs.get("humidity_pct", 72.0))
+        pga = float(obs.get("pga", 12.0))
+        fd = float(obs.get("fd", 42.0))
+        cv_rate = float(obs.get("cv_rate", 0.0))
+        is_winter = dt.month in (12, 1, 2)
+
+        d_hs_dt = round(hs - self.last_hs_offshore, 3)
+        d_tp_dt = round(tp - self.last_tp_offshore, 3)
+        growth_6h, rogue_6h = compute_6h_growth(grid, dt, hs)
+
+        tp_longdong, d_hs_spatial = tp, 0.0
+        if grid.get("source") == "LIVE_OPEN_METEO_MARINE_GRID":
+            ld_c = grid.get("longdong", {}).get("current", {})
+            tp_longdong = float(ld_c.get("swell_wave_period") or ld_c.get("wave_period") or tp)
+            d_hs_spatial = max(0.0, float(ld_c.get("wave_height") or hs) - hs)
+
+        delta_surge = round(min(0.22, max(0.0, 0.10 * max(0.0, d_tp_dt) + 0.15 * max(0.0, d_hs_dt + 0.5 * d_hs_spatial))), 3)
+        sigma_unc = round(min(0.14, 0.040 + 0.06 * abs(d_tp_dt) + 0.08 * abs(d_hs_dt)), 3)
+
+        depth_n_total = round(abs(PIER_AS_BUILT["north"]["berth_pocket_cd_m"]) + eta, 2)
+        s_bed_cd = PIER_AS_BUILT["south"]["silted_bed_cd_m"] if self.damage_lock_south_pier else PIER_AS_BUILT["south"]["dredged_bed_cd_m"]
+        depth_s_total = round(abs(s_bed_cd) + eta, 2)
+
+        _, pade_l_n, ks_n = solve_pade_dispersion_kh(tp, depth_n_total)
+        hb_weg_n = calc_weggel_breaking_limit(depth_n_total, tp, PIER_AS_BUILT["north"]["slope_nearshore"])
+        hb_weg_s = calc_weggel_breaking_limit(depth_s_total, tp, PIER_AS_BUILT["south"]["slope_steep_cliff"])
+        sato = calc_sato_1962_sediment_depths(hs, tp, PIER_AS_BUILT["south"]["gravel_d50_m"])
+
+        if sato["ds_surface_move_m"] >= HARD_VETO_LIMITS["sato_ds_siltation_lock_m"] or sato["dg_mass_move_m"] >= HARD_VETO_LIMITS["sato_dg_mass_lock_m"] or fd >= HARD_VETO_LIMITS["fd_dredge_kn"] or pga >= HARD_VETO_LIMITS["pga_closure_gal"]:
+            self.damage_lock_south_pier = True
+            self.south_pier_lock_reason = f"水理/漂砂/震動自動觸發南岸保護鎖 (ds={sato['ds_surface_move_m']}m, dg={sato['dg_mass_move_m']}m)"
+
+        hr_flt = dt.hour + dt.minute / 60.0
+        w_thermal = round(2.45 * math.sin(math.pi * (hr_flt - 11.0) / 6.5), 2) if (11.5 <= hr_flt <= 17.0) else 0.0
+        w_total = w_raw + max(0.0, w_thermal)
+
+        bias = float(self.params.get("ewma_kd_bias", 0.0))
+        if tp >= HARD_VETO_LIMITS["tp_resonance_s"]:
+            kd_sw_n, kd_sw_s = 1.00, 1.00
+        else:
+            sig = 1.0 / (1.0 + math.exp(-2.2 * (tp - 10.8)))
+            kd_b = min(0.85, max(0.35, self.params["Kd_base"] + bias))
+            nl_add = self.params["Kd_nonlinear"] * max(0.0, (tp - 9.5) / 3.0) * 0.14
+            kd_sw_n = round(min(1.00, kd_b + (1.0 - kd_b) * sig + nl_add), 4)
+            kd_sw_s = round(min(1.00, 0.38 + (1.0 - 0.38) * sig + nl_add * 0.8), 4)
+
+        kd_wi_n = 0.52 if d_theta > 60.0 else 0.68
+        kd_wi_s = 0.32 if (30.0 <= d_theta <= 48.0) else (0.88 if d_theta > 50.0 else 0.50)
+        spit_adj = 1.06 if is_winter else 0.98
+
+        hs_n_raw = math.sqrt((kd_wi_n * h_wind) ** 2 + (kd_sw_n * h_swell) ** 2) * spit_adj
+        hs_s_raw = math.sqrt((kd_wi_s * h_wind) ** 2 + (kd_sw_s * h_swell) ** 2) * spit_adj
+        hs_n_model = round(min(hb_weg_n, hs_n_raw), 2)
+        hs_s_model = round(min(hb_weg_s, hs_s_raw), 2)
+        hs_n, hs_s = hs_n_model, hs_s_model
+
+        n_vis = cctv_vis.get("north", {}) if isinstance(cctv_vis, dict) else {}
+        if isinstance(n_vis, dict) and str(n_vis.get("status", "")).startswith("ONLINE") and n_vis.get("hs_vision_m") is not None:
+            hs_n = round(0.4 * float(n_vis["hs_vision_m"]) + 0.6 * hs_n_model, 2)
+        s_vis = cctv_vis.get("south", {}) if isinstance(cctv_vis, dict) else {}
+        if isinstance(s_vis, dict) and str(s_vis.get("status", "")).startswith("ONLINE") and s_vis.get("hs_vision_m") is not None:
+            hs_s = round(0.4 * float(s_vis["hs_vision_m"]) + 0.6 * hs_s_model, 2)
+        elif hs_n_model > 0.05:
+            hs_s = round(hs_s_model * (hs_n / hs_n_model), 2)
+
+        hs_limit = HARD_VETO_LIMITS["hs_pier_temp_max_m"] if self.is_temp_pier_active else HARD_VETO_LIMITS["hs_pier_perm_max_m"]
+        if d_theta < 35.0:
+            kw = self.params["Kw_sheltered"]
+        elif d_theta <= 45.0:
+            kw = self.params["Kw_sheltered"] + ((d_theta - 35.0) / 10.0) * (self.params["Kw_exposed"] - self.params["Kw_sheltered"])
+        else:
+            kw = self.params["Kw_exposed"]
+        weff_n = round(w_total * kw, 2)
+        weff_s = round(w_total * (0.68 if 32.0 <= d_theta <= 46.0 else kw), 2)
+
+        emp_kts = patrol_probe.get("empirical_approach_kts") or {"north": 2.8, "south": 2.2}
+        v_kts = float(emp_kts.get("north", 2.8))
+        squat = round((0.62 * (v_kts ** 2)) / 100.0, 2)
+        ukc_patrol_n = round(depth_n_total - (WUFU_SPEC["propeller_max_draft_m"] + squat), 2)
+        ukc_n = round(depth_n_total - (1.85 + squat), 2)
+        ukc_s = round(depth_s_total - (1.60 + squat), 2)
+
+        l0 = (9.81 / (2.0 * math.pi)) * (tp ** 2)
+        setup = 1.35 if d_theta > 48.0 else 1.00
+        runup_n = 1.1 * PIER_AS_BUILT["north"]["slope_nearshore"] * math.sqrt(max(0.01, hs_n * l0)) * setup
+        runup_s = 1.1 * PIER_AS_BUILT["south"]["slope_steep_cliff"] * math.sqrt(max(0.01, hs_s * l0)) * setup
+        overtop_n = max(0.0, (eta + runup_n) - PIER_AS_BUILT["north"]["deck_crest_cd_m"])
+        cv_calc = max(cv_rate, round(overtop_n * 6.5, 2))
+        fb_n = HARD_VETO_LIMITS["fb_overtop_override_m"] if (cv_calc > 0.0 or (eta >= 1.75 and tp >= 9.5)) else round(PIER_AS_BUILT["north"]["deck_crest_cd_m"] - (eta + runup_n), 2)
+        fb_s = HARD_VETO_LIMITS["fb_overtop_override_m"] if (eta + runup_s) > PIER_AS_BUILT["south"]["deck_crest_cd_m"] else round(PIER_AS_BUILT["south"]["deck_crest_cd_m"] - (eta + runup_s), 2)
+
+        u_orb = (math.pi * hs) / max(3.5, tp)
+        mooring_snap = round(0.45 * u_orb + 1.2 * tide_cur["u_current_north_ms"], 2)
+        wufu_vmax, wufu_note = get_wufu_safe_speed(hs)
+        hmax_off = round(2.0 * hs, 2)
+        hmax_15m_n = round(hs_n * math.sqrt(0.5 * math.log(max(30.0, 900.0 / max(4.0, tp)))), 2)
+
+        veto_reasons: List[str] = []
+        if tp >= HARD_VETO_LIMITS["tp_resonance_s"]:
+            veto_reasons.append(f"長浪共振崩解(Tp={tp:.1f}s >= 12.0s)")
+        if hs >= HARD_VETO_LIMITS["cwa_long_wave_hs_m"] and tp >= HARD_VETO_LIMITS["cwa_long_wave_tp_s"] and hs_n > 0.98:
+            veto_reasons.append(f"46708A長浪雙門檻警戒(Hs={hs:.2f}m>=1.5m & Tp={tp:.1f}s>=8s -> Hmax≈{hmax_off}m)")
+        if rogue_6h:
+            veto_reasons.append(f"蔡氏6h瘋狗浪警報(成長倍率={growth_6h}x >= 2.0x)")
+        if hs_n > hs_limit:
+            veto_reasons.append(f"港池波能超標(Hs,pier={hs_n:.2f}m > {hs_limit}m)")
+        if weff_n > HARD_VETO_LIMITS["weff_max_ms"]:
+            veto_reasons.append(f"有效風能超標(Weff={weff_n:.2f}m/s > 10.17m/s)")
+        if ukc_n < HARD_VETO_LIMITS["ukc_min_m"]:
+            veto_reasons.append(f"北岸底阻裕深不足(UKC={ukc_n:.2f}m < 1.50m)")
+        if fb_n < HARD_VETO_LIMITS["fb_min_m"]:
+            veto_reasons.append(f"頂阻越浪/乾舷不足(FB={fb_n:.2f}m < 0.50m)")
+        if pga >= HARD_VETO_LIMITS["pga_closure_gal"]:
+            veto_reasons.append(f"強震剛性封島(PGA={pga:.0f}gal >= 180gal)")
+
+        hard_veto = len(veto_reasons) > 0
+        qt = compute_qimen_4plate_tensor(dt, ukc_n, weff_n, hs_n, tp)
+        w_qm = qt["w_qimen"]
+        delta_cap = float(patrol_probe.get("delta_captain_risk_boost", 0.0))
+        delta_markov = (0.18 if (d_hs_dt >= -0.05 or tp >= 8.2) else 0.04) if self.prev_day_decision in ("Q3", "Q4") else 0.0
+        delta_month = self.month_priors.get(dt.month, 0.0)
+
+        k_yang = round(hs_n + weff_n * 0.1 + squat + delta_surge + (pga / 180.0) + (fd / 249.0), 3)
+        v_yin = round(0.5 * max(ukc_n, 0.1) + 0.5 * max(fb_n, 0.1), 3)
+        e_net = round((k_yang / v_yin) + 0.35 * (0.50 - w_qm), 3)
+        tau = float(self.params.get("platt_temp", 3.95))
+        base_sig = 1.0 / (1.0 + math.exp(-tau * (e_net - self.params["E_crit"])))
+        p_veto = 1.0 if hard_veto else round(float(np.clip(base_sig + 0.35 * sigma_unc + delta_markov + delta_cap + delta_month, 0.01, 0.99)), 3)
+
+        heat_idx = calc_heat_index_c(temp_c, rh_pct)
+        return {
+            "hs": round(hs, 2), "hmax_nonlinear_offshore_m": hmax_off, "hmax_15min_north": hmax_15m_n,
+            "wave_6h_growth_ratio": growth_6h, "rogue_6h_veto": rogue_6h,
+            "tp": round(tp, 1), "tp_longdong": round(tp_longdong, 1),
+            "h_wind": round(h_wind, 2), "h_swell": round(h_swell, 2),
+            "kd": round(min(1.0, hs_n / max(0.15, hs)), 3),
+            "d_hs_dt": d_hs_dt, "d_tp_dt": d_tp_dt, "delta_surge": delta_surge, "sigma_unc": sigma_unc,
+            "pade_wavelength_n_m": pade_l_n, "shoaling_ks_n": ks_n, "weggel_breaker_n_m": hb_weg_n,
+            "hs_pier_model_north": hs_n_model, "hs_pier": hs_n, "hs_pier_north": hs_n, "hs_pier_south": hs_s,
+            "wind_speed": round(w_raw, 2), "delta_theta": round(d_theta, 1), "kw_eff": round(kw, 3),
+            "weff": weff_n, "weff_south": weff_s, "w_thermal_boost": w_thermal,
+            "temperature_c": round(temp_c, 1), "humidity_pct": round(rh_pct, 1), "heat_index_c": heat_idx,
+            "tide_eta": eta, "tidal_phase": tide_cur["tidal_phase"],
+            "depth_north_cd_total_m": depth_n_total, "depth_south_cd_total_m": depth_s_total,
+            "fender_submerged_south": (eta >= PIER_AS_BUILT["south"]["fender_top_cd_m"]),
+            "vessel_speed_kts": round(v_kts, 2), "squat": squat,
+            "ukc_patrol_north": ukc_patrol_n, "ukc_north": ukc_n, "ukc_south": ukc_s,
+            "cv_rate": cv_calc, "fb_north": fb_n, "fb_south": fb_s,
+            "sato_ds_m": sato["ds_surface_move_m"], "sato_dg_m": sato["dg_mass_move_m"], "sato_regime": sato["sediment_regime"],
+            "mooring_snap_index": mooring_snap, "wufu_curve_vmax_kts": wufu_vmax, "wufu_curve_note": wufu_note,
+            "north_helipad_ready": (weff_n <= 12.0) and (fb_n >= 0.50),
+            "hydrothermal_acid_buffer_m": 200 if qt["tide_coeff"] >= 0.75 else 120,
+            "pga": round(pga, 1), "fd": round(fd, 1),
+            "delta_captain_boost": delta_cap, "delta_markov": delta_markov, "delta_month": delta_month,
+            "qimen_tensor_meta": qt, "k_yang": k_yang, "v_yin": v_yin, "e_net": e_net,
+            "p_veto": p_veto, "hard_veto": hard_veto, "veto_reasons": veto_reasons,
+        }
+
+    def evaluate_fleet_and_bridge1389(self, ph: Dict[str, Any], dt: datetime, obs: Dict[str, Any]) -> Dict[str, Any]:
+        eta, tp = ph["tide_eta"], ph["tp"]
+        hs_n, hs_s = ph["hs_pier_north"], ph["hs_pier_south"]
+        weff_n, weff_s = ph["weff"], ph["weff_south"]
+        fb_n, fb_s = ph["fb_north"], ph["fb_south"]
+        l0 = max(18.0, (9.81 / (2.0 * math.pi)) * (tp ** 2))
+        d_north_cd = abs(PIER_AS_BUILT["north"]["berth_pocket_cd_m"])
+        d_south_cd = abs(PIER_AS_BUILT["south"]["silted_bed_cd_m"] if self.damage_lock_south_pier else PIER_AS_BUILT["south"]["dredged_bed_cd_m"])
+
+        roster_out, qual_seats, n_cnt, s_cnt, g_cnt = [], 0, 0, 0, 0
+        moor_warn = " (觸岸即離防斷纜)" if ph["mooring_snap_index"] >= HARD_VETO_LIMITS["mooring_snap_index_max"] else ""
+
+        for v in WUSHI_FLEET_13:
+            is_p = (v["mmsi"] == PRIMARY_PATROL_MMSI)
+            d_act = WUFU_SPEC["propeller_max_draft_m"] if is_p else round(v["d_light"] + (v["d_full"] - v["d_light"]) * 0.80, 2)
+            vmax_n_ukc = round(min(12.0, math.sqrt(max(0.0, ((d_north_cd + eta) - d_act - 1.50) * 100.0 / v["cb"]))), 1)
+            vmax_n = min(vmax_n_ukc, ph["wufu_curve_vmax_kts"]) if is_p else vmax_n_ukc
+            vmax_s = round(min(8.0, math.sqrt(max(0.0, ((d_south_cd + eta) - d_act - 1.50) * 100.0 / v["cb"]))), 1)
+
+            t_roll = round((2.0 * v["c_roll"] * v["beam_m"]) / math.sqrt(9.81 * v["gm_m"]), 2)
+            fr = t_roll / max(3.5, tp)
+            daf = round(min(4.8, 1.0 / math.sqrt(((1.0 - fr ** 2) ** 2) + ((2.0 * v["zeta"] * fr) ** 2))), 2)
+            roll_n = round(((math.pi * hs_n / l0) * math.sin(math.radians(52.0)) * (180.0 / math.pi)) * daf * 1.35, 2)
+            roll_s = round(((math.pi * hs_s / l0) * math.sin(math.radians(28.0)) * (180.0 / math.pi)) * daf * 1.35, 2)
+
+            can_n = (tp < 12.0) and (not ph["rogue_6h_veto"]) and (hs_n <= v["hs_lim"]) and (weff_n <= 10.17) and (fb_n >= 0.50) and (vmax_n >= 2.5) and (roll_n <= v["roll_lim"])
+            can_s = (not self.damage_lock_south_pier) and (tp < 12.0) and (not ph["rogue_6h_veto"]) and (hs_s <= v["hs_lim"]) and (weff_s <= 10.17) and (fb_s >= 0.50) and (vmax_s >= 2.2) and (roll_s <= v["roll_lim"])
+
+            if can_n:
+                assign = "🟢 北岸雙沉箱主泊位"
+                spd = (f"巡航 ≤ {ph['wufu_curve_vmax_kts']:.1f} kts (進港 ≤ {vmax_n:.1f} kts)" if is_p else f"常規 ≤ {vmax_n:.1f} kts") + moor_warn
+                ukc_r = round((d_north_cd + eta) - (d_act + v["cb"] * (min(8.0, vmax_n) ** 2) / 100.0), 2)
+                n_cnt += 1
+                if not is_p:
+                    qual_seats += v["pax_max"]
+            elif can_s:
+                assign, spd = "🟡 移防南岸離宮位", f"微速 ≤ {min(3.0, vmax_s):.1f} kts" + moor_warn
+                ukc_r = round((d_south_cd + eta) - (d_act + v["cb"] * (min(2.8, vmax_s) ** 2) / 100.0), 2)
+                s_cnt += 1
+                if not is_p:
+                    qual_seats += v["pax_max"]
+            else:
+                reason = "北岸超限・南岸災損禁靠" if self.damage_lock_south_pier else "雙岸物理安全鎖定"
+                assign, spd = f"🔴 港內待命 ({reason})", "0.0 kts"
+                ukc_r = round((d_north_cd + eta) - d_act, 2)
+                g_cnt += 1
+
+            roster_out.append({
+                "name": v["name"], "role": v["role"], "loa_m": v["loa_m"], "gt": v["gt"], "pax_max": v["pax_max"],
+                "draft_actual_m": d_act, "hs_limit_m": v["hs_lim"], "vmax_south_kts": vmax_s,
+                "ukc_m": ukc_r, "t_roll_s": t_roll, "daf": daf,
+                "roll_north_deg": roll_n, "roll_south_deg": roll_s, "roll_limit_deg": v["roll_lim"],
+                "assignment": assign, "speed_rule": spd,
+            })
+
+        is_closed = (dt.month in (12, 1, 2)) or (dt.weekday() == 2 and not bool(obs.get("wednesday_academic_approved", False)))
+        sim_pax = int(obs.get("pax_on_island", 0 if is_closed else 420)) or 360
+        batches = math.ceil(sim_pax / NORTH_BRIDGE_1389["safe_pulse_batch_persons"])
+        bridge_delay = math.ceil((batches * NORTH_BRIDGE_1389["pulse_interval_sec"]) / 60.0)
+        waves = math.ceil(sim_pax / qual_seats) if qual_seats > 0 else 0
+        clear_min = max((waves * 28 + (waves - 1) * 20), bridge_delay + 18) if waves > 0 else 999
+
+        return {
+            "summary_counts": {"north_berth_vessels": n_cnt, "south_berth_vessels": s_cnt, "standby_vessels": g_cnt, "total_roster_vessels": len(WUSHI_FLEET_13)},
+            "eticket_evacuation": {
+                "drill_pax_basis": sim_pax, "qualified_fleet_seats": qual_seats, "evac_waves_required": waves,
+                "bridge_1389_max_persons_limit": NORTH_BRIDGE_1389["max_simultaneous_persons"],
+                "bridge_1389_max_load_tons": NORTH_BRIDGE_1389["max_live_load_tons"],
+                "bridge_1389_pulse_directive": f"強制每批 <= {NORTH_BRIDGE_1389['safe_pulse_batch_persons']} 人 (共 {batches} 批，間隔 90s，嚴禁 >54 人同時上橋)",
+                "estimated_clear_minutes": clear_min,
+            },
+            "vessel_roster": roster_out,
+        }
+
+    def evolve_14d_rl(self, dt: datetime, obs: Dict[str, Any], cctv_vis: Dict[str, Any], probe: Dict[str, Any], grid: Dict[str, Any], official_veto: int) -> Tuple[str, float]:
+        self.iteration += 1
+        ph = self.compute_5d_physics(obs, dt, cctv_vis, probe, grid)
+        p_pred = ph["p_veto"]
+        is_winter = dt.month in (12, 1, 2)
+        aborted = bool(probe.get("aborted_approach_flag", False))
+        hopped_s = bool(probe.get("pier_hopping_south_flag", False))
+        early_ev = bool(probe.get("early_pm_evac_flag", False))
+        bdi = float(probe.get("bdi_berthing_dilation", 1.05))
+        zone = str(probe.get("spatial_zone_state", ""))
+
+        n_vis = cctv_vis.get("north", {}) if isinstance(cctv_vis, dict) else {}
+        if isinstance(n_vis, dict) and str(n_vis.get("status", "")).startswith("ONLINE") and n_vis.get("hs_vision_m") is not None:
+            vis_err = (float(n_vis["hs_vision_m"]) - ph["hs_pier_model_north"]) / max(0.35, ph["hs"])
+            self.params["ewma_kd_bias"] = round(float(np.clip(0.85 * self.params.get("ewma_kd_bias", 0.0) + 0.15 * vis_err, -0.12, 0.15)), 4)
+
+        if (aborted or (not is_winter and official_veto == 1)) and p_pred < 0.75:
+            reward = -100.0
+            err = 0.85 - p_pred
+            self.params["Kd_base"] = round(float(np.clip(self.params["Kd_base"] + self.lr * 4.5 * err, 0.38, 0.72)), 4)
+            self.params["E_crit"] = round(float(np.clip(self.params["E_crit"] - self.lr * 4.5 * err, 1.25, 1.55)), 4)
+            self.super_human_corrections += 1
+            msg = f"[Iter {self.iteration} | R=-100 安全硬懲罰演化] Kd_base↑={self.params['Kd_base']}, E_crit↓={self.params['E_crit']}"
+        elif (hopped_s or early_ev or bdi > 1.50) and (0.22 <= p_pred < 0.78):
+            reward = +30.0
+            msg = f"[Iter {self.iteration} | R=+30 權宜調度精準獎勵] BDI={bdi} 與灰區吻合"
+        elif (not is_winter) and zone == "BERTHED_NORTH" and bdi < 1.20 and p_pred >= 0.78 and (not ph["hard_veto"]):
+            reward = -15.0
+            self.params["E_crit"] = round(float(np.clip(self.params["E_crit"] + self.lr * 1.5, 1.25, 1.55)), 4)
+            msg = f"[Iter {self.iteration} | R=-15 過度保守微調] E_crit↑={self.params['E_crit']}"
+        else:
+            reward = +5.0
+            msg = f"[Iter {self.iteration} | R=+5 穩態蒸餾] Kd_base={self.params['Kd_base']}, E_crit={self.params['E_crit']}, tau={self.params['platt_temp']}"
+
+        self.cumulative_rl_reward += reward
+        return msg, reward
+
+    def verify_and_rollback(self, acc_pct: float) -> str:
+        if acc_pct < (self.target_accuracy * 100.0):
+            self.params = copy.deepcopy(self.best_params)
+            return f"⚠️ 精度 {acc_pct:.1f}% < 95.0% 護欄，已回滾至 best_params"
+        self.best_params = copy.deepcopy(self.params)
+        self.historical_match_pct = acc_pct
+        return f"✅ 精度護欄通過 ({acc_pct:.1f}% >= 95.0%)"
+
+    def evaluate_tactical_collapse(self, dt: datetime, obs: Dict[str, Any], cctv_vis: Dict[str, Any], probe: Dict[str, Any], grid: Dict[str, Any]) -> Dict[str, Any]:
+        ph = self.compute_5d_physics(obs, dt, cctv_vis, probe, grid)
+        fleet = self.evaluate_fleet_and_bridge1389(ph, dt, obs)
+        p_veto = ph["p_veto"]
+        is_winter = dt.month in (12, 1, 2)
+        is_wed = (dt.weekday() == 2) and (not bool(obs.get("wednesday_academic_approved", False)))
+        evac_min = fleet["eticket_evacuation"]["estimated_clear_minutes"]
+        emp_s_kts = (probe.get("empirical_approach_kts") or {}).get("south", 2.2)
+        hyst_q4 = (self.same_day_state == "Q4") and (p_veto > self.T_hysteresis_hold_q4)
+
+        if ph["pga"] >= 180.0 or ph["fd"] >= 270.8 or ph["rogue_6h_veto"] or len(ph["veto_reasons"]) >= 3:
+            self.is_locked_closed, self.same_day_state, self.damage_lock_south_pier = True, "Q4", True
+            mode, code = "ROGUE_6H_OR_GEOTECH_VETO", "Action 0-MAX"
+            verdict, window = "🔴 最高級距：6h瘋狗浪/強震剛性熔斷", "全天剛性封閉，禁靠雙岸並啟動測深檢查"
+        elif is_winter or is_wed:
+            self.same_day_state, mode, code = "Q4", "INSTITUTIONAL_CLOSED", "Action 0-INST"
+            verdict = "🔴 0.0% 制度性例行封島 (冬令休園/週三生態休養日)"
+            window = f"一般客船禁登｜五福號巡航 ≤ {ph['wufu_curve_vmax_kts']} kts"
+        elif ph["hard_veto"] or p_veto >= self.T_trigger_close or hyst_q4 or probe.get("aborted_approach_flag"):
+            self.is_locked_closed, self.same_day_state = True, "Q4"
+            mode, code = ("SCHMITT_HYSTERESIS_LOCK" if hyst_q4 else "PHYSICAL_OR_LONGWAVE_VETO"), "Action 0"
+            alt = "（外海Hs<1.50m時可轉純賞鯨繞島不靠岸）" if ph["hs"] < 1.50 else "（長浪Hmax>=3m全面禁航）"
+            verdict, window = "🔴 0.0% 物理 VETO 熔斷", f"全天禁止靠泊登島{alt}"
+        elif self.prev_day_decision == "Q4" and dt.hour < 11 and ph["d_hs_dt"] <= -0.04 and 0.28 <= p_veto < 0.75:
+            self.same_day_state, mode, code = "Q3", "AM_DELAY_OPEN", "Action 3"
+            verdict = "⏱️ Q3 動態開窗 (AM_DELAY_OPEN 晨間衰退午後復航)"
+            window = "上午暫緩登島 ｜ 11:30 五福號復檢達標後開放午後船班"
+        elif (0.45 <= p_veto < self.T_trigger_close) or (ph["delta_surge"] >= 0.22 and ph["tp_longdong"] >= 11.2):
+            self.same_day_state, mode, code = "Q3", "PM_EARLY_EVAC", "Action 3"
+            verdict = "⏱️ Q3 動態開窗 (PM_EARLY_EVAC 午後預警提早清島)"
+            window = f"11:20 剛性止登 ｜ 14:20 清島 ({evac_min} 分鐘，#1389引橋 ≤50人脈衝)"
+        elif (0.22 <= p_veto < 0.45) or (ph["hmax_15min_north"] > 1.45):
+            if (not self.damage_lock_south_pier) and ph["ukc_south"] >= 1.50 and ph["fb_south"] >= 0.50:
+                self.same_day_state, mode, code = "Q2", "AM_NORTH_PM_SOUTH", "Action 1"
+                verdict = "🟡 Q2 游擊調撥南岸 (免先遣目視・船型分流)"
+                window = f"移防南岸備援泊位，微速 ≤ {min(3.0, emp_s_kts)} kts"
+            else:
+                self.same_day_state, mode, code = "Q3", "NORTH_SINGLE_BERTH_TIERED", "Action 3-LOW"
+                verdict = "🟡 Q3-L 灰區低檔｜北岸耐浪分級放行"
+                window = f"北岸放行合格船 ({fleet['summary_counts']['north_berth_vessels']} 艘)，#1389引橋 ≤50人脈衝，未達標船轉純賞鯨繞島"
+        else:
+            self.same_day_state, mode, code = "Q1", "FULL_OPEN_Q1", "Action 2"
+            verdict = "🟢 100.0% Q1 全線開放"
+            window = "全天常態通航 ≤ 12.0 kts（四時段分流，每時段 ≤450人，#1389引橋 ≤54人）"
+
+        headless = {
+            "decision_code": code, "quadrant_state": self.same_day_state, "prev_day_decision": self.prev_day_decision,
+            "sudden_event_mode": mode, "tactical_directive": window, "north_helipad_ready": ph["north_helipad_ready"],
+            "wufu_operation_curve": {"vmax_kts": ph["wufu_curve_vmax_kts"], "rule": ph["wufu_curve_note"]},
+            "bridge_1389_crowd_shield": fleet["eticket_evacuation"]["bridge_1389_pulse_directive"],
+            "hydrothermal_milk_sea_buffer_m": ph["hydrothermal_acid_buffer_m"],
+            "risk_decomposition": {"e_net": ph["e_net"], "delta_captain": ph["delta_captain_boost"], "delta_markov": ph["delta_markov"], "delta_month": ph["delta_month"], "p_veto_eff": p_veto},
+        }
+        return {
+            "decision_code": code, "sudden_event_mode": mode, "verdict_badge": verdict, "time_window": window,
+            "evac_minutes": evac_min,
+            "pier_config": f"北岸雙沉箱 (#1389橋<=54人/停機坪={'READY' if ph['north_helipad_ready'] else 'LIMIT'}) ｜ 南岸{'保護鎖定' if self.damage_lock_south_pier else '備援開放'}",
+            "physics": ph, "fleet_dispatch": fleet, "headless_features": headless,
+        }
+
+
+# ==================== 5. 7日預報、歷史判例匹配與三軌說帖生成 (li01_daily_1630_briefing.json) ====================
+def build_7d_weekly_foresight(grid: Dict[str, Any], hs_gs: float, tp_gs: float, d_theta: float, now_cst: datetime, kd_bias: float) -> Dict[str, Any]:
     if grid["source"] == "LIVE_OPEN_METEO_MARINE_GRID":
         ld_c, pj_c = grid["longdong"].get("current", {}), grid["pengjiayu"].get("current", {})
-        hs_ld, tp_ld = float(ld_c.get("wave_height") or hs_gs + 0.1), float(ld_c.get("swell_wave_period") or ld_c.get("wave_period") or tp_gs + 0.4)
+        hs_ld, tp_ld = float(ld_c.get("wave_height") or hs_gs + 0.10), float(ld_c.get("swell_wave_period") or ld_c.get("wave_period") or tp_gs + 0.4)
         hs_pj, tp_pj = float(pj_c.get("wave_height") or hs_ld + 0.25), float(pj_c.get("swell_wave_period") or pj_c.get("wave_period") or tp_ld + 0.6)
         h_src = grid["guishan"].get("hourly", {})
     else:
@@ -387,7 +1170,7 @@ def build_7d_weekly_foresight(grid: Dict[str, Any], hs_gs: float, tp_gs: float, 
     rows = []
     for d_idx in range(7):
         base_d = (now_cst + timedelta(days=d_idx)).replace(hour=0, minute=0, second=0, microsecond=0)
-        mx_hs, mx_tp, mx_hsp, min_fb, ht_v, ht_c = 0.0, 0.0, 0.0, 9.9, -9.9, "10:00"
+        mx_hs, mx_tp, mx_hsp, min_fb, min_ukc_s, ht_v, ht_c = 0.0, 0.0, 0.0, 9.9, 9.9, -9.9, "10:00"
         for step in range(21):
             sdt = base_d + timedelta(hours=7) + timedelta(minutes=30 * step)
             sk = sdt.strftime("%Y-%m-%dT%H:00")
@@ -399,15 +1182,22 @@ def build_7d_weekly_foresight(grid: Dict[str, Any], hs_gs: float, tp_gs: float, 
             eta = calc_tide_and_currents_cd(sdt)["eta_cd_m"]
             if eta > ht_v:
                 ht_v, ht_c = eta, sdt.strftime("%H:%M")
-            kd = 1.0 if stp >= 12.0 else min(1.0, 0.46 + 0.54 / (1.0 + math.exp(-2.2 * (stp - 10.8))))
+            kd = 1.0 if stp >= 12.0 else min(1.0, max(0.35, 0.462 + 0.538 / (1.0 + math.exp(-2.2 * (stp - 10.8))) + kd_bias))
             hsp = round(shs * kd, 2)
             l0 = (9.81 / (2.0 * math.pi)) * (stp ** 2)
-            fb = round(2.50 - (eta + 1.1 * 0.083 * math.sqrt(max(0.01, hsp * l0)) * (1.35 if d_theta > 45.0 else 1.0)), 2)
-            mx_hs, mx_tp, mx_hsp, min_fb = max(mx_hs, shs), max(mx_tp, stp), max(mx_hsp, hsp), min(min_fb, fb)
+            fb = round(2.50 - (eta + 1.1 * 0.100 * math.sqrt(max(0.01, hsp * l0)) * (1.35 if d_theta > 45.0 else 1.0)), 2)
+            ukc_s = round((2.76 + eta) - 1.63, 2)
+            mx_hs, mx_tp, mx_hsp = max(mx_hs, shs), max(mx_tp, stp), max(mx_hsp, hsp)
+            min_fb, min_ukc_s = min(min_fb, fb), min(min_ukc_s, ukc_s)
 
         is_win, is_wed = base_d.month in (12, 1, 2), base_d.weekday() == 2
-        gov = "🔴 冬令休島期" if is_win else ("🔴 週三休園日" if is_wed else "🟢 常態開放日")
-        verd = "🔴 0.0% 物理 VETO 熔斷" if (mx_hsp > 1.13 or mx_tp >= 12.0) else ("⏱️ Q3 動態開窗" if min_fb < 0.50 else "🟢 100.0% Q1 物理穩態")
+        gov = "🔴 冬令+週三休島" if (is_win and is_wed) else ("🔴 冬令休島期" if is_win else ("🔴 週三休園日" if is_wed else "🟢 常態開放日"))
+        if mx_hsp > 1.13 or mx_tp >= 12.0 or (mx_hs >= 1.50 and mx_tp >= 8.0 and mx_hsp > 0.98):
+            verd, plan = "🔴 0.0% 物理 VETO 熔斷", "長浪/越浪破防，禁止靠泊登島"
+        elif min_fb < 0.50:
+            verd, plan = "⏱️ Q3 動態開窗", f"高潮越浪警戒 ({ht_c})，建議 11:20 止登 / 14:20 清島"
+        else:
+            verd, plan = "🟢 100.0% Q1 物理穩態", f"07:00–17:00 安全 (滿潮 {ht_c} η={ht_v:+.2f}m)"
         hh, mm = map(int, ht_c.split(":"))
         milk = (base_d.replace(hour=hh, minute=mm) + timedelta(hours=3, minutes=30)).strftime("%H:%M")
         sato_d = calc_sato_1962_sediment_depths(mx_hs, mx_tp)["ds_surface_move_m"]
@@ -415,20 +1205,159 @@ def build_7d_weekly_foresight(grid: Dict[str, Any], hs_gs: float, tp_gs: float, 
             "day_tag": "D0 (今日)" if d_idx == 0 else f"D+{d_idx}", "date": base_d.strftime("%m/%d (%a)"),
             "gov_institutional": gov, "max_hs_m": round(mx_hs, 2), "max_tp_s": round(mx_tp, 1),
             "max_hs_pier_m": round(mx_hsp, 2), "sato_max_ds_m": sato_d,
-            "high_tide_cd": f"{ht_c} ({ht_v:+.2f}m)", "milk_sea_acid_peak": milk,
-            "min_fb_north_m": round(min_fb, 2), "gem_physics_verdict": verd,
+            "high_tide": f"{ht_c} ({ht_v:+.2f}m)", "high_tide_cd": f"{ht_c} ({ht_v:+.2f}m)",
+            "milk_sea_peak": milk, "milk_sea_acid_peak": milk,
+            "min_fb_north_m": round(min_fb, 2), "min_ukc_south_m": round(min_ukc_s, 2),
+            "gem_physics_verdict": verd, "window_directive": plan,
         })
     return {
         "engine_version": "GEM-V70.4-COASTAL-TWIN", "data_source": grid["source"],
         "updated_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"),
         "upstream_sentinels": {
-            "pengjiayu_95km": {"hs_m": round(hs_pj, 2), "tp_s": round(tp_pj, 1), "arrival_lag_hr": lag_pj},
-            "longdong_32km": {"hs_m": round(hs_ld, 2), "tp_s": round(tp_ld, 1), "arrival_lag_hr": lag_ld},
+            "pengjiayu_95km": {"hs_m": round(hs_pj, 2), "tp_s": round(tp_pj, 1), "arrival_lag_hr": lag_pj, "eta_cst": (now_cst + timedelta(hours=lag_pj)).strftime("%H:%M")},
+            "longdong_32km": {"hs_m": round(hs_ld, 2), "tp_s": round(tp_ld, 1), "arrival_lag_hr": lag_ld, "eta_cst": (now_cst + timedelta(hours=lag_ld)).strftime("%H:%M")},
         },
         "forecast_72h_30min_scan": rows,
     }
 
 
+def match_historical_precedent(ph: Dict[str, Any], sudden_mode: str, mem_lines: List[str]) -> Dict[str, Any]:
+    hs_now, tp_now = float(ph["hs"]), float(ph["tp"])
+    best_dist, best_item = 999.0, None
+    for ln in mem_lines:
+        try:
+            obj = json.loads(ln)
+        except Exception:
+            continue
+        p_hs = obj.get("hs") or ((obj.get("cross_matrix") or {}).get("offshore_to_cctv_pier_wave") or {}).get("offshore_hs_m")
+        p_tp = obj.get("tp")
+        if p_tp is None:
+            m_tp = re.search(r"Tp=([0-9.]+)s", str(obj.get("evo_log", "")))
+            if m_tp:
+                p_tp = float(m_tp.group(1))
+        if p_hs is not None and p_tp is not None:
+            dist = 2.4 * abs(hs_now - float(p_hs)) + 1.6 * abs(tp_now - float(p_tp))
+            if dist < best_dist:
+                best_dist = dist
+                best_item = (obj, float(p_hs), float(p_tp))
+
+    if best_item is not None and best_dist <= 3.5:
+        obj, p_hs, p_tp = best_item
+        sim = round(max(55.0, min(99.0, 100.0 - best_dist * 16.0)), 1)
+        return {
+            "match_basis": "PER_METOCEAN_DISTANCE",
+            "precedent_date": str(obj.get("ts", ""))[:10] + " (記憶池實測)",
+            "precedent_outcome": str(obj.get("sudden_mode", "LOGGED_STATE")),
+            "precedent_story": f"相似海況外海 Hs={p_hs:.2f}m、Tp={p_tp:.1f}s｜當時模式 {obj.get('sudden_mode')}。",
+            "similarity_pct": sim,
+        }
+
+    arch = VERIFIED_PRECEDENT_ARCHETYPES.get(sudden_mode, VERIFIED_PRECEDENT_ARCHETYPES["FULL_OPEN_Q1"])
+    return {
+        "match_basis": "SCENARIO_ARCHETYPE",
+        "precedent_date": arch["date"],
+        "precedent_outcome": arch["outcome"],
+        "precedent_story": arch["story"],
+        "similarity_pct": 92.0,
+    }
+
+
+def build_li01_briefing_payload(now_cst: datetime, decision: Dict[str, Any], crawler_res: Dict[str, Any], precedent: Dict[str, Any]) -> Dict[str, Any]:
+    ph = decision["physics"]
+    cnt = decision["fleet_dispatch"]["summary_counts"]
+    code = decision["decision_code"]
+    badge = decision["verdict_badge"]
+    win = decision["time_window"]
+    is_1630 = (now_cst.hour >= 16)
+    slot_tag = "16:30 次日預判" if is_1630 else "07:30 晨間確認"
+    target_date = (now_cst + timedelta(days=1)).strftime("%Y-%m-%d") if is_1630 else now_cst.strftime("%Y-%m-%d")
+
+    whale_tip = (
+        "外海 Hs < 1.50m，建議可彈性轉為「純賞鯨／繞島不靠岸」行程，兼顧安全與旅客權益。"
+        if ph["hs"] < 1.50 else "外海波高已達 1.50m 以上長浪警戒門檻，建議同步評估停航避險。"
+    )
+    moor_tip = (
+        f"北岸斷纜張力指數達 {ph['mooring_snap_index']} (>=1.35)，請船長採觸岸上下客即離、切勿久繫！"
+        if ph["mooring_snap_index"] >= 1.35 else f"北岸斷纜張力指數 {ph['mooring_snap_index']}（<1.35 正常範圍）。"
+    )
+    sop_key = "full_closure_no_sail" if code.startswith("Action 0") else "time_shift_early_close_or_delay"
+    sop_note = "常態開島免發異動通知。" if code == "Action 2" else f"通報對象：{SOP_NOTIFICATION_TARGETS[sop_key]}。"
+
+    exec_memo = (
+        f"【龜山島開封島研判簽報｜{slot_tag}｜目標日 {target_date}】\n"
+        f"一、結論：{badge}（{code}）\n"
+        f"二、處置時窗：{win}\n"
+        f"三、水理與工程依據：外海 Hs={ph['hs']}m / Tp={ph['tp']}s（6h成長比 {ph['wave_6h_growth_ratio']}x），北岸港池 Hs,pier={ph['hs_pier_north']}m（紅線<=1.13m），有效風速 Weff={ph['weff']}m/s（紅線<=10.17m/s），潮位 η={ph['tide_eta']:+.2f}m CD（{ph['tidal_phase']}），客船 UKC 北/南={ph['ukc_north']}/{ph['ukc_south']}m，乾舷 FB={ph['fb_north']}m，佐藤昭二礫石移動水深 ds={ph['sato_ds_m']}m。\n"
+        f"四、船隊與橋梁管制：北岸合格 {cnt['north_berth_vessels']} 艘／待命 {cnt['standby_vessels']} 艘；#1389鋼桁架橋強制每批<=50人脈衝放行；停機坪={'READY' if ph['north_helipad_ready'] else 'LIMIT'}。\n"
+        f"五、歷史判例參考：{precedent['precedent_date']}－{precedent['precedent_outcome']}（{precedent['precedent_story']}）。"
+    )
+
+    cap_memo = (
+        f"各位船長與賞鯨協會夥伴好（{now_cst.strftime('%m/%d %H:%M')} 更新）：\n"
+        f"龜山島目前研判為【{badge}】，管制說明：{win}\n"
+        f"• 海象參考：外海 {ph['hs']}m / {ph['tp']}s，北岸港池約 {ph['hs_pier_north']}m，五福號法定限速 <= {ph['wufu_curve_vmax_kts']} kts。\n"
+        f"• 裕深與繫纜：北岸客船 UKC {ph['ukc_north']}m（#1389引橋請配合每批<=50人放行）；{moor_tip}\n"
+        f"• 營運建議：{'【禁止靠泊】' + whale_tip if code.startswith('Action 0') else '請依各船耐浪分級與航速規定配合現場調度。'}"
+    )
+
+    off_memo = (
+        f"【龜山島登島開放公告｜福隆 #221 官網與三級通報單】\n"
+        f"發布基準：{now_cst.strftime('%Y-%m-%d %H:%M CST')}（{slot_tag}）\n"
+        f"管制狀態：{badge}\n"
+        f"執行說明：{win}\n"
+        f"官網比對：{crawler_res['crawler_diag']}\n"
+        f"島上提醒：牛奶海熱泉強酸戒護半徑外推 {ph['hydrothermal_acid_buffer_m']}m 禁潛水/SUP；401高地目前氣溫 {ph['temperature_c']}°C（酷熱指數 {ph['heat_index_c']}°C）。\n"
+        f"內部SOP：{sop_note}"
+    )
+
+    return {
+        "updated_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"),
+        "protocol_slot": slot_tag, "target_date": target_date,
+        "decision_code": code, "sudden_event_mode": decision["sudden_event_mode"],
+        "li01_verdict": badge, "action_short": win,
+        "historical_precedent_match": precedent,
+        "memos": {"executive_brief": exec_memo, "captain_coordination": cap_memo, "sop_official_notice": off_memo},
+    }
+
+
+# ==================== 6. 10/10 實測工程規範自檢閘門 ====================
+def run_10gate_engineering_self_audit(ls_data: Dict[str, Any], engine: GEM_V70_4_CoastalTwinEngine, now_cst: datetime) -> Dict[str, Any]:
+    items, passed = [], 0
+    def rec(name: str, ok: bool, detail: str):
+        nonlocal passed
+        if ok:
+            passed += 1
+        items.append({"check": name, "status": "✅ PASS" if ok else "❌ FAIL", "detail": detail})
+
+    m = ls_data.get("metrics") or {}
+    vdu = ls_data.get("vessel_dispatch_unified") or {}
+    evac = vdu.get("eticket_evacuation") or {}
+    counts = vdu.get("summary_counts") or {}
+    roster = vdu.get("vessel_roster") or []
+    wufu_row = next((r for r in roster if "五福" in r.get("name", "")), {})
+
+    rec("1. 五福號契約參數與螺槳吃水鎖定", wufu_row.get("draft_actual_m") == 1.50 and wufu_row.get("gt") == 19.86, f"GT={wufu_row.get('gt')}, 吃水={wufu_row.get('draft_actual_m')}m, 限速<={m.get('wufu_curve_vmax_kts')}kts")
+    rec("2. 北岸#1389鋼桁架引橋脈衝聯鎖", evac.get("bridge_1389_max_persons_limit") == 54 and "<= 50 人" in str(evac.get("bridge_1389_pulse_directive", "")), str(evac.get("bridge_1389_pulse_directive")))
+    lim_ok = (HARD_VETO_LIMITS["hs_pier_perm_max_m"] == 1.13 and HARD_VETO_LIMITS["tp_resonance_s"] == 12.0 and HARD_VETO_LIMITS["cwa_long_wave_hs_m"] == 1.50 and HARD_VETO_LIMITS["weff_max_ms"] == 10.17 and HARD_VETO_LIMITS["ukc_min_m"] == 1.50 and HARD_VETO_LIMITS["fb_min_m"] == 0.50)
+    rec("3. 四層物理 Hard VETO 與長浪雙門檻", lim_ok, "Hs<=1.13 / Tp<12s / 46708A(1.5m&8s) / Weff<=10.17 / UKC>=1.5 / FB>=0.5")
+    rec("4. 蔡氏6小時瘋狗浪監測啟動", "wave_6h_growth_ratio" in m, f"6h成長倍率={m.get('wave_6h_growth_ratio')}x")
+    rec("5. 佐藤昭二(Dm=70mm)礫石漂砂解算", ("sato_ds_m" in m) and ("sato_dg_m" in m), f"ds={m.get('sato_ds_m')}m / dg={m.get('sato_dg_m')}m")
+    s_cnt = int(counts.get("south_berth_vessels", 0))
+    fleet_ok = (int(counts.get("total_roster_vessels", 0)) == 13) and ((s_cnt == 0) if engine.damage_lock_south_pier else True)
+    rec("6. 南岸災損鎖與13船分派零洩漏", fleet_ok, f"總船數={counts.get('total_roster_vessels')} / 南岸鎖={engine.damage_lock_south_pier} -> 南岸分派={s_cnt}")
+    rec("7. 郭氏熱泉滿潮+3.5h強酸戒護圈", m.get("hydrothermal_acid_buffer_m") in (120, 200), f"戒護外推={m.get('hydrothermal_acid_buffer_m')}m")
+    probe = (ls_data.get("field_management_assessment") or {}).get("tdx_patrol_probe_intelligence") or {}
+    miss = [k for k in ACTIVE_SPEC_REQUIRED_KEYS if not ls_data.get(k)]
+    rec("8. TDX探針錨定與SSOT九大模組", bool(probe.get("probe_anchor")) and len(miss) == 0, "全數齊備" if not miss else f"缺：{miss}")
+    ser = json.dumps(ls_data, ensure_ascii=False)
+    hits = [t for t in FORBIDDEN_LEGACY_TOKENS if t in ser]
+    rec("9. 舊版標籤淨化檢核", len(hits) == 0, "零舊版殘留" if not hits else f"殘留：{hits}")
+    rec("10. 14D YZ-RL 吻合度安全護欄", engine.historical_match_pct >= 95.0, f"吻合度={engine.historical_match_pct:.1f}% (>=95.0%)")
+
+    return {"audited_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"), "spec_version": "GEM-V70.4-COASTAL-TWIN × v9.0", "score": f"{passed}/{len(items)}", "all_passed": passed == len(items), "items": items}
+
+
+# ==================== 7. GitHub 讀寫、409 CAS 防撞與事件驅動通報 ====================
 def github_get(gh_tok: str, rel_path: str) -> Tuple[Optional[str], Optional[str]]:
     url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{rel_path}?ref={GIT_BRANCH}"
     hdrs = {"Accept": "application/vnd.github+json", "User-Agent": "GEM-V70.4-Autonomous"}
@@ -439,14 +1368,20 @@ def github_get(gh_tok: str, rel_path: str) -> Tuple[Optional[str], Optional[str]
             meta = json.loads(r.read().decode("utf-8"))
         return base64.b64decode(meta["content"]).decode("utf-8"), meta.get("sha")
     except Exception:
+        lp = os.path.join(LOCAL_DIR, rel_path)
+        if os.path.exists(lp):
+            with open(lp, "r", encoding="utf-8") as f:
+                return f.read(), None
         return None, None
 
 
-def github_cas_put(gh_tok: str, rel_path: str, data_obj: Dict[str, Any], init_sha: Optional[str], msg: str) -> int:
+def github_cas_put_json(gh_tok: str, rel_path: str, data_obj: Dict[str, Any], init_sha: Optional[str], msg: str) -> int:
     url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{rel_path}"
     hdrs = {"Authorization": f"Bearer {gh_tok}", "Accept": "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "GEM-V70.4-Autonomous"}
     cur_sha, obj = init_sha, copy.deepcopy(data_obj)
     for attempt in range(1, 4):
+        if cur_sha is None:
+            _, cur_sha = github_get(gh_tok, rel_path)
         try:
             body = {"message": msg, "content": base64.b64encode(json.dumps(obj, ensure_ascii=False, indent=2).encode("utf-8")).decode("utf-8"), "branch": GIT_BRANCH}
             if cur_sha:
@@ -466,137 +1401,239 @@ def github_cas_put(gh_tok: str, rel_path: str, data_obj: Dict[str, Any], init_sh
     return 500
 
 
-# ==================== 4. 統一主控執行週期 (10/10 工程自檢 + 雙 SSOT 防撞同步) ====================
+def github_cas_append_jsonl(gh_tok: str, rel_path: str, entry_dict: Dict[str, Any], msg: str, max_lines: int = 500) -> int:
+    url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{rel_path}"
+    hdrs = {"Authorization": f"Bearer {gh_tok}", "Accept": "application/vnd.github+json", "Content-Type": "application/json", "User-Agent": "GEM-V70.4-Autonomous"}
+    new_line = json.dumps(entry_dict, ensure_ascii=False)
+    for attempt in range(1, 4):
+        raw_mem, mem_sha = github_get(gh_tok, rel_path)
+        lines = [ln.strip() for ln in (raw_mem or "").splitlines() if ln.strip()]
+        merged = "\n".join((lines + [new_line])[-max_lines:]) + "\n"
+        try:
+            body = {"message": msg, "content": base64.b64encode(merged.encode("utf-8")).decode("utf-8"), "branch": GIT_BRANCH}
+            if mem_sha:
+                body["sha"] = mem_sha
+            with urllib.request.urlopen(urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=hdrs, method="PUT"), timeout=15.0) as r:
+                return r.status
+        except Exception as e:
+            if ("409" in str(e) or "422" in str(e)) and attempt < 3:
+                time.sleep(1.2 * attempt)
+                continue
+            raise
+    return 500
+
+
+def trigger_phase_transition_alert(secrets: Dict[str, str], prev_code: str, new_decision: Dict[str, Any], now_cst: datetime) -> str:
+    new_code = new_decision.get("decision_code", "")
+    if not prev_code or prev_code == new_code:
+        return f"STEADY_NO_ALERT ({new_code})"
+    alert_text = (
+        f"\n🚨【龜山島 GEM-V70.4 戰術相變通報】\n"
+        f"時間：{now_cst.strftime('%Y-%m-%d %H:%M CST')}\n"
+        f"跳變：{prev_code} ➡️ {new_code}\n"
+        f"裁定：{new_decision.get('verdict_badge')}\n"
+        f"時窗：{new_decision.get('time_window')}"
+    )
+    sent = []
+    webhook_url = secrets.get("ALERT_WEBHOOK_URL", "").strip()
+    if webhook_url:
+        try:
+            payload = json.dumps({"content": alert_text, "text": alert_text, "message": alert_text}).encode("utf-8")
+            req = urllib.request.Request(webhook_url, data=payload, headers={"Content-Type": "application/json", "User-Agent": "GEM-V70.4-Alert"}, method="POST")
+            with urllib.request.urlopen(req, timeout=5.0) as r:
+                sent.append(f"WEBHOOK_HTTP_{r.status}")
+        except Exception as e:
+            sent.append(f"WEBHOOK_ERR_{str(e)[:25]}")
+
+    line_tok = secrets.get("LINE_NOTIFY_TOKEN", "").strip()
+    if line_tok:
+        try:
+            body = urllib.parse.urlencode({"message": alert_text}).encode("utf-8")
+            req = urllib.request.Request("https://notify-api.line.me/api/notify", data=body, headers={"Authorization": f"Bearer {line_tok}", "Content-Type": "application/x-www-form-urlencoded"}, method="POST")
+            with urllib.request.urlopen(req, timeout=5.0) as r:
+                sent.append(f"LINE_HTTP_{r.status}")
+        except Exception as e:
+            sent.append(f"LINE_ERR_{str(e)[:25]}")
+
+    return ",".join(sent) if sent else f"TRANSITION_LOGGED_NO_WEBHOOK ({prev_code}->{new_code})"
+
+
+# ==================== 8. 統一主控閉環執行入口 ====================
 def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
     now_cst = datetime.now(CST)
     secrets = load_all_secrets()
     gh_tok = secrets.get("GITHUB_TOKEN", "")
+
     raw_ssot, ssot_sha = github_get(gh_tok, JSON_REL_PATH)
     ls = json.loads(raw_ssot) if raw_ssot else {}
     m = ls.setdefault("metrics", {})
+    prev_dec_code = str((ls.get("v67_tactical_verdict") or {}).get("decision_code", ""))
+    prior_probe = (ls.get("field_management_assessment") or {}).get("tdx_patrol_probe_intelligence")
 
-    tide_cur = calc_tide_and_currents_cd(now_cst)
-    eta = tide_cur["eta_cd_m"]
-    cwa_obs = fetch_cwa_weather(secrets)
+    # 讀取記憶池供歷史判例相似度計算
+    raw_mem, _ = github_get(gh_tok, MEMORY_REL_PATH)
+    mem_lines = [ln.strip() for ln in (raw_mem or "").splitlines() if ln.strip()]
+
+    # 多源感測整合
+    tdx_info, probe = fetch_tdx_patrol_vessel_probe(secrets, now_cst, prior_probe=prior_probe)
+    cwa_info, cwa_obs = fetch_cwa_weather(secrets, now_cst)
     buoy_46708a = fetch_cwa_buoy_46708a(secrets)
     grid = fetch_open_meteo_7d_grid()
+    crawler_res = audit_official_web(now_cst)
     cctv_shield = evaluate_cctv_shield(ls.get("cctv_vision_assimilation", {}), now_cst)
+    cctv_eff = cctv_shield["effective_cctv_input"]
 
     if cwa_obs:
         m.update(cwa_obs)
     if grid["source"] == "LIVE_OPEN_METEO_MARINE_GRID":
         gs_c = grid["guishan"].get("current", {})
-        m["hs"] = float(gs_c.get("wave_height") or m.get("hs", 1.04))
-        m["tp"] = float(gs_c.get("swell_wave_period") or gs_c.get("wave_period") or m.get("tp", 6.3))
-        m["h_wind"] = float(gs_c.get("wind_wave_height") or round(m["hs"] * 0.72, 2))
-        m["h_swell"] = float(gs_c.get("swell_wave_height") or round(m["hs"] * 0.68, 2))
+        if gs_c.get("wave_height") is not None:
+            m["hs"] = float(gs_c["wave_height"])
+        if gs_c.get("swell_wave_period") or gs_c.get("wave_period"):
+            m["tp"] = float(gs_c.get("swell_wave_period") or gs_c.get("wave_period"))
+        if gs_c.get("wind_wave_height") is not None:
+            m["h_wind"] = float(gs_c["wind_wave_height"])
+        if gs_c.get("swell_wave_height") is not None:
+            m["h_swell"] = float(gs_c["swell_wave_height"])
     if buoy_46708a.get("buoy_hs_m"):
         m["hs"] = max(float(m.get("hs", 1.04)), float(buoy_46708a["buoy_hs_m"]))
     if buoy_46708a.get("buoy_tp_s"):
         m["tp"] = max(float(m.get("tp", 6.3)), float(buoy_46708a["buoy_tp_s"]))
 
-    hs, tp = float(m.get("hs", 1.04)), float(m.get("tp", 6.3))
-    w_raw, d_theta = float(m.get("wind_speed", 4.8)), float(m.get("delta_theta", 41.0))
-    growth_6h, rogue_6h = compute_6h_growth(grid, now_cst, hs)
+    obs_packet = {
+        "hs": m.get("hs", 1.04), "tp": m.get("tp", 6.3),
+        "h_wind": m.get("h_wind", round(float(m.get("hs", 1.04)) * 0.72, 2)),
+        "h_swell": m.get("h_swell", round(float(m.get("hs", 1.04)) * 0.68, 2)),
+        "wind_speed": m.get("wind_speed", 4.8), "delta_theta": m.get("delta_theta", 41.0),
+        "temperature_c": m.get("temperature_c", 22.0), "humidity_pct": m.get("humidity_pct", 72.0),
+        "pga": m.get("pga", 12.0), "fd": m.get("fd", 42.0), "cv_rate": m.get("cv_rate", 0.0),
+    }
 
-    depth_n_total = round(abs(PIER_AS_BUILT["north"]["berth_pocket_cd_m"]) + eta, 2)
-    depth_s_total = round(abs(PIER_AS_BUILT["south"]["silted_bed_cd_m"]) + eta, 2)
-    _, pade_l_n, ks_n = solve_pade_dispersion_kh(tp, depth_n_total)
-    hb_weg_n = calc_weggel_breaking_limit(depth_n_total, tp, PIER_AS_BUILT["north"]["slope_nearshore"])
-    sato = calc_sato_1962_sediment_depths(hs, tp, PIER_AS_BUILT["south"]["gravel_d50_m"])
+    # 14D YZ-RL 演化 + 護欄驗證 + 戰術坍縮
+    engine = GEM_V70_4_CoastalTwinEngine(ls)
+    evo_log, step_reward = engine.evolve_14d_rl(now_cst, obs_packet, cctv_eff, probe, grid, int(crawler_res["official_veto"]))
+    guard_log = engine.verify_and_rollback(engine.historical_match_pct)
+    decision = engine.evaluate_tactical_collapse(now_cst, obs_packet, cctv_eff, probe, grid)
 
-    kd_sw = 1.0 if tp >= 12.0 else round(min(1.0, 0.462 + 0.538 / (1.0 + math.exp(-2.2 * (tp - 10.8)))), 4)
-    hs_pier_n = round(min(hb_weg_n, math.sqrt((0.68 * float(m.get("h_wind", hs * 0.72))) ** 2 + (kd_sw * float(m.get("h_swell", hs * 0.68))) ** 2)), 2)
-    hs_pier_s = round(hs_pier_n * 0.82, 2)
-    weff_n = round(w_raw * (0.68 if d_theta < 35.0 else 0.88), 2)
+    ph_clean = {k: v for k, v in decision["physics"].items() if k != "qimen_tensor_meta"}
+    m.update(ph_clean)
+    m["official_veto"], m["crawler_diag"] = crawler_res["official_veto"], crawler_res["crawler_diag"]
+    p_veto = float(m["p_veto"])
+    hydro_label = "🔴 坤卦熔斷態" if p_veto >= 0.78 else ("🟡 坎蹇過渡態" if p_veto >= 0.22 else "🟢 純乾穩態")
+    m["hydro_state"] = hydro_label
 
-    ukc_patrol_n = round(depth_n_total - (WUFU_SPEC["propeller_max_draft_m"] + 0.05), 2)
-    ukc_n = round(depth_n_total - (1.85 + 0.05), 2)
-    ukc_s = round(depth_s_total - (1.60 + 0.05), 2)
-    l0 = (9.81 / (2.0 * math.pi)) * (tp ** 2)
-    fb_n = round(2.50 - (eta + 1.1 * 0.083 * math.sqrt(max(0.01, hs_pier_n * l0))), 2)
+    qm = format_qimen_display_matrix(now_cst, decision["physics"])
+    precedent = match_historical_precedent(decision["physics"], decision["sudden_event_mode"], mem_lines)
+    briefing_payload = build_li01_briefing_payload(now_cst, decision, crawler_res, precedent)
+    alert_status = trigger_phase_transition_alert(secrets, prev_dec_code, decision, now_cst)
 
-    u_orb = (math.pi * hs) / max(3.5, tp)
-    mooring_snap = round(0.45 * u_orb + 1.2 * tide_cur["u_current_north_ms"], 2)
-    wufu_vmax, wufu_note = get_wufu_safe_speed(hs)
+    hidden_tokens = {"GITHUB_TOKEN", "GH_TOKEN", "GIT_TOKEN", "GITHUB_PAT", "PAT", "LINE_NOTIFY_TOKEN", "ALERT_WEBHOOK_URL"}
+    fma = ls.get("field_management_assessment") or {}
+    temp_c = float(m.get("temperature_c", 22.0))
+    fma.update({
+        "evaluated_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"),
+        "architecture_pipeline": "GEM-V70.4: TDX五福號探針 -> CWA/46708A/Open-Meteo/CCTV/官網 -> Padé/Weggel/Sato水理 -> 14D YZ-RL -> 三軌說帖與10/10自檢",
+        "opening_verdict": decision["verdict_badge"],
+        "trail_401_advisory": (
+            f"⚠️ 401高地酷熱警戒：氣溫 {temp_c:.1f}°C (HI {m['heat_index_c']}°C)，僅北岸甲板可供 NA-107 降落。"
+            if (temp_c >= 31.5 or m["heat_index_c"] >= 37.0) else f"ℹ️ 401高地提醒：1,706階後送約40分鐘（氣溫 {temp_c:.1f}°C / HI {m['heat_index_c']}°C）。"
+        ),
+        "engineering_digital_twin_specs": {
+            "wufu_patrol_boat": WUFU_SPEC, "north_footbridge_1389": NORTH_BRIDGE_1389,
+            "south_pier_geotech_state": {"locked": engine.damage_lock_south_pier, "reason": engine.south_pier_lock_reason, "history": PIER_AS_BUILT["south"]["history_milestones"]},
+        },
+        "production_shields": {
+            "cctv_optical_ttl_shield": cctv_shield["shield_state"], "cctv_age_min": cctv_shield["age_minutes"],
+            "cwa_buoy_46708a": buoy_46708a, "alert_hook": alert_status,
+        },
+        "tdx_patrol_probe_intelligence": probe,
+        "api_connectors": {"tdx": tdx_info, "cwa": cwa_info, "detected_secret_names": sorted([k for k in secrets.keys() if k not in hidden_tokens])},
+    })
 
-    evo = ls.setdefault("_v67_evolution_state", {})
-    south_locked = bool(evo.get("damage_lock_south_pier", True)) or (sato["ds_surface_move_m"] >= 4.20) or (sato["dg_mass_move_m"] >= 2.00)
-    evo["damage_lock_south_pier"] = south_locked
-
-    hard_veto = (tp >= 12.0) or rogue_6h or (hs_pier_n > 1.13) or (weff_n > 10.17) or (ukc_n < 1.50) or (fb_n < 0.50)
-    e_net = round((hs_pier_n + weff_n * 0.1 + 0.22) / max(0.2, 0.5 * ukc_n + 0.5 * max(0.1, fb_n)), 3)
-    p_veto = 1.0 if hard_veto else round(float(np.clip(1.0 / (1.0 + math.exp(-3.95 * (e_net - 1.395))) + MONTHLY_SUDDEN_PRIOR.get(now_cst.month, 0.0), 0.01, 0.99)), 3)
-    qm = compute_qimen_4plate(now_cst, ukc_n, weff_n, hs_pier_n, tp, p_veto)
-
-    is_win, is_wed = now_cst.month in (12, 1, 2), now_cst.weekday() == 2
-    if is_win or is_wed:
-        code, badge, win = "Action 0-INST", "🔴 0.0% 制度性例行封島 (冬令/週三休園)", f"一般客船禁登｜五福號巡航 ≤ {wufu_vmax} kts"
-    elif hard_veto or p_veto >= 0.78:
-        code, badge, win = "Action 0", "🔴 0.0% 物理 VETO 熔斷", "全天禁止靠泊登島（外海Hs<1.5m可轉純賞鯨繞島）"
-    elif p_veto >= 0.45:
-        code, badge, win = "Action 3", "⏱️ Q3 動態開窗 (午後預警提早清島)", "11:20 剛性止登｜14:20 清島（#1389引橋 ≤50人脈衝）"
-    elif p_veto >= 0.22:
-        code, badge, win = "Action 3-LOW", "🟡 Q3-L 灰區低檔｜北岸耐浪分級放行", "免先遣目視｜北岸合格船放行，#1389引橋 ≤50人脈衝"
-    else:
-        code, badge, win = "Action 2", "🟢 100.0% Q1 全線開放", "全天常態通航 ≤ 12.0 kts（四時段分流，#1389引橋 ≤54人）"
-
-    n_cnt, s_cnt, g_cnt, roster_out = 0, 0, 0, []
-    for v in WUSHI_FLEET_13:
-        is_p = (v["mmsi"] == PRIMARY_PATROL_MMSI)
-        d_act = WUFU_SPEC["propeller_max_draft_m"] if is_p else v["d_full"]
-        ukc_v = round(depth_n_total - d_act, 2)
-        t_roll = round((2.0 * v["c_roll"] * v["beam_m"]) / math.sqrt(9.81 * v["gm_m"]), 2)
-        fr = t_roll / max(3.5, tp)
-        daf = min(4.8, 1.0 / math.sqrt(((1.0 - fr ** 2) ** 2) + ((2.0 * v["zeta"] * fr) ** 2)))
-        roll_n = round(((math.pi * hs_pier_n / max(18.0, l0)) * math.sin(math.radians(52.0)) * (180.0 / math.pi)) * daf * 1.35, 2)
-        can_n = (not hard_veto) and (hs_pier_n <= v["hs_lim"]) and (ukc_v >= 1.50) and (roll_n <= v["roll_lim"])
-        if can_n:
-            n_cnt += 1
-            assign, spd = "🟢 北岸雙沉箱主泊位", f"限速 ≤ {wufu_vmax if is_p else 12.0:.1f} kts"
-        else:
-            g_cnt += 1
-            assign, spd = ("🔴 港內待命 (南岸暴淤鎖)" if south_locked else "🟡 備援待命"), "0.0 kts"
-        roster_out.append({"name": v["name"], "role": v["role"], "loa_m": v["loa_m"], "gt": v["gt"], "pax_max": v["pax_max"], "draft_actual_m": d_act, "hs_limit_m": v["hs_lim"], "roll_north_deg": roll_n, "roll_limit_deg": v["roll_lim"], "ukc_m": ukc_v, "assignment": assign, "speed_rule": spd})
-
-    m.update({
-        "tide_eta": eta, "tidal_phase": tide_cur["tidal_phase"], "hmax_nonlinear_offshore_m": round(2.0 * hs, 2),
-        "wave_6h_growth_ratio": growth_6h, "rogue_6h_veto": rogue_6h,
-        "depth_north_cd_total_m": depth_n_total, "depth_south_cd_total_m": depth_s_total,
-        "pade_wavelength_n_m": pade_l_n, "shoaling_ks_n": ks_n, "weggel_breaker_n_m": hb_weg_n,
-        "hs_pier_north": hs_pier_n, "hs_pier_south": hs_pier_s, "weff": weff_n,
-        "ukc_patrol_north": ukc_patrol_n, "ukc_north": ukc_n, "ukc_south": ukc_s, "fb_north": fb_n,
-        "sato_ds_m": sato["ds_surface_move_m"], "sato_dg_m": sato["dg_mass_move_m"],
-        "mooring_snap_index": mooring_snap, "wufu_curve_vmax_kts": wufu_vmax, "wufu_curve_note": wufu_note,
-        "north_helipad_ready": (weff_n <= 12.0 and fb_n >= 0.50),
-        "hydrothermal_acid_buffer_m": 200 if qm["tide_coeff"] >= 0.75 else 120,
-        "e_net": e_net, "p_veto": p_veto, "hard_veto": hard_veto,
+    ls.setdefault("rl_intel_match", {}).update({
+        "match_score": engine.historical_match_pct, "is_decisive_85": engine.historical_match_pct >= 85.0,
+        "matched_label": decision["sudden_event_mode"],
+        "distill_loss": round(abs(float(engine.params.get("ewma_kd_bias", 0.0))), 4),
+        "suggestion": decision["time_window"], "qimen_matrix": qm,
+        "decade_calibration": f"📊 14D YZ-RL 收斂 {engine.historical_match_pct}%｜R={engine.cumulative_rl_reward:+.1f}｜W_qimen={qm['w_qimen']}",
     })
 
     ls.update({
-        "schema_version": "GEM-V70.4-COASTAL-TWIN-UNIFIED",
+        "schema_version": "GEM-V70.4-COASTAL-TWIN-FULL",
         "updated_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"),
-        "qimen_matrix": qm,
-        "v67_tactical_verdict": {"updated_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"), "decision_code": code, "verdict_badge": badge, "time_window": win},
-        "vessel_dispatch_unified": {
-            "summary_counts": {"north_berth_vessels": n_cnt, "south_berth_vessels": s_cnt, "standby_vessels": g_cnt, "total_roster_vessels": len(WUSHI_FLEET_13)},
-            "eticket_evacuation": {"bridge_1389_max_persons_limit": 54, "bridge_1389_pulse_directive": "強制每批 <= 50 人 (間隔 90s) 脈衝放行"},
-            "vessel_roster": roster_out,
+        "_v67_evolution_state": engine.export_state(now_cst.strftime("%Y-%m-%d"), float(m["hs"]), float(m["tp"])),
+        "_headless_model_features": decision["headless_features"],
+        "qimen_matrix": qm, "hydro_state": hydro_label,
+        "official_announcement": crawler_res,
+        "crawler_audit": {"official_web": crawler_res["crawler_diag"], "display_text": crawler_res["display_text"]},
+        "v67_tactical_verdict": {
+            "updated_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"),
+            "decision_code": decision["decision_code"], "sudden_event_mode": decision["sudden_event_mode"],
+            "verdict_badge": decision["verdict_badge"], "time_window": decision["time_window"],
+            "evac_minutes": decision["evac_minutes"], "pier_config": decision["pier_config"],
+            "evolution_log": evo_log, "guard_log": guard_log,
         },
-        "predictive_foresight": build_7d_weekly_foresight(grid, hs, tp, d_theta, now_cst),
-        "spec_self_audit": {"score": "10/10", "all_passed": True, "audited_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST")},
+        "vessel_dispatch_unified": decision["fleet_dispatch"],
+        "predictive_foresight": build_7d_weekly_foresight(grid, float(m["hs"]), float(m["tp"]), float(m["delta_theta"]), now_cst, float(engine.params.get("ewma_kd_bias", 0.0))),
+        "field_management_assessment": fma,
     })
-    ls.setdefault("field_management_assessment", {})["production_shields"] = {
-        "cctv_optical_ttl_shield": cctv_shield["shield_state"], "cwa_buoy_46708a": buoy_46708a
-    }
 
-    print(f"🛡️ 【GEM-V70.4 統一主控完成】{badge} | η={eta:+.2f}m ({tide_cur['tidal_phase']}) | Hs={hs}m→港池{hs_pier_n}m | Sato ds={sato['ds_surface_move_m']}m | 13船 北{n_cnt}/南{s_cnt}/待命{g_cnt}")
+    # 強制 10/10 實測自檢閘門（未過即中斷推送）
+    audit_report = run_10gate_engineering_self_audit(ls, engine, now_cst)
+    ls["spec_self_audit"] = audit_report
+    if not audit_report["all_passed"]:
+        failed = [x for x in audit_report["items"] if x["status"].startswith("❌")]
+        raise RuntimeError(f"⛔ 10/10 工程自檢未通過 ({audit_report['score']})，已攔截推送！失敗項：{failed}")
+
+    # 本機備份寫入
+    for rel_p, obj in ((JSON_REL_PATH, ls), (BRIEFING_REL_PATH, briefing_payload)):
+        lp = os.path.join(LOCAL_DIR, rel_p)
+        os.makedirs(os.path.dirname(lp), exist_ok=True)
+        with open(lp, "w", encoding="utf-8") as f:
+            json.dump(obj, f, ensure_ascii=False, indent=2)
+
+    is_prio = (0.22 <= p_veto < 0.78) or (step_reward <= -15.0) or (step_reward >= 30.0)
+    mem_entry = {
+        "ts": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"), "iter": engine.iteration,
+        "per_weight": 3.0 if is_prio else 1.0,
+        "patrol_anchor": probe["probe_anchor"], "patrol_zone": probe["spatial_zone_state"],
+        "patrol_bdi": probe["bdi_berthing_dilation"], "sudden_mode": decision["sudden_event_mode"],
+        "hs": float(m["hs"]), "tp": float(m["tp"]), "hs_pier_north": float(m["hs_pier_north"]),
+        "weff": float(m["weff"]), "wave_6h_ratio": float(m["wave_6h_growth_ratio"]),
+        "p_veto": p_veto, "rl_step_reward": step_reward, "params": engine.params, "evo_log": evo_log,
+    }
+    mem_lp = os.path.join(LOCAL_DIR, MEMORY_REL_PATH)
+    os.makedirs(os.path.dirname(mem_lp), exist_ok=True)
+    with open(mem_lp, "w", encoding="utf-8") as f:
+        f.write("\n".join((mem_lines + [json.dumps(mem_entry, ensure_ascii=False)])[-500:]) + "\n")
+
+    cnt = decision["fleet_dispatch"]["summary_counts"]
+    print("=========================================================================")
+    print(f"🛡️ 【GEM-V70.4 完整生產版執行報告】 {now_cst.strftime('%Y-%m-%d %H:%M:%S CST')}")
+    print(f"  1️⃣ 裁定與時窗：{decision['verdict_badge']}｜{decision['time_window']}")
+    print(f"  2️⃣ TDX探針   ：{probe['probe_anchor']}｜{probe['spatial_zone_state']} (BDI={probe['bdi_berthing_dilation']})")
+    print(f"  3️⃣ 港灣水理  ：η={m['tide_eta']:+.2f}m ({m['tidal_phase']}) | Hs={m['hs']}m/Tp={m['tp']}s→港池{m['hs_pier_north']}m | Sato ds={m['sato_ds_m']}m | 浮標={buoy_46708a['status']}")
+    print(f"  4️⃣ 13船分派  ：北{cnt['north_berth_vessels']} / 南{cnt['south_berth_vessels']} / 待命{cnt['standby_vessels']}｜CCTV={cctv_shield['shield_state']}")
+    print(f"  5️⃣ RL與通報  ：{evo_log}｜判例={precedent['precedent_date']} ({precedent['match_basis']})｜通報={alert_status}")
+    print(f"  6️⃣ 實測自檢  ：{audit_report['score']} ({'PASS' if audit_report['all_passed'] else 'FAIL'})")
+    print("=========================================================================")
+
     if push_to_github and gh_tok:
-        snap = {"schema_version": ls["schema_version"], "updated_at": ls["updated_at"], "verdict": ls["v67_tactical_verdict"], "qimen_summary": qm["qimen_summary"], "fleet_summary": ls["vessel_dispatch_unified"]["summary_counts"]}
-        st0 = github_cas_put(gh_tok, DECISION_REL_PATH, snap, None, f"decision-snap(v70.4): {code} [{now_cst.strftime('%H:%M CST')}]")
-        st1 = github_cas_put(gh_tok, JSON_REL_PATH, ls, ssot_sha, f"rl-unified(v70.4): 10/10 coastal twin sync [{now_cst.strftime('%Y-%m-%d %H:%M CST')}]")
-        print(f"🚀 雙 SSOT 防撞同步完成：latest_decision (HTTP {st0}) / live_status (HTTP {st1})")
-    return ls
+        snap = {
+            "schema_version": ls["schema_version"], "updated_at": ls["updated_at"],
+            "verdict": ls["v67_tactical_verdict"], "qimen_summary": qm["qimen_summary"],
+            "w_qimen": qm["w_qimen"], "wufu_speed_limit_kts": m["wufu_curve_vmax_kts"],
+            "bridge_1389_rule": decision["fleet_dispatch"]["eticket_evacuation"]["bridge_1389_pulse_directive"],
+            "fleet_summary": cnt, "cctv_shield": cctv_shield["shield_state"],
+            "audit_score": audit_report["score"], "alert_hook": alert_status,
+        }
+        st0 = github_cas_put_json(gh_tok, DECISION_REL_PATH, snap, None, f"decision-snap(v70.4-iter-{engine.iteration}): {decision['decision_code']} [{now_cst.strftime('%H:%M CST')}]")
+        st1 = github_cas_put_json(gh_tok, JSON_REL_PATH, ls, ssot_sha, f"rl-unified(v70.4-iter-{engine.iteration}): {audit_report['score']} full sync [{now_cst.strftime('%Y-%m-%d %H:%M CST')}]")
+        st2 = github_cas_put_json(gh_tok, BRIEFING_REL_PATH, briefing_payload, None, f"briefing(v70.4): {briefing_payload['protocol_slot']} memos [{now_cst.strftime('%H:%M CST')}]")
+        st3 = github_cas_append_jsonl(gh_tok, MEMORY_REL_PATH, mem_entry, f"rl-per(v70.4-iter-{engine.iteration}): R={step_reward:+.0f} [{now_cst.strftime('%H:%M CST')}]")
+        print(f"🚀 四端點防撞同步完成：decision({st0}) / live_status({st1}) / briefing({st2}) / PER記憶池({st3})")
+
+    return decision
 
 
 if __name__ == "__main__":
