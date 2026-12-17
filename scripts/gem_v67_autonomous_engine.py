@@ -405,7 +405,7 @@ def format_qimen_display_matrix(dt: datetime, ph: Dict[str, Any]) -> Dict[str, A
 
 
 # ==================== 3. 多源感測 (TDX探針 / CWA氣象&46708A浮標 / Open-Meteo 7日 / 官網爬蟲 / 夜間TTL護盾) ====================
-def evaluate_cctv_shield(cctv_vis: Dict[str, Any], now_cst: datetime, ttl_min: float = 45.0) -> Dict[str, Any]:
+def evaluate_cctv_shield(cctv_vis: Dict[str, Any], now_cst: datetime, ttl_min: float = 45.0, min_sharpness: float = 3.5) -> Dict[str, Any]:
     hr = now_cst.hour + now_cst.minute / 60.0
     is_night = (hr >= 17.75) or (hr <= 5.75)
     upd = str((cctv_vis or {}).get("updated_at", "")).replace(" CST", "").strip()
@@ -417,18 +417,51 @@ def evaluate_cctv_shield(cctv_vis: Dict[str, Any], now_cst: datetime, ttl_min: f
                 break
             except Exception:
                 continue
-    allow = (not is_night) and (age_min <= ttl_min)
-    reason = "ACTIVE_DAYLIGHT_FRESH" if allow else (
-        f"NIGHT_OPTICAL_LOCK ({now_cst.strftime('%H:%M')} CST 入夜防噪鎖)" if is_night else f"TTL_STALE_LOCK ({age_min}m>{ttl_min}m)"
-    )
     sanitized = copy.deepcopy(cctv_vis) if isinstance(cctv_vis, dict) else {}
-    if not allow:
+    time_fresh = (not is_night) and (age_min <= ttl_min)
+    cam_ok = {"north": False, "south": False}
+    sharp_notes = []
+
+    if not time_fresh:
+        base_tag = f"NIGHT_OPTICAL_LOCK ({now_cst.strftime('%H:%M')} CST 入夜防噪鎖)" if is_night else f"TTL_STALE_LOCK ({age_min}m>{ttl_min}m)"
         for side in ("north", "south"):
             if isinstance(sanitized.get(side), dict):
-                sanitized[side]["status"] = f"BYPASS_{reason.split()[0]}"
+                sanitized[side]["status"] = f"BYPASS_{base_tag.split()[0]}"
+        reason = base_tag
+        sharp_summary = "BYPASSED_BY_TIME_OR_TTL"
+    else:
+        for side in ("north", "south"):
+            cam = sanitized.get(side)
+            if not isinstance(cam, dict):
+                sharp_notes.append(f"{side}:NO_DATA")
+                continue
+            raw_st = str(cam.get("status", ""))
+            lens_st = str(cam.get("direct_lens_status", ""))
+            sh_val = _to_float(cam.get("sharpness_score"))
+            bad_kw = any(k in (raw_st + " " + lens_st).upper() for k in ("BLUR", "FAULT", "OFFLINE", "ERROR")) or any(k in raw_st for k in ("模糊", "異常", "斷線"))
+            low_sh = (sh_val is not None and sh_val < min_sharpness)
+            if bad_kw or low_sh:
+                why = f"LOW_SHARPNESS({sh_val})" if low_sh else "LENS_ABNORMAL"
+                cam["status"] = f"BYPASS_{why}"
+                sharp_notes.append(f"{side}:BYPASS({sh_val if sh_val is not None else 'ERR'})")
+            else:
+                cam_ok[side] = (cam.get("hs_vision_m") is not None)
+                sharp_notes.append(f"{side}:OK({sh_val if sh_val is not None else '--'})")
+        sharp_summary = " | ".join(sharp_notes)
+        if cam_ok["north"] or cam_ok["south"]:
+            reason = f"ACTIVE_DAYLIGHT_FRESH [{sharp_summary}]"
+        else:
+            reason = f"LOW_SHARPNESS_LOCK [{sharp_summary}]"
+
     return {
-        "allow_assimilation": allow, "shield_state": reason,
-        "age_minutes": age_min if age_min < 9000 else None, "effective_cctv_input": sanitized,
+        "allow_assimilation": bool(time_fresh and (cam_ok["north"] or cam_ok["south"])),
+        "north_usable": cam_ok["north"],
+        "south_usable": cam_ok["south"],
+        "sharpness_summary": sharp_summary,
+        "min_sharpness_limit": min_sharpness,
+        "shield_state": reason,
+        "age_minutes": age_min if age_min < 9000 else None,
+        "effective_cctv_input": sanitized,
     }
 
 
@@ -616,19 +649,13 @@ def _parse_cwa_ob0075_payload(raw: Dict[str, Any], target_station_id: str = "467
     ok_flag = str(raw.get("Success", raw.get("success", "true"))).lower()
     if ok_flag not in ("true", "1"):
         return {
-            "status": "BUOY_API_NOT_SUCCESS",
-            "station_id": target_station_id,
-            "buoy_hs_m": None,
-            "buoy_tp_s": None,
-            "dataset_fields": [],
-            "dataset_has_wave_fields": False,
-            "wave_primary_source": "OPEN_METEO_MARINE_PRIMARY",
+            "status": "BUOY_API_NOT_SUCCESS", "station_id": target_station_id,
+            "buoy_hs_m": None, "buoy_tp_s": None, "dataset_fields": [],
+            "dataset_has_wave_fields": False, "wave_primary_source": "OPEN_METEO_MARINE_PRIMARY",
         }
-
     result = raw.get("Result") or raw.get("result") or {}
     fields = [str(f.get("Id") or f.get("id") or "") for f in (result.get("Fields") or result.get("fields") or []) if isinstance(f, dict)]
     has_wave_schema = any(any(k in f.lower() for k in ("waveheight", "waveperiod", "swell", "significantwave")) for f in fields)
-
     recs_root = raw.get("Records") if "Records" in raw else raw.get("records")
     rows: List[Tuple[str, str, str, Dict[str, Any]]] = []
 
@@ -643,17 +670,14 @@ def _parse_cwa_ob0075_payload(raw: Dict[str, Any], target_station_id: str = "467
             if isinstance(st_obj, dict):
                 sid = str(st_obj.get("StationID") or st_obj.get("stationId") or sid)
                 sname = str(st_obj.get("StationName") or st_obj.get("stationName") or sname)
-            cur_sid = sid or inh_sid
-            cur_sname = sname or inh_sname
-
+            cur_sid, cur_sname = sid or inh_sid, sname or inh_sname
             we_obj = node.get("WeatherElements") or node.get("WeatherElement")
             obs_dict = we_obj if isinstance(we_obj, dict) else node
             dt_raw = node.get("DateTime") or node.get("DataTime") or node.get("ObsTime") or obs_dict.get("DateTime") or obs_dict.get("DataTime")
             if isinstance(dt_raw, dict):
                 dt_raw = dt_raw.get("DateTime") or dt_raw.get("DataTime")
-
-            lower_keys = {k.lower(): k for k in obs_dict.keys()}
-            has_val = any(k in lower_keys for k in ("waveheight", "significantwaveheight", "waveperiod", "peakwaveperiod", "tideheight", "tidelevel", "sealevel", "waterlevel"))
+            lks = {k.lower() for k in obs_dict.keys()}
+            has_val = any(k in lks for k in ("waveheight", "significantwaveheight", "waveperiod", "peakwaveperiod", "tideheight", "tidelevel", "sealevel", "waterlevel"))
             if has_val and dt_raw is not None:
                 rows.append((cur_sid, cur_sname, str(dt_raw), obs_dict))
                 return
@@ -673,35 +697,28 @@ def _parse_cwa_ob0075_payload(raw: Dict[str, Any], target_station_id: str = "467
                     return val, c
         return None, None
 
-    # 若檔案沒有列出 Result.Fields，由實際觀測鍵補判斷是否含波浪欄位
     if not fields and rows:
-        sample_keys = sorted({k for r in rows[:5] for k in r[3].keys()})
-        fields = sample_keys
-        has_wave_schema = any(any(t in k.lower() for t in ("waveheight", "waveperiod", "swell", "significantwave")) for k in sample_keys)
+        fields = sorted({k for r in rows[:5] for k in r[3].keys()})
+        has_wave_schema = any(any(t in k.lower() for t in ("waveheight", "waveperiod", "swell", "significantwave")) for k in fields)
 
-    # 1) 優先萃取目標浮標 46708A / 龜山島 之真實波浪
     target_rows = [r for r in rows if (target_station_id in r[0]) or ("龜山" in r[1])]
     valid_hs, valid_tp, wave_ts = None, None, None
     for _, _, dt_s, d in target_rows:
         if valid_hs is None:
             vh, _ = _pick_num(d, ("WaveHeight", "SignificantWaveHeight", "Hs"), 0.0, 30.0)
             if vh is not None:
-                valid_hs = vh
-                wave_ts = wave_ts or dt_s
+                valid_hs, wave_ts = vh, wave_ts or dt_s
         if valid_tp is None:
             vt, _ = _pick_num(d, ("WavePeriod", "PeakWavePeriod", "MeanWavePeriod", "Tp"), 2.0, 30.0)
             if vt is not None:
-                valid_tp = vt
-                wave_ts = wave_ts or dt_s
+                valid_tp, wave_ts = vt, wave_ts or dt_s
         if valid_hs is not None and valid_tp is not None:
             break
 
-    # 2) 若無波浪欄位（如 O-B0075-001 為潮位觀測），僅記錄鄰近潮位原始值供稽核（不盲寫 L.W.O.S.T.）
     tide_station, tide_val, tide_field, tide_ts = None, None, None, None
     if valid_hs is None and valid_tp is None:
         for kw in (target_station_id, "龜山", "烏石", "梗枋", "龍洞", "蘇澳", "46694", "46706", "C4U"):
-            cand_rows = [r for r in rows if (kw in r[0]) or (kw in r[1])]
-            for sid, sname, dt_s, d in cand_rows:
+            for sid, sname, dt_s, d in [r for r in rows if (kw in r[0]) or (kw in r[1])]:
                 tv, tf = _pick_num(d, ("TideHeight", "TideLevel", "SeaLevel", "WaterLevel"), -500.0, 1000.0)
                 if tv is not None:
                     tide_station = f"{sid} {sname}".strip()
@@ -722,17 +739,11 @@ def _parse_cwa_ob0075_payload(raw: Dict[str, Any], target_station_id: str = "467
         status = "BUOY_46708A_EMPTY_RECORDS"
 
     return {
-        "status": status,
-        "station_id": target_station_id,
-        "buoy_hs_m": valid_hs,
-        "buoy_tp_s": valid_tp,
-        "observed_at": wave_ts,
-        "dataset_fields": fields[:16],
-        "dataset_has_wave_fields": has_wave_schema,
-        "tide_station_matched": tide_station,
-        "tide_raw_value": tide_val,
-        "tide_field_name": tide_field,
-        "tide_observed_at": tide_ts,
+        "status": status, "station_id": target_station_id,
+        "buoy_hs_m": valid_hs, "buoy_tp_s": valid_tp, "observed_at": wave_ts,
+        "dataset_fields": fields[:16], "dataset_has_wave_fields": has_wave_schema,
+        "tide_station_matched": tide_station, "tide_raw_value": tide_val,
+        "tide_field_name": tide_field, "tide_observed_at": tide_ts,
         "wave_primary_source": "CWA_46708A" if (valid_hs is not None or valid_tp is not None) else "OPEN_METEO_MARINE_PRIMARY",
     }
 
@@ -746,7 +757,7 @@ def fetch_cwa_buoy_46708a(secrets: Dict[str, str]) -> Dict[str, Any]:
         }
     url = f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-B0075-001?Authorization={urllib.parse.quote(cwa_key)}&format=JSON"
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "GEM-V70.4-Buoy"}), timeout=10.0) as r:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "GEM-V70.4-Buoy"}), timeout=10.0, context=_build_verified_ssl_ctx()) as r:
             raw = json.loads(r.read().decode("utf-8", errors="replace"))
         return _parse_cwa_ob0075_payload(raw, GUISHAN_BUOY_STATION_ID)
     except Exception as e:
@@ -813,24 +824,31 @@ def fetch_cwa_weather(secrets: Dict[str, str], now_cst: datetime) -> Tuple[Dict[
         return ({"source": "CWA", "status": "FALLBACK", "error": str(e)[:80]}, {})
 
 
+def _build_verified_ssl_ctx() -> ssl.SSLContext:
+    """嚴格啟用 TLS 憑證驗證（優先使用 certifi，絕不關閉憑證檢查）"""
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
+
+
 def fetch_open_meteo_7d_grid() -> Dict[str, Any]:
-    ssl_ctx = ssl.create_default_context()
-    ssl_ctx.check_hostname = False
-    ssl_ctx.verify_mode = ssl.CERT_NONE
+    ssl_ctx = _build_verified_ssl_ctx()
     url = (
         "https://marine-api.open-meteo.com/v1/marine?"
         "latitude=24.8437,25.0980,25.6280&longitude=121.9437,121.9200,122.0790"
-        "&current=wave_height,wave_period,wind_wave_height,swell_wave_height,swell_wave_period"
-        "&hourly=wave_height,wave_period,wind_wave_height,swell_wave_height,swell_wave_period"
+        "&current=wave_height,wave_period,wave_direction,wind_wave_height,swell_wave_height,swell_wave_period,swell_wave_direction"
+        "&hourly=wave_height,wave_period,wave_direction,wind_wave_height,swell_wave_height,swell_wave_period,swell_wave_direction"
         "&past_days=1&forecast_days=7&timezone=Asia%2FTaipei"
     )
     try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "GEM-V70.4-Marine"}), timeout=8.0, context=ssl_ctx) as r:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "GEM-V70.4-Marine"}), timeout=10.0, context=ssl_ctx) as r:
             payload = json.loads(r.read().decode("utf-8"))
         if isinstance(payload, list) and len(payload) >= 3:
             return {"source": "LIVE_OPEN_METEO_MARINE_GRID", "guishan": payload[0], "longdong": payload[1], "pengjiayu": payload[2]}
-    except Exception:
-        pass
+    except Exception as e:
+        return {"source": "SSOT_FALLBACK", "error": str(e)[:80]}
     return {"source": "SSOT_FALLBACK"}
 
 
@@ -859,19 +877,23 @@ def compute_6h_growth(grid: Dict[str, Any], now_cst: datetime, hs_now: float) ->
 def audit_official_web(dt: datetime) -> Dict[str, Any]:
     is_winter = dt.month in (12, 1, 2)
     t0 = time.perf_counter()
-    http_code, matched_title, conn_ok = 0, "", False
-    ssl_ctx = ssl.create_default_context()
-    ssl_ctx.check_hostname = False
-    ssl_ctx.verify_mode = ssl.CERT_NONE
+    http_code, matched_title, conn_ok, ssl_err_tag = 0, "", False, ""
+    ssl_ctx = _build_verified_ssl_ctx()
     try:
         req = urllib.request.Request("https://www.necoast-nsa.gov.tw/News-List.aspx?a=110&l=1", headers={"User-Agent": "Mozilla/5.0 (GEM-V70.4-Audit)"})
-        with urllib.request.urlopen(req, timeout=5.0, context=ssl_ctx) as resp:
+        with urllib.request.urlopen(req, timeout=6.0, context=ssl_ctx) as resp:
             http_code = resp.getcode() or 200
             html_body = resp.read().decode("utf-8", errors="ignore")
             conn_ok = (200 <= http_code < 400)
-            titles = [re.sub(r"\s+", " ", t).strip() for t in (re.findall(r'title="([^"]*龜山島[^"]*)"', html_body) + re.findall(r">([^<]*龜山島[^<]*)<", html_body)) if len(re.sub(r"\s+", " ", t).strip()) >= 6 and any(k in t for k in ("封島", "開放", "休島", "登島", "暫停", "恢復", "颱風"))]
+            titles = [
+                re.sub(r"\s+", " ", t).strip()
+                for t in (re.findall(r'title="([^"]*龜山島[^"]*)"', html_body) + re.findall(r">([^<]*龜山島[^<]*)<", html_body))
+                if len(re.sub(r"\s+", " ", t).strip()) >= 6 and any(k in t for k in ("封島", "開放", "休島", "登島", "暫停", "恢復", "颱風"))
+            ]
             if titles:
-                matched_title = re.sub(r"\s+", " ", titles[0]).strip()[:40]
+                matched_title = titles[0][:40]
+    except ssl.SSLError:
+        conn_ok, ssl_err_tag = False, "SSL憑證驗證失敗(未降級)"
     except Exception:
         conn_ok = False
     ms = int(round((time.perf_counter() - t0) * 1000))
@@ -883,10 +905,10 @@ def audit_official_web(dt: datetime) -> Dict[str, Any]:
     else:
         latest_txt = matched_title or "無臨時封島公告"
         veto, rule_desc = 0, f"官網常態開放（最新：「{latest_txt}」）"
-    net_tag = f"HTTP {http_code} ({ms}ms)" if conn_ok else "離線快取校核"
+    net_tag = f"HTTP {http_code} ({ms}ms)" if conn_ok else (ssl_err_tag or "離線快取校核")
     diag = f"{net_tag}｜{rule_desc}｜{dt.strftime('%H:%M:%S')}"
     return {
-        "source": "official_web", "status": "OK" if conn_ok else "FALLBACK_RULE",
+        "source": "official_web", "status": "OK" if conn_ok else ("SSL_VERIFY_ERROR" if ssl_err_tag else "FALLBACK_RULE"),
         "official_veto": veto, "matched_title": matched_title or "冬令例行封島期制度管制",
         "checked_at": dt.strftime("%Y-%m-%d %H:%M:%S CST"),
         "crawler_diag": diag, "display_text": f"[official_web] {diag}",
@@ -1005,8 +1027,21 @@ class GEM_V70_4_CoastalTwinEngine:
             kd_sw_n = round(min(1.00, kd_b + (1.0 - kd_b) * sig + nl_add), 4)
             kd_sw_s = round(min(1.00, 0.38 + (1.0 - 0.38) * sig + nl_add * 0.8), 4)
 
-        kd_wi_n = 0.52 if d_theta > 60.0 else 0.68
-        kd_wi_s = 0.32 if (30.0 <= d_theta <= 48.0) else (0.88 if d_theta > 50.0 else 0.50)
+        _wdir_raw = obs.get("wave_dir_deg")
+        _sdir_raw = obs.get("swell_dir_deg")
+        _eff_wdir = float(_sdir_raw) if _sdir_raw is not None else (float(_wdir_raw) if _wdir_raw is not None else (float(obs["wind_dir_deg"]) if obs.get("wind_dir_deg") is not None else None))
+        if _eff_wdir is not None:
+            wave_ang_n = round(abs(((_eff_wdir - 0.0 + 180.0) % 360.0) - 180.0), 1)
+            wave_ang_s = round(abs(((_eff_wdir - 157.5 + 180.0) % 360.0) - 180.0), 1)
+            wave_dir_source = "SWELL_DIR" if _sdir_raw is not None else ("WAVE_DIR" if _wdir_raw is not None else "WIND_DIR_FALLBACK")
+        else:
+            wave_ang_n = round(float(d_theta), 1)
+            wave_ang_s = round(float(d_theta), 1)
+            wave_dir_source = "DELTA_THETA_FALLBACK"
+        kd_wi_n = 0.68 if wave_ang_n <= 45.0 else (0.45 if wave_ang_n >= 90.0 else round(0.68 - 0.23 * ((wave_ang_n - 45.0) / 45.0), 3))
+        kd_wi_s = 0.88 if wave_ang_s <= 45.0 else (0.32 if wave_ang_s >= 90.0 else round(0.88 - 0.56 * ((wave_ang_s - 45.0) / 45.0), 3))
+        roll_inc_n_deg = round(max(25.0, min(65.0, 25.0 + 40.0 * max(0.0, math.cos(math.radians(wave_ang_n))))), 1)
+        roll_inc_s_deg = round(max(25.0, min(65.0, 25.0 + 40.0 * max(0.0, math.cos(math.radians(wave_ang_s))))), 1)
         spit_adj = 1.06 if is_winter else 0.98
 
         hs_n_raw = math.sqrt((kd_wi_n * h_wind) ** 2 + (kd_sw_n * h_swell) ** 2) * spit_adj
@@ -1048,9 +1083,10 @@ class GEM_V70_4_CoastalTwinEngine:
         ukc_s = round(depth_s_total - (1.60 + squat), 2)
 
         l0 = (9.81 / (2.0 * math.pi)) * (tp ** 2)
-        setup = 1.35 if d_theta <= 60.0 else 1.00
-        runup_n = 1.1 * PIER_AS_BUILT["north"].get("slope_runup_active", PIER_AS_BUILT["north"]["slope_nearshore"]) * math.sqrt(max(0.01, hs_n * l0)) * setup
-        runup_s = 1.1 * PIER_AS_BUILT["south"]["slope_steep_cliff"] * math.sqrt(max(0.01, hs_s * l0)) * setup
+        setup_n = 1.35 if wave_ang_n <= 60.0 else 1.00
+        setup_s = 1.35 if wave_ang_s <= 60.0 else 1.00
+        runup_n = 1.1 * PIER_AS_BUILT["north"].get("slope_runup_active", PIER_AS_BUILT["north"]["slope_nearshore"]) * math.sqrt(max(0.01, hs_n * l0)) * setup_n
+        runup_s = 1.1 * PIER_AS_BUILT["south"]["slope_steep_cliff"] * math.sqrt(max(0.01, hs_s * l0)) * setup_s
         overtop_n = max(0.0, (eta + runup_n) - PIER_AS_BUILT["north"]["deck_crest_cd_m"])
         cv_calc = max(cv_rate, round(overtop_n * 6.5, 2))
         fb_n = HARD_VETO_LIMITS["fb_overtop_override_m"] if (cv_calc > 0.0 or (eta >= 1.75 and tp >= 9.5)) else round(PIER_AS_BUILT["north"]["deck_crest_cd_m"] - (eta + runup_n), 2)
@@ -1104,7 +1140,13 @@ class GEM_V70_4_CoastalTwinEngine:
             "d_hs_dt": d_hs_dt, "d_tp_dt": d_tp_dt, "delta_surge": delta_surge, "sigma_unc": sigma_unc,
             "pade_wavelength_n_m": pade_l_n, "shoaling_ks_n": ks_n, "weggel_breaker_n_m": hb_weg_n,
             "hs_pier_model_north": hs_n_model, "hs_pier": hs_n, "hs_pier_north": hs_n, "hs_pier_south": hs_s,
-            "wind_speed": round(w_raw, 2), "delta_theta": round(d_theta, 1), "kw_eff": round(kw, 3),
+            "wind_speed": round(w_raw, 2), "wind_dir_deg": round(float(obs["wind_dir_deg"]), 1) if obs.get("wind_dir_deg") is not None else None,
+            "delta_theta": round(d_theta, 1), "kw_eff": round(kw, 3),
+            "wave_dir_deg": round(float(_wdir_raw), 1) if _wdir_raw is not None else None,
+            "swell_dir_deg": round(float(_sdir_raw), 1) if _sdir_raw is not None else None,
+            "wave_dir_source": wave_dir_source, "wave_ang_n": wave_ang_n, "wave_ang_s": wave_ang_s,
+            "setup_n": setup_n, "setup_s": setup_s,
+            "roll_inc_n_deg": roll_inc_n_deg, "roll_inc_s_deg": roll_inc_s_deg,
             "weff": weff_n, "weff_south": weff_s, "w_thermal_boost": w_thermal,
             "temperature_c": round(temp_c, 1), "humidity_pct": round(rh_pct, 1), "heat_index_c": heat_idx,
             "tide_eta": eta, "tidal_phase": tide_cur["tidal_phase"],
@@ -1145,8 +1187,8 @@ class GEM_V70_4_CoastalTwinEngine:
             t_roll = round((2.0 * v["c_roll"] * v["beam_m"]) / math.sqrt(max(0.15, v["gm_m"])), 2)
             fr = t_roll / max(3.5, tp)
             daf = round(min(4.8, 1.0 / math.sqrt(((1.0 - fr ** 2) ** 2) + ((2.0 * v["zeta"] * fr) ** 2))), 2)
-            roll_n = round(((math.pi * hs_n / l0) * math.sin(math.radians(52.0)) * (180.0 / math.pi)) * daf * 1.35, 2)
-            roll_s = round(((math.pi * hs_s / l0) * math.sin(math.radians(28.0)) * (180.0 / math.pi)) * daf * 1.35, 2)
+            roll_n = round(((math.pi * hs_n / l0) * math.sin(math.radians(float(ph.get("roll_inc_n_deg", 52.0)))) * (180.0 / math.pi)) * daf * 1.35, 2)
+            roll_s = round(((math.pi * hs_s / l0) * math.sin(math.radians(float(ph.get("roll_inc_s_deg", 28.0)))) * (180.0 / math.pi)) * daf * 1.35, 2)
 
             can_n = (tp < 12.0) and (not ph["rogue_6h_veto"]) and (hs_n <= v["hs_lim"]) and (weff_n <= 10.17) and (fb_n >= 0.50) and (vmax_n >= 2.5) and (roll_n <= v["roll_lim"])
             can_s = (not self.damage_lock_south_pier) and (tp < 12.0) and (not ph["rogue_6h_veto"]) and (hs_s <= v["hs_lim"]) and (weff_s <= 10.17) and (fb_s >= 0.50) and (vmax_s >= 2.2) and (roll_s <= v["roll_lim"])
@@ -1317,6 +1359,7 @@ def build_7d_weekly_foresight(grid: Dict[str, Any], hs_gs: float, tp_gs: float, 
     lag_pj = round(95000.0 / (((9.81 * max(4.5, tp_pj)) / (4.0 * math.pi)) * 3600.0), 2)
     h_t, h_w = h_src.get("time", []), h_src.get("wave_height", [])
     h_p = h_src.get("swell_wave_period") or h_src.get("wave_period") or []
+    h_wd = h_src.get("swell_wave_direction") or h_src.get("wave_direction") or []
 
     rows = []
     for d_idx in range(7):
@@ -1328,15 +1371,17 @@ def build_7d_weekly_foresight(grid: Dict[str, Any], hs_gs: float, tp_gs: float, 
             if sk in h_t:
                 ih = h_t.index(sk)
                 shs, stp = float(h_w[ih] or hs_gs), float(h_p[ih] or tp_gs)
+                _swd = float(h_wd[ih]) if (ih < len(h_wd) and h_wd[ih] is not None) else None
+                _ang_n = abs(((_swd - 0.0 + 180.0) % 360.0) - 180.0) if _swd is not None else d_theta
             else:
-                shs, stp = round(hs_gs + 0.08 * d_idx, 2), round(tp_gs + 0.3 * d_idx, 1)
+                shs, stp, _ang_n = round(hs_gs + 0.08 * d_idx, 2), round(tp_gs + 0.3 * d_idx, 1), d_theta
             eta = calc_tide_and_currents_cd(sdt)["eta_cd_m"]
             if eta > ht_v:
                 ht_v, ht_c = eta, sdt.strftime("%H:%M")
             kd = 1.0 if stp >= 12.0 else min(1.0, max(0.35, 0.462 + 0.538 / (1.0 + math.exp(-2.2 * (stp - 10.8))) + kd_bias))
             hsp = round(shs * kd, 2)
             l0 = (9.81 / (2.0 * math.pi)) * (stp ** 2)
-            fb = round(2.50 - (eta + 1.1 * PIER_AS_BUILT["north"].get("slope_runup_active", 0.100) * math.sqrt(max(0.01, hsp * l0)) * (1.35 if d_theta <= 60.0 else 1.0)), 2)
+            fb = round(2.50 - (eta + 1.1 * PIER_AS_BUILT["north"].get("slope_runup_active", 0.100) * math.sqrt(max(0.01, hsp * l0)) * (1.35 if _ang_n <= 60.0 else 1.0)), 2)
             ukc_s = round((2.76 + eta) - 1.63, 2)
             mx_hs, mx_tp, mx_hsp = max(mx_hs, shs), max(mx_tp, stp), max(mx_hsp, hsp)
             min_fb, min_ukc_s = min(min_fb, fb), min(min_ukc_s, ukc_s)
@@ -1662,6 +1707,10 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
             m["h_wind"] = float(gs_c["wind_wave_height"])
         if gs_c.get("swell_wave_height") is not None:
             m["h_swell"] = float(gs_c["swell_wave_height"])
+        if gs_c.get("wave_direction") is not None:
+            m["wave_dir_deg"] = float(gs_c["wave_direction"])
+        if gs_c.get("swell_wave_direction") is not None:
+            m["swell_dir_deg"] = float(gs_c["swell_wave_direction"])
     if buoy_46708a.get("buoy_hs_m"):
         m["hs"] = max(float(m.get("hs", 1.04)), float(buoy_46708a["buoy_hs_m"]))
     if buoy_46708a.get("buoy_tp_s"):
@@ -1671,7 +1720,7 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
         "hs": m.get("hs", 1.04), "tp": m.get("tp", 6.3),
         "h_wind": m.get("h_wind", round(float(m.get("hs", 1.04)) * 0.72, 2)),
         "h_swell": m.get("h_swell", round(float(m.get("hs", 1.04)) * 0.68, 2)),
-        "wind_speed": m.get("wind_speed", 4.8), "wind_dir_deg": m.get("wind_dir_deg"), "delta_theta": m.get("delta_theta", 45.0),
+        "wind_speed": m.get("wind_speed", 4.8), "wind_dir_deg": m.get("wind_dir_deg"), "delta_theta": m.get("delta_theta", 45.0), "wave_dir_deg": m.get("wave_dir_deg"), "swell_dir_deg": m.get("swell_dir_deg"),
         "temperature_c": m.get("temperature_c", 22.0), "humidity_pct": m.get("humidity_pct", 72.0),
         "pga": 12.0, "fd": 42.0, "cv_rate": float((cctv_eff.get("contours") or {}).get("overtopping_cv_pmin") or 0.0) if cctv_shield["allow_assimilation"] else 0.0,
     }
@@ -1709,10 +1758,10 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
         ),
         "engineering_digital_twin_specs": {
             "wufu_patrol_boat": WUFU_SPEC, "north_footbridge_1389": NORTH_BRIDGE_1389,
-            "south_pier_geotech_state": {"locked": engine.damage_lock_south_pier, "reason": engine.south_pier_lock_reason, "history": PIER_AS_BUILT["south"]["history_milestones"]},
+            "south_pier_geotech_state": {"locked": engine.damage_lock_south_pier, "reason": engine.south_pier_lock_reason, "history": PIER_AS_BUILT["south"]["history_milestones"], "survey_reconcile_note": "待116/02清淤多音束複測L.W.O.S.T.基準(115/11/18協會座談會反映2.18m vs 模型-2.76m)"},
         },
         "production_shields": {
-            "cctv_optical_ttl_shield": cctv_shield["shield_state"], "cctv_age_min": cctv_shield["age_minutes"],
+            "cctv_optical_ttl_shield": cctv_shield["shield_state"], "cctv_age_min": cctv_shield["age_minutes"], "cctv_sharpness_summary": cctv_shield.get("sharpness_summary"),
             "cwa_buoy_46708a": buoy_46708a, "alert_hook": alert_status,
         },
         "tdx_patrol_probe_intelligence": probe,
