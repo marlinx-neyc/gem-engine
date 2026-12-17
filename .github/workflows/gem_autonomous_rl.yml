@@ -7,6 +7,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: gem-v704-autonomous
+  cancel-in-progress: false
+
 jobs:
   autonomous-evolution:
     runs-on: ubuntu-latest
