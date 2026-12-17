@@ -11,7 +11,7 @@
 - **雙時窗＋半小時排程**：`.github/workflows/gem_autonomous_rl.yml`（`*/30 * * * *`、`07:25 CST`、`16:25 CST`）
 - **四端點同步（皆支援 HTTP 409/422 CAS 重試）**：
   1. `latest_decision.json`（輕量決策快照）
-  2. `data/live_status.json`（全量水文、13 船分派、奇門四盤與 RL 狀態）
+  2. `data/live_status.json`（全量水文、14 船分派、奇門四盤與 RL 狀態）
   3. `data/li01_daily_1630_briefing.json`（三軌說帖：長官簽報／船家協調／福隆 `#221` 官網通報）
   4. `data/rl_evolution_memory.jsonl`（14D YZ-RL 優先經驗回放帳本，上限 500 筆）
 
@@ -58,3 +58,10 @@
 ## 7. Colab 2-Cell 維護防呆
 - Cell 1（唯一後端核心＋`ast.parse()`＋SHA256）＋ Cell 2（前端部署＋唯讀診斷）。
 - 所有獨立 Cell 必內建自我完備 `_get_gh_token()`；`re.sub()` 替換 JS/HTML 一律用 `lambda _:`；大改版前以 `skip_if_exists=True` 備份純淨原文。
+
+
+## 8. 2026-12-17 定版修正與實測強化紀錄
+- **雙排程治本**：`update.yml` 已設 `disabled_manually`；`gem_v67_autonomous_engine.py` 為唯一寫入者並每輪重建乾淨 JSON（清除 `V116` 舊鍵）。
+- **物理與安全強化**：解除 `cv_rate` 單向鎖死、校正橫搖自然週期 $T_\phi=2CB/\sqrt{GM}$（五福號 `2.49 s`）、北岸 `18°`／南岸 `195°` 風場遮蔽與湧浪波向解耦、暖季低濕熱力海風限制、全端點恢復嚴格 TLS（`certifi`）、`CCTV` 逐鏡清晰度閘門 `>= 3.5`。
+- **資料與奇門校正**：接入正統拆補法奇門 `scripts/gem_qimen_chaibu.py`（`reference_only: true`）、`O-B0075-001` 大小寫動態解析（潮位／波浪誠實分流）、同日判例防自配 `exclude_date`、停用預設假 `96.8%`。
+- **工程基準與船隊**：補齊 `#1389` `S007` 鋼桁架橋規格、南岸 `28×25×6.9 m` 穩定檢核（`SF_s=1.81 / SF_o=3.22`）、`2002–2013` 表 3-3 月波候異常比對 `climatology_anomaly`，並正式納入在役「**朝日2號（84人）**」擴編至 **14 艘**（幾何／穩度暫估同級龜山朝日號待補證書）。
