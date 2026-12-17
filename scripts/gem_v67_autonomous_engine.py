@@ -86,6 +86,7 @@ PIER_AS_BUILT: Dict[str, Dict[str, Any]] = {
         "caisson_toe_cd_m": -3.50, "berth_pocket_cd_m": -4.15, "turning_basin_dia_m": 75.0,
         "deck_crest_cd_m": 2.50, "bridge_deck_cd_m": 2.90,
         "slope_nearshore": 0.100, "slope_offshore": 0.050,
+        "slope_runup_composite": 0.068, "slope_runup_active": 0.100, "runup_slope_mode": "CONSERVATIVE_NEARSHORE_1_10",
         "flood_current_ms": 0.17, "ebb_current_ms": 0.12,
     },
     "south": {
@@ -898,7 +899,7 @@ class GEM_V70_4_CoastalTwinEngine:
 
         l0 = (9.81 / (2.0 * math.pi)) * (tp ** 2)
         setup = 1.35 if d_theta > 48.0 else 1.00
-        runup_n = 1.1 * PIER_AS_BUILT["north"]["slope_nearshore"] * math.sqrt(max(0.01, hs_n * l0)) * setup
+        runup_n = 1.1 * PIER_AS_BUILT["north"].get("slope_runup_active", PIER_AS_BUILT["north"]["slope_nearshore"]) * math.sqrt(max(0.01, hs_n * l0)) * setup
         runup_s = 1.1 * PIER_AS_BUILT["south"]["slope_steep_cliff"] * math.sqrt(max(0.01, hs_s * l0)) * setup
         overtop_n = max(0.0, (eta + runup_n) - PIER_AS_BUILT["north"]["deck_crest_cd_m"])
         cv_calc = max(cv_rate, round(overtop_n * 6.5, 2))
@@ -961,7 +962,7 @@ class GEM_V70_4_CoastalTwinEngine:
             "fender_submerged_south": (eta >= PIER_AS_BUILT["south"]["fender_top_cd_m"]),
             "vessel_speed_kts": round(v_kts, 2), "squat": squat,
             "ukc_patrol_north": ukc_patrol_n, "ukc_north": ukc_n, "ukc_south": ukc_s,
-            "cv_rate": cv_calc, "fb_north": fb_n, "fb_south": fb_s,
+            "cv_rate": cv_calc, "fb_north": fb_n, "fb_south": fb_s, "north_runup_tan_beta": PIER_AS_BUILT["north"].get("slope_runup_active", 0.100),
             "sato_ds_m": sato["ds_surface_move_m"], "sato_dg_m": sato["dg_mass_move_m"], "sato_regime": sato["sediment_regime"],
             "mooring_snap_index": mooring_snap, "wufu_curve_vmax_kts": wufu_vmax, "wufu_curve_note": wufu_note,
             "north_helipad_ready": (weff_n <= 12.0) and (fb_n >= 0.50),
@@ -1185,7 +1186,7 @@ def build_7d_weekly_foresight(grid: Dict[str, Any], hs_gs: float, tp_gs: float, 
             kd = 1.0 if stp >= 12.0 else min(1.0, max(0.35, 0.462 + 0.538 / (1.0 + math.exp(-2.2 * (stp - 10.8))) + kd_bias))
             hsp = round(shs * kd, 2)
             l0 = (9.81 / (2.0 * math.pi)) * (stp ** 2)
-            fb = round(2.50 - (eta + 1.1 * 0.100 * math.sqrt(max(0.01, hsp * l0)) * (1.35 if d_theta > 45.0 else 1.0)), 2)
+            fb = round(2.50 - (eta + 1.1 * PIER_AS_BUILT["north"].get("slope_runup_active", 0.100) * math.sqrt(max(0.01, hsp * l0)) * (1.35 if d_theta > 48.0 else 1.0)), 2)
             ukc_s = round((2.76 + eta) - 1.63, 2)
             mx_hs, mx_tp, mx_hsp = max(mx_hs, shs), max(mx_tp, stp), max(mx_hsp, hsp)
             min_fb, min_ukc_s = min(min_fb, fb), min(min_ukc_s, ukc_s)
@@ -1287,7 +1288,7 @@ def build_li01_briefing_payload(now_cst: datetime, decision: Dict[str, Any], cra
         f"【龜山島開封島研判簽報｜{slot_tag}｜目標日 {target_date}】\n"
         f"一、結論：{badge}（{code}）\n"
         f"二、處置時窗：{win}\n"
-        f"三、水理與工程依據：外海 Hs={ph['hs']}m / Tp={ph['tp']}s（6h成長比 {ph['wave_6h_growth_ratio']}x），北岸港池 Hs,pier={ph['hs_pier_north']}m（紅線<=1.13m），有效風速 Weff={ph['weff']}m/s（紅線<=10.17m/s），潮位 η={ph['tide_eta']:+.2f}m CD（{ph['tidal_phase']}），客船 UKC 北/南={ph['ukc_north']}/{ph['ukc_south']}m，乾舷 FB={ph['fb_north']}m，佐藤昭二礫石移動水深 ds={ph['sato_ds_m']}m。\n"
+        f"三、水理與工程依據：外海 Hs={ph['hs']}m / Tp={ph['tp']}s（6h成長比 {ph['wave_6h_growth_ratio']}x），北岸港池 Hs,pier={ph['hs_pier_north']}m（紅線<=1.13m），有效風速 Weff={ph['weff']}m/s（紅線<=10.17m/s），潮位 η={ph['tide_eta']:+.2f}m CD（{ph['tidal_phase']}），客船 UKC 北/南={ph['ukc_north']}/{ph['ukc_south']}m，乾舷 FB={ph['fb_north']}m (tanβ={ph.get('north_runup_tan_beta', PIER_AS_BUILT['north'].get('slope_runup_active', 0.100)):.3f})，佐藤昭二礫石移動水深 ds={ph['sato_ds_m']}m。\n"
         f"四、船隊與橋梁管制：北岸合格 {cnt['north_berth_vessels']} 艘／待命 {cnt['standby_vessels']} 艘；#1389鋼桁架橋強制每批<=50人脈衝放行；停機坪={'READY' if ph['north_helipad_ready'] else 'LIMIT'}。\n"
         f"五、歷史判例參考：{precedent['precedent_date']}－{precedent['precedent_outcome']}（{precedent['precedent_story']}）。"
     )
