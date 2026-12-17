@@ -123,11 +123,96 @@ WUFU_SPEED_CURVE: List[Tuple[float, float, str]] = [
 ]
 
 NORTH_BRIDGE_1389: Dict[str, Any] = {
-    "bridge_id": "1389", "type": "鋼結構桁架橋 (SC, 透水抗上揚力)",
-    "length_m": 36.0, "clear_width_m": 1.50, "wind_projected_area_m2": 54.0,
-    "max_simultaneous_persons": 54, "max_live_load_tons": 3.78,
-    "safe_pulse_batch_persons": 50, "pulse_interval_sec": 90,
+    "bridge_id": "1389",
+    "drawing_ref": "S007 (北岸碼頭興建工程第二期竣工圖)",
+    "type": "鋼結構桁架橋 (SC, 透水抗上揚力)",
+    "length_m": 36.0,
+    "truss_panel_spec": "12@3.0m=36.0m (上弦 10@3.0m=30.0m)",
+    "truss_height_m": 3.00,
+    "center_width_m": 1.90,
+    "clear_width_m": 1.50,
+    "wind_projected_area_m2": 54.0,
+    "members_steel": "主弦管 φ406×19t/13t, 腹桿 φ356×12t (STK400), 角鋼 L200×200×20 (A36), 底板 PL1 35×600×600 (A572 GR50)",
+    "deck_grating": "美檜木板 t=5cm×w=20cm (空隙 3cm 透水減波壓)",
+    "anticorrosion": "熱浸鍍鋅 ≥500 g/m² + 焊道鋅鋁熔射 + 氟碳面漆",
+    "max_simultaneous_persons": 54,
+    "max_live_load_tons": 3.78,
+    "safe_pulse_batch_persons": 50,
+    "pulse_interval_sec": 90,
 }
+
+# 靜態工程設計檢核基準與 2002–2013 龜山島浮標月波候 (表 3-3，4 月極值週期缺漏保留 None)
+ENGINEERING_REFERENCE_BASELINE: Dict[str, Any] = {
+    "south_caisson_design_check": {
+        "dims_verified_m": "28×25×6.9 m (詳圖 A1-008 / A1-011 確認；規劃報告本文誤植 7.8m/6.7m)",
+        "design_water_level_m": 2.50,
+        "design_h13_m": 6.20,
+        "design_hmax_m": 10.37,
+        "design_t0_s": 13.5,
+        "design_depth_m": 6.30,
+        "sf_sliding": 1.81,
+        "sf_sliding_req": 1.50,
+        "sf_overturning": 3.22,
+        "sf_overturning_req": 2.00,
+        "bearing_max_t_m2": 31.0,
+        "bearing_allow_t_m2": 72.0,
+    },
+    "vulnerable_wave_sectors": {
+        "north_pier": "NNW–NNE (337.5°–22.5°)",
+        "south_pier": "SE–S (135°–180°)",
+        "dujuan_2003_ref": "第5類路徑 Hs=7.2m, Ts=11.0s",
+    },
+    "environmental_constraints": {
+        "coral_reef_north_300m": "離岸 0–96m 為礁石與軟硬珊瑚區",
+        "coral_reef_north_400m": "離岸 137m / 150m 含微孔珊瑚群體",
+        "geology_spt_n": "安山岩質卵礫石層 SPT-N 100/3–10 cm (無膠結易掏空，87年瑞伯颱風曾於5個月內沖垮軍方沉箱)",
+        "island_power_limit": "柴油發電機月耗約 500 L，風光互補評估尚無法完全取代柴油，新增感測器須控管功耗",
+    },
+    "tidal_datum_reconciliation_note": "不同報告零點不一 (表2.3 MWL+0.96m / A2-001 堤面+2.50m / 表B.4 低潮-50.5cm)；接入 O-B0075-001 實測潮位前須先對齊基準面",
+    "pending_vessel_verification": "朝日2號 (載客84人，列於營運聯絡表頭城區漁會 87/84)，待確認是否在役後再決定是否擴編至14艘",
+}
+
+BUOY_46708A_CLIMATOLOGY_2002_2013: Dict[int, Dict[str, Any]] = {
+    1:  {"mean_hs_m": 1.21, "mean_tp_s": 5.8, "max_hs_m": 3.38,  "max_tp_s": 13.1, "max_dir_deg": 22,  "pct_gt_2_5m": 0.72},
+    2:  {"mean_hs_m": 1.12, "mean_tp_s": 5.7, "max_hs_m": 3.35,  "max_tp_s": 9.6,  "max_dir_deg": 33,  "pct_gt_2_5m": 0.36},
+    3:  {"mean_hs_m": 1.05, "mean_tp_s": 5.7, "max_hs_m": 3.42,  "max_tp_s": 11.6, "max_dir_deg": 33,  "pct_gt_2_5m": 0.09},
+    4:  {"mean_hs_m": 0.91, "mean_tp_s": 5.6, "max_hs_m": 2.76,  "max_tp_s": None, "max_dir_deg": 0,   "pct_gt_2_5m": 0.10},
+    5:  {"mean_hs_m": 0.71, "mean_tp_s": 5.3, "max_hs_m": 6.04,  "max_tp_s": 15.1, "max_dir_deg": 213, "pct_gt_2_5m": 0.27},
+    6:  {"mean_hs_m": 0.76, "mean_tp_s": 5.3, "max_hs_m": 3.73,  "max_tp_s": 15.1, "max_dir_deg": 236, "pct_gt_2_5m": 0.33},
+    7:  {"mean_hs_m": 0.83, "mean_tp_s": 5.1, "max_hs_m": 9.72,  "max_tp_s": 17.0, "max_dir_deg": 22,  "pct_gt_2_5m": 3.66},
+    8:  {"mean_hs_m": 0.86, "mean_tp_s": 5.5, "max_hs_m": 8.66,  "max_tp_s": 15.1, "max_dir_deg": 157, "pct_gt_2_5m": 3.16},
+    9:  {"mean_hs_m": 1.03, "mean_tp_s": 5.7, "max_hs_m": 10.58, "max_tp_s": 15.1, "max_dir_deg": 168, "pct_gt_2_5m": 4.90},
+    10: {"mean_hs_m": 1.17, "mean_tp_s": 5.9, "max_hs_m": 23.67, "max_tp_s": 15.1, "max_dir_deg": 191, "pct_gt_2_5m": 4.00},
+    11: {"mean_hs_m": 1.15, "mean_tp_s": 5.8, "max_hs_m": 3.34,  "max_tp_s": 13.1, "max_dir_deg": 33,  "pct_gt_2_5m": 0.91},
+    12: {"mean_hs_m": 1.25, "mean_tp_s": 5.9, "max_hs_m": 3.78,  "max_tp_s": 11.3, "max_dir_deg": 22,  "pct_gt_2_5m": 1.58},
+}
+
+
+def eval_monthly_wave_climatology(month: int, hs_m: float, tp_s: float) -> Dict[str, Any]:
+    ref = BUOY_46708A_CLIMATOLOGY_2002_2013.get(int(month))
+    if not ref:
+        return {"status": "NO_CLIMATOLOGY_MONTH"}
+    hs_ratio = round(float(hs_m) / max(0.1, float(ref["mean_hs_m"])), 2)
+    tp_diff = round(float(tp_s) - float(ref["mean_tp_s"]), 1)
+    if float(hs_m) > float(ref["max_hs_m"]):
+        tag = "EXTREME_EXCEEDS_2002_2013_MAX"
+    elif hs_ratio >= 1.8 or tp_diff >= 3.0:
+        tag = "ABOVE_NORMAL_ENERGETIC"
+    elif hs_ratio <= 0.7:
+        tag = "CALMER_THAN_CLIMATOLOGY"
+    else:
+        tag = "WITHIN_MONTHLY_NORMAL"
+    return {
+        "month": int(month),
+        "baseline_source": "CWA_46708A_Table_3_3_2002_2013",
+        "monthly_mean_hs_m": ref["mean_hs_m"],
+        "monthly_mean_tp_s": ref["mean_tp_s"],
+        "monthly_hist_max_hs_m": ref["max_hs_m"],
+        "monthly_hist_max_tp_s": ref["max_tp_s"],
+        "hs_vs_mean_ratio": hs_ratio,
+        "tp_vs_mean_diff_s": tp_diff,
+        "regime_tag": tag,
+    }
 
 HARD_VETO_LIMITS: Dict[str, float] = {
     "hs_pier_perm_max_m": 1.13, "hs_pier_temp_max_m": 0.78, "tp_resonance_s": 12.0,
@@ -1735,6 +1820,7 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
     ph_clean = {k: v for k, v in decision["physics"].items() if k != "qimen_tensor_meta"}
     m.update(ph_clean)
     m["p_veto_physical"] = m["p_veto"]
+    m["climatology_anomaly"] = eval_monthly_wave_climatology(now_cst.month, float(m.get("hs", 0.0)), float(m.get("tp", 0.0)))
     m["official_veto"], m["crawler_diag"] = crawler_res["official_veto"], crawler_res["crawler_diag"]
     p_veto = float(m["p_veto"])
     hydro_label = "🔴 坤卦熔斷態" if p_veto >= 0.78 else ("🟡 坎蹇過渡態" if p_veto >= 0.22 else "🟢 純乾穩態")
@@ -1758,6 +1844,7 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
         ),
         "engineering_digital_twin_specs": {
             "wufu_patrol_boat": WUFU_SPEC, "north_footbridge_1389": NORTH_BRIDGE_1389,
+            "reference_baseline_v704": ENGINEERING_REFERENCE_BASELINE,
             "south_pier_geotech_state": {"locked": engine.damage_lock_south_pier, "reason": engine.south_pier_lock_reason, "history": PIER_AS_BUILT["south"]["history_milestones"], "survey_reconcile_note": "待116/02清淤多音束複測L.W.O.S.T.基準(115/11/18協會座談會反映2.18m vs 模型-2.76m)"},
         },
         "production_shields": {
