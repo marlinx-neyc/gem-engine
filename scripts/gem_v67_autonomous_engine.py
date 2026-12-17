@@ -1263,13 +1263,15 @@ def build_7d_weekly_foresight(grid: Dict[str, Any], hs_gs: float, tp_gs: float, 
     }
 
 
-def match_historical_precedent(ph: Dict[str, Any], sudden_mode: str, mem_lines: List[str]) -> Dict[str, Any]:
+def match_historical_precedent(ph: Dict[str, Any], sudden_mode: str, mem_lines: List[str], exclude_date: str = "") -> Dict[str, Any]:
     hs_now, tp_now = float(ph["hs"]), float(ph["tp"])
     best_dist, best_item = 999.0, None
     for ln in mem_lines:
         try:
             obj = json.loads(ln)
         except Exception:
+            continue
+        if exclude_date and str(obj.get("ts", ""))[:10] == exclude_date:
             continue
         p_hs = obj.get("hs") or ((obj.get("cross_matrix") or {}).get("offshore_to_cctv_pier_wave") or {}).get("offshore_hs_m")
         p_tp = obj.get("tp")
@@ -1577,7 +1579,7 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
     m["hydro_state"] = hydro_label
 
     qm = format_qimen_display_matrix(now_cst, decision["physics"])
-    precedent = match_historical_precedent(decision["physics"], decision["sudden_event_mode"], mem_lines)
+    precedent = match_historical_precedent(decision["physics"], decision["sudden_event_mode"], mem_lines, exclude_date=now_cst.strftime("%Y-%m-%d"))
     briefing_payload = build_li01_briefing_payload(now_cst, decision, crawler_res, precedent)
     alert_status = trigger_phase_transition_alert(secrets, prev_dec_code, decision, now_cst)
 
