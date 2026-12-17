@@ -336,54 +336,71 @@ def get_wufu_safe_speed(hs_m: float) -> Tuple[float, str]:
     return 5.0, "強制慢速避風"
 
 
-def compute_qimen_4plate_tensor(dt: datetime, ukc_n: float, weff_n: float, hs_pier_n: float, tp: float) -> Dict[str, Any]:
-    utc_dt = dt.astimezone(timezone.utc)
-    days = (utc_dt - datetime(2000, 1, 1, 12, 0, tzinfo=timezone.utc)).total_seconds() / 86400.0
-    mean_lon = (280.460 + 0.9856474 * days) % 360.0
-    mean_anom = math.radians((357.528 + 0.9856003 * days) % 360.0)
-    sol_lon = (mean_lon + 1.915 * math.sin(mean_anom) + 0.020 * math.sin(2 * mean_anom)) % 360.0
-    lunar_age = ((utc_dt - datetime(2000, 1, 6, 18, 14, tzinfo=timezone.utc)).total_seconds() / 86400.0) % 29.530588853
+def _load_chaibu_module():
+    import sys as _sys
+    import importlib.util as _ilu
+    _here = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else "."
+    if _here not in _sys.path:
+        _sys.path.insert(0, _here)
+    try:
+        import gem_qimen_chaibu as _qm
+        return _qm
+    except ImportError:
+        _cand = os.path.join(_here, "gem_qimen_chaibu.py")
+        if os.path.exists(_cand):
+            _sp = _ilu.spec_from_file_location("gem_qimen_chaibu", _cand)
+            _md = _ilu.module_from_spec(_sp)
+            _sp.loader.exec_module(_md)
+            return _md
+        from scripts import gem_qimen_chaibu as _qm
+        return _qm
 
-    term_name, jus, dun_type, deg_in = "大雪", (4, 7, 1), "陰遁", 0.0
-    for name, deg, j_tuple, d_str in SOLAR_TERMS_JU:
-        diff = (sol_lon - deg) % 360.0
-        if diff < 15.0:
-            term_name, jus, dun_type, deg_in = name, j_tuple, d_str, diff
-            break
-    yuan, ju = ("上元", jus[0]) if deg_in < 5.0 else (("中元", jus[1]) if deg_in < 10.0 else ("下元", jus[2]))
-    shichen = f"{SHICHEN_NAMES[((dt.hour + 1) // 2) % 12]}時"
+
+def compute_qimen_4plate_tensor(dt: datetime, ukc_n: float, weff_n: float, hs_pier_n: float, tp: float) -> Dict[str, Any]:
+    _qm = _load_chaibu_module()
+    pan = _qm.compute_qimen_chaibu_pan(dt)
+    utc_dt = dt.astimezone(timezone.utc)
+    lunar_age = ((utc_dt - datetime(2000, 1, 6, 18, 14, tzinfo=timezone.utc)).total_seconds() / 86400.0) % 29.530588853
     tide_coeff = round(0.35 + 0.65 * abs(math.cos(2.0 * math.pi * lunar_age / 29.530588853)), 2)
-    ju_lbl = f"{dun_type}{ju}局·{term_name}{yuan}"
     qh = round(float(np.clip(0.88 - 0.25 * (tide_coeff - 0.35), 0.25, 0.95)), 3)
     qe = round(float(np.clip(0.55 + 0.06 * min(ukc_n, 6.0) - 0.025 * weff_n, 0.20, 0.95)), 3)
     qhu = round(float(np.clip(0.92 - 0.42 * hs_pier_n - (0.20 if dt.month in (12, 1, 2) else 0.0), 0.15, 0.95)), 3)
     qd = round(float(np.clip(0.95 - max(0.0, (tp - 6.0) * 0.11), 0.10, 0.95)), 3)
-    w_qm = round(0.25 * qh + 0.30 * qe + 0.25 * qhu + 0.20 * qd, 3)
     return {
-        "ju_label": ju_lbl, "shichen": shichen, "lunar_age": round(lunar_age, 1),
-        "tide_coeff": tide_coeff, "qimen_vector": [qh, qe, qhu, qd], "w_qimen": w_qm,
+        "ju_label": pan["label"], "shichen": f"{pan['ganzhi']['hour']}時", "lunar_age": round(lunar_age, 1),
+        "tide_coeff": tide_coeff, "qimen_vector": [qh, qe, qhu, qd],
+        "w_qimen": _qm.compute_w_qimen(qh, qe, qhu, qd),
+        "w_qimen_weights": _qm.W_QIMEN_WEIGHTS, "pan": pan,
     }
 
 
 def format_qimen_display_matrix(dt: datetime, ph: Dict[str, Any]) -> Dict[str, Any]:
     qt = ph["qimen_tensor_meta"]
+    pan = qt["pan"]
+    n1, s9 = pan["north_pier_kan1"], pan["south_pier_li9"]
     p_veto = float(ph.get("p_veto", 0.05))
     tp = float(ph.get("tp", 6.5))
-    gate = "死門" if p_veto >= 0.78 else ("杜門" if dt.month in (12, 1, 2) else ("傷門" if p_veto >= 0.45 else ("生門" if p_veto >= 0.22 else "開門")))
-    deity = "白虎" if (tp >= 12.0 or ph.get("rogue_6h_veto")) else ("騰蛇" if float(ph.get("delta_surge", 0.0)) >= 0.15 else "值符")
     ju_lbl = qt["ju_label"]
     h_str = f"{ju_lbl}｜{qt['shichen']}｜月齡 {qt['lunar_age']} 日 (引潮係數 {qt['tide_coeff']:.2f})"
-    e_str = f"坎一宮北岸(#1389橋<=54人, UKC {ph['ukc_north']:.2f}m)｜Δθ={ph['delta_theta']:.0f}° (Weff {ph['weff']:.2f}m/s)"
-    g_str = f"{gate}當令｜Hs,pier={ph['hs_pier_north']:.2f}m, P_veto={p_veto:.2f}"
-    d_str = f"{deity}護持｜湧浪 Tp={tp:.1f}s (6h成長={ph['wave_6h_growth_ratio']}x)"
-    sum_str = f"{ju_lbl}｜{gate}｜{deity}"
+    e_str = f"北岸坎1({n1['star']}, {n1['heaven_stem']}/{n1['earth_stem']}, UKC {ph['ukc_north']:.2f}m, #1389脈衝≤50/54人)｜南岸離9({s9['star']})"
+    g_str = f"北岸{n1['door']}・南岸{s9['door']}（值使：{pan['zhishi']}｜純水理 P={p_veto:.2f}）"
+    d_str = f"北岸{n1['deity_label']}・南岸{s9['deity_label']}｜湧浪 Tp={tp:.1f}s (6h={ph['wave_6h_growth_ratio']}x)"
+    sum_str = f"{ju_lbl}｜北岸{n1['door']}｜{n1['deity_label']}"
     return {
+        "method": "CHAI_BU_TURN_PAN", "qimen_reference_only": True, "qimen_polarity": "HIGHER_IS_SAFER",
+        "w_qimen_weights": qt["w_qimen_weights"], "qimen_ganzhi": pan["ganzhi"],
         "qimen_summary": sum_str, "summary": sum_str,
         "qimen_heaven": h_str, "heaven": h_str,
         "qimen_earth": e_str, "earth": e_str,
         "qimen_gate": g_str, "qimen_human": g_str, "human": g_str,
         "qimen_deity": d_str, "deity": d_str,
         "qimen_vector": qt["qimen_vector"], "w_qimen": qt["w_qimen"],
+        "qimen_vector_named": {
+            "q_heaven_tide": qt["qimen_vector"][0],
+            "q_earth_berth": qt["qimen_vector"][1],
+            "q_human_gate": qt["qimen_vector"][2],
+            "q_deity_anomaly": qt["qimen_vector"][3],
+        },
     }
 
 
@@ -598,22 +615,33 @@ def fetch_tdx_patrol_vessel_probe(
 def fetch_cwa_buoy_46708a(secrets: Dict[str, str]) -> Dict[str, Any]:
     cwa_key = next((v for k, v in secrets.items() if k.startswith("CWA_API") and len(v) > 8), "")
     if not cwa_key:
-        return {"status": "NO_KEY", "station_id": GUISHAN_BUOY_STATION_ID}
+        return {"status": "NO_KEY", "station_id": GUISHAN_BUOY_STATION_ID, "buoy_hs_m": None, "buoy_tp_s": None}
     url = f"https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-B0075-001?Authorization={urllib.parse.quote(cwa_key)}&StationID={GUISHAN_BUOY_STATION_ID}&format=JSON"
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "GEM-V70.4-Buoy"}), timeout=6.0) as r:
-            dump = r.read().decode("utf-8")
-        if GUISHAN_BUOY_STATION_ID in dump or "龜山島" in dump:
-            hs_m = re.findall(r'"WaveHeight"\s*:\s*"?([0-9]+\.?[0-9]*)"?', dump)
-            tp_m = re.findall(r'"WavePeriod"\s*:\s*"?([0-9]+\.?[0-9]*)"?', dump)
-            return {
-                "status": "BUOY_46708A_ONLINE", "station_id": GUISHAN_BUOY_STATION_ID,
-                "buoy_hs_m": _to_float(hs_m[0]) if hs_m else None,
-                "buoy_tp_s": _to_float(tp_m[0]) if tp_m else None,
-            }
-        return {"status": "BUOY_EMPTY", "station_id": GUISHAN_BUOY_STATION_ID}
+            raw = json.loads(r.read().decode("utf-8"))
+        locs = (((raw.get("records") or {}).get("SeaSurfaceObs") or {}).get("Locations") or [])
+        target = next((loc for loc in locs if str((loc.get("Station") or {}).get("StationID", "")) == GUISHAN_BUOY_STATION_ID), None)
+        if not target:
+            return {"status": "BUOY_46708A_NO_DATA", "station_id": GUISHAN_BUOY_STATION_ID, "buoy_hs_m": None, "buoy_tp_s": None}
+        times = ((target.get("StationObsTimes") or {}).get("StationObsTime") or [])
+        valid_hs, valid_tp, obs_ts = None, None, None
+        for rec in reversed(times):
+            we = rec.get("WeatherElements") or {}
+            cand_hs = _to_float(we.get("WaveHeight"))
+            cand_tp = _to_float(we.get("WavePeriod"))
+            if valid_hs is None and cand_hs is not None and 0.0 <= cand_hs <= 30.0:
+                valid_hs = cand_hs
+                obs_ts = obs_ts or rec.get("DateTime")
+            if valid_tp is None and cand_tp is not None and 2.0 <= cand_tp <= 30.0:
+                valid_tp = cand_tp
+                obs_ts = obs_ts or rec.get("DateTime")
+            if valid_hs is not None and valid_tp is not None:
+                break
+        st_lbl = "BUOY_46708A_ONLINE" if (valid_hs is not None or valid_tp is not None) else "BUOY_46708A_FIELDS_NULL"
+        return {"status": st_lbl, "station_id": GUISHAN_BUOY_STATION_ID, "buoy_hs_m": valid_hs, "buoy_tp_s": valid_tp, "observed_at": obs_ts}
     except Exception as e:
-        return {"status": "BUOY_FALLBACK_OPENMETEO", "station_id": GUISHAN_BUOY_STATION_ID, "note": str(e)[:50]}
+        return {"status": "BUOY_FALLBACK_OPENMETEO", "station_id": GUISHAN_BUOY_STATION_ID, "buoy_hs_m": None, "buoy_tp_s": None, "note": str(e)[:50]}
 
 
 def fetch_cwa_weather(secrets: Dict[str, str], now_cst: datetime) -> Tuple[Dict[str, Any], Dict[str, Any]]:
@@ -662,7 +690,7 @@ def fetch_cwa_weather(secrets: Dict[str, str], now_cst: datetime) -> Tuple[Dict[
             out["wind_speed"] = round(w_v, 2)
         if wd_v is not None and 0.0 <= wd_v <= 360.0:
             out["wind_dir_deg"] = round(wd_v, 1)
-            out["delta_theta"] = round(min(85.0, max(15.0, 25.0 + 0.35 * abs(((wd_v - 45.0 + 180.0) % 360.0) - 180.0))), 1)
+            out["delta_theta"] = round(abs(((wd_v - 18.0 + 180.0) % 360.0) - 180.0), 1)
         if p_v is not None and p_v > 800.0:
             out["pressure_hpa"] = round(p_v, 1)
         if rain_v is not None:
@@ -728,7 +756,7 @@ def audit_official_web(dt: datetime) -> Dict[str, Any]:
             http_code = resp.getcode() or 200
             html_body = resp.read().decode("utf-8", errors="ignore")
             conn_ok = (200 <= http_code < 400)
-            titles = re.findall(r'title="([^"]*龜山島[^"]*)"', html_body) or re.findall(r">([^<]*龜山島(?:封島|開放|休島|登島)[^<]*)<", html_body)
+            titles = [re.sub(r"\s+", " ", t).strip() for t in (re.findall(r'title="([^"]*龜山島[^"]*)"', html_body) + re.findall(r">([^<]*龜山島[^<]*)<", html_body)) if len(re.sub(r"\s+", " ", t).strip()) >= 6 and any(k in t for k in ("封島", "開放", "休島", "登島", "暫停", "恢復", "颱風"))]
             if titles:
                 matched_title = re.sub(r"\s+", " ", titles[0]).strip()[:40]
     except Exception:
@@ -821,8 +849,11 @@ class GEM_V70_4_CoastalTwinEngine:
         cv_rate = float(obs.get("cv_rate", 0.0))
         is_winter = dt.month in (12, 1, 2)
 
-        d_hs_dt = round(hs - self.last_hs_offshore, 3)
-        d_tp_dt = round(tp - self.last_tp_offshore, 3)
+        if (not self.last_eval_date) or self.iteration <= 1:
+            d_hs_dt, d_tp_dt = 0.0, 0.0
+        else:
+            d_hs_dt = round(hs - self.last_hs_offshore, 3)
+            d_tp_dt = round(tp - self.last_tp_offshore, 3)
         growth_6h, rogue_6h = compute_6h_growth(grid, dt, hs)
 
         tp_longdong, d_hs_spatial = tp, 0.0
@@ -848,7 +879,7 @@ class GEM_V70_4_CoastalTwinEngine:
             self.south_pier_lock_reason = f"水理/漂砂/震動自動觸發南岸保護鎖 (ds={sato['ds_surface_move_m']}m, dg={sato['dg_mass_move_m']}m)"
 
         hr_flt = dt.hour + dt.minute / 60.0
-        w_thermal = round(2.45 * math.sin(math.pi * (hr_flt - 11.0) / 6.5), 2) if (11.5 <= hr_flt <= 17.0) else 0.0
+        w_thermal = round(2.45 * math.sin(math.pi * (hr_flt - 11.0) / 6.0), 2) if (3 <= dt.month <= 10 and rh_pct < 88.0 and 11.5 <= hr_flt <= 16.5) else 0.0
         w_total = w_raw + max(0.0, w_thermal)
 
         bias = float(self.params.get("ewma_kd_bias", 0.0))
@@ -881,14 +912,20 @@ class GEM_V70_4_CoastalTwinEngine:
             hs_s = round(hs_s_model * (hs_n / hs_n_model), 2)
 
         hs_limit = HARD_VETO_LIMITS["hs_pier_temp_max_m"] if self.is_temp_pier_active else HARD_VETO_LIMITS["hs_pier_perm_max_m"]
-        if d_theta < 35.0:
-            kw = self.params["Kw_sheltered"]
-        elif d_theta <= 45.0:
-            kw = self.params["Kw_sheltered"] + ((d_theta - 35.0) / 10.0) * (self.params["Kw_exposed"] - self.params["Kw_sheltered"])
-        else:
-            kw = self.params["Kw_exposed"]
+        wd_obs = obs.get("wind_dir_deg")
+        diff_n = round(abs(((float(wd_obs) - 18.0 + 180.0) % 360.0) - 180.0), 1) if wd_obs is not None else d_theta
+        diff_s = round(abs(((float(wd_obs) - 195.0 + 180.0) % 360.0) - 180.0), 1) if wd_obs is not None else d_theta
+        def _kw_by_angle(a):
+            if a >= 100.0:
+                return self.params["Kw_sheltered"]
+            if a <= 60.0:
+                return self.params["Kw_exposed"]
+            return self.params["Kw_sheltered"] + ((100.0 - a) / 40.0) * (self.params["Kw_exposed"] - self.params["Kw_sheltered"])
+        kw = _kw_by_angle(diff_n)
+        kw_s = _kw_by_angle(diff_s)
+        d_theta = diff_n
         weff_n = round(w_total * kw, 2)
-        weff_s = round(w_total * (0.68 if 32.0 <= d_theta <= 46.0 else kw), 2)
+        weff_s = round(w_total * kw_s, 2)
 
         emp_kts = patrol_probe.get("empirical_approach_kts") or {"north": 2.8, "south": 2.2}
         v_kts = float(emp_kts.get("north", 2.8))
@@ -898,7 +935,7 @@ class GEM_V70_4_CoastalTwinEngine:
         ukc_s = round(depth_s_total - (1.60 + squat), 2)
 
         l0 = (9.81 / (2.0 * math.pi)) * (tp ** 2)
-        setup = 1.35 if d_theta > 48.0 else 1.00
+        setup = 1.35 if d_theta <= 60.0 else 1.00
         runup_n = 1.1 * PIER_AS_BUILT["north"].get("slope_runup_active", PIER_AS_BUILT["north"]["slope_nearshore"]) * math.sqrt(max(0.01, hs_n * l0)) * setup
         runup_s = 1.1 * PIER_AS_BUILT["south"]["slope_steep_cliff"] * math.sqrt(max(0.01, hs_s * l0)) * setup
         overtop_n = max(0.0, (eta + runup_n) - PIER_AS_BUILT["north"]["deck_crest_cd_m"])
@@ -992,7 +1029,7 @@ class GEM_V70_4_CoastalTwinEngine:
             vmax_n = min(vmax_n_ukc, ph["wufu_curve_vmax_kts"]) if is_p else vmax_n_ukc
             vmax_s = round(min(8.0, math.sqrt(max(0.0, ((d_south_cd + eta) - d_act - 1.50) * 100.0 / v["cb"]))), 1)
 
-            t_roll = round((2.0 * v["c_roll"] * v["beam_m"]) / math.sqrt(9.81 * v["gm_m"]), 2)
+            t_roll = round((2.0 * v["c_roll"] * v["beam_m"]) / math.sqrt(max(0.15, v["gm_m"])), 2)
             fr = t_roll / max(3.5, tp)
             daf = round(min(4.8, 1.0 / math.sqrt(((1.0 - fr ** 2) ** 2) + ((2.0 * v["zeta"] * fr) ** 2))), 2)
             roll_n = round(((math.pi * hs_n / l0) * math.sin(math.radians(52.0)) * (180.0 / math.pi)) * daf * 1.35, 2)
@@ -1033,7 +1070,7 @@ class GEM_V70_4_CoastalTwinEngine:
         batches = math.ceil(sim_pax / NORTH_BRIDGE_1389["safe_pulse_batch_persons"])
         bridge_delay = math.ceil((batches * NORTH_BRIDGE_1389["pulse_interval_sec"]) / 60.0)
         waves = math.ceil(sim_pax / qual_seats) if qual_seats > 0 else 0
-        clear_min = max((waves * 28 + (waves - 1) * 20), bridge_delay + 18) if waves > 0 else 999
+        clear_min = max((waves * 28 + (waves - 1) * 20), bridge_delay + 18) if waves > 0 else None
 
         return {
             "summary_counts": {"north_berth_vessels": n_cnt, "south_berth_vessels": s_cnt, "standby_vessels": g_cnt, "total_roster_vessels": len(WUSHI_FLEET_13)},
@@ -1122,7 +1159,7 @@ class GEM_V70_4_CoastalTwinEngine:
         elif (0.45 <= p_veto < self.T_trigger_close) or (ph["delta_surge"] >= 0.22 and ph["tp_longdong"] >= 11.2):
             self.same_day_state, mode, code = "Q3", "PM_EARLY_EVAC", "Action 3"
             verdict = "⏱️ Q3 動態開窗 (PM_EARLY_EVAC 午後預警提早清島)"
-            window = f"11:20 剛性止登 ｜ 14:20 清島 ({evac_min} 分鐘，#1389引橋 ≤50人脈衝)"
+            window = f"11:20 剛性止登 ｜ 14:20 清島 ({evac_min if evac_min is not None else '--'} 分鐘，#1389引橋 ≤50人脈衝)"
         elif (0.22 <= p_veto < 0.45) or (ph["hmax_15min_north"] > 1.45):
             if (not self.damage_lock_south_pier) and ph["ukc_south"] >= 1.50 and ph["fb_south"] >= 0.50:
                 self.same_day_state, mode, code = "Q2", "AM_NORTH_PM_SOUTH", "Action 1"
@@ -1186,7 +1223,7 @@ def build_7d_weekly_foresight(grid: Dict[str, Any], hs_gs: float, tp_gs: float, 
             kd = 1.0 if stp >= 12.0 else min(1.0, max(0.35, 0.462 + 0.538 / (1.0 + math.exp(-2.2 * (stp - 10.8))) + kd_bias))
             hsp = round(shs * kd, 2)
             l0 = (9.81 / (2.0 * math.pi)) * (stp ** 2)
-            fb = round(2.50 - (eta + 1.1 * PIER_AS_BUILT["north"].get("slope_runup_active", 0.100) * math.sqrt(max(0.01, hsp * l0)) * (1.35 if d_theta > 48.0 else 1.0)), 2)
+            fb = round(2.50 - (eta + 1.1 * PIER_AS_BUILT["north"].get("slope_runup_active", 0.100) * math.sqrt(max(0.01, hsp * l0)) * (1.35 if d_theta <= 60.0 else 1.0)), 2)
             ukc_s = round((2.76 + eta) - 1.63, 2)
             mx_hs, mx_tp, mx_hsp = max(mx_hs, shs), max(mx_tp, stp), max(mx_hsp, hsp)
             min_fb, min_ukc_s = min(min_fb, fb), min(min_ukc_s, ukc_s)
@@ -1195,8 +1232,12 @@ def build_7d_weekly_foresight(grid: Dict[str, Any], hs_gs: float, tp_gs: float, 
         gov = "🔴 冬令+週三休島" if (is_win and is_wed) else ("🔴 冬令休島期" if is_win else ("🔴 週三休園日" if is_wed else "🟢 常態開放日"))
         if mx_hsp > 1.13 or mx_tp >= 12.0 or (mx_hs >= 1.50 and mx_tp >= 8.0 and mx_hsp > 0.98):
             verd, plan = "🔴 0.0% 物理 VETO 熔斷", "長浪/越浪破防，禁止靠泊登島"
+        elif min_fb < 0.0:
+            verd, plan = "🔴 0.0% 物理 VETO 熔斷", f"高潮 ({ht_c}) 預估漫頂 (FB={min_fb:.2f}m)，避開該時窗並覆核坡度"
         elif min_fb < 0.50:
-            verd, plan = "⏱️ Q3 動態開窗", f"高潮越浪警戒 ({ht_c})，建議 11:20 止登 / 14:20 清島"
+            _hh = int(ht_c.split(":")[0])
+            verd = "⏱️ Q3 晨間延後開窗" if _hh < 11 else "⏱️ Q3 午後提早撤離"
+            plan = f"清晨高潮越浪 ({ht_c})，延至 11:00 復檢後開放" if _hh < 11 else f"午後高潮越浪 ({ht_c})，建議 11:20 止登 / 14:20 清島"
         else:
             verd, plan = "🟢 100.0% Q1 物理穩態", f"07:00–17:00 安全 (滿潮 {ht_c} η={ht_v:+.2f}m)"
         hh, mm = map(int, ht_c.split(":"))
@@ -1353,7 +1394,7 @@ def run_10gate_engineering_self_audit(ls_data: Dict[str, Any], engine: GEM_V70_4
     ser = json.dumps(ls_data, ensure_ascii=False)
     hits = [t for t in FORBIDDEN_LEGACY_TOKENS if t in ser]
     rec("9. 舊版標籤淨化檢核", len(hits) == 0, "零舊版殘留" if not hits else f"殘留：{hits}")
-    rec("10. 14D YZ-RL 吻合度安全護欄", engine.historical_match_pct >= 95.0, f"吻合度={engine.historical_match_pct:.1f}% (>=95.0%)")
+    rec("10. 14D YZ-RL 參數邊界與校準標記", (0.35 <= engine.params.get("Kd_base", 0) <= 0.75 and 1.20 <= engine.params.get("E_crit", 0) <= 1.60), f"參數合法｜盲測待重跑(停用預設96.8%)｜Kd_base={engine.params.get('Kd_base')}, E_crit={engine.params.get('E_crit')}")
 
     return {"audited_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"), "spec_version": "GEM-V70.4-COASTAL-TWIN × v9.0", "score": f"{passed}/{len(items)}", "all_passed": passed == len(items), "items": items}
 
@@ -1395,8 +1436,9 @@ def github_cas_put_json(gh_tok: str, rel_path: str, data_obj: Dict[str, Any], in
                 f_raw, cur_sha = github_get(gh_tok, rel_path)
                 if f_raw and rel_path == JSON_REL_PATH:
                     fj = json.loads(f_raw)
-                    if "cctv_vision_assimilation" in fj:
-                        obj["cctv_vision_assimilation"] = fj["cctv_vision_assimilation"]
+                    for _keep in ("cctv_vision_assimilation", "manual_override"):
+                        if _keep in fj:
+                            obj[_keep] = fj[_keep]
                 continue
             raise
     return 500
@@ -1466,10 +1508,19 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
     gh_tok = secrets.get("GITHUB_TOKEN", "")
 
     raw_ssot, ssot_sha = github_get(gh_tok, JSON_REL_PATH)
-    ls = json.loads(raw_ssot) if raw_ssot else {}
-    m = ls.setdefault("metrics", {})
-    prev_dec_code = str((ls.get("v67_tactical_verdict") or {}).get("decision_code", ""))
-    prior_probe = (ls.get("field_management_assessment") or {}).get("tdx_patrol_probe_intelligence")
+    _prev = json.loads(raw_ssot) if raw_ssot else {}
+    prev_dec_code = str((_prev.get("v67_tactical_verdict") or {}).get("decision_code", ""))
+    prior_probe = (_prev.get("field_management_assessment") or {}).get("tdx_patrol_probe_intelligence")
+    ls = {
+        "schema_version": "GEM-V70.4-COASTAL-TWIN-FULL",
+        "spec_version": "GEM-V70.4-COASTAL-TWIN × v9.0 (14D)",
+        "_v67_evolution_state": copy.deepcopy(_prev.get("_v67_evolution_state") or {}),
+        "cctv_vision_assimilation": copy.deepcopy(_prev.get("cctv_vision_assimilation") or {}),
+        "manual_override": copy.deepcopy(_prev.get("manual_override") or {"active": False}),
+        "field_management_assessment": {"tdx_patrol_probe_intelligence": copy.deepcopy(prior_probe)} if prior_probe else {},
+        "metrics": {},
+    }
+    m = ls["metrics"]
 
     # 讀取記憶池供歷史判例相似度計算
     raw_mem, _ = github_get(gh_tok, MEMORY_REL_PATH)
@@ -1505,19 +1556,21 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
         "hs": m.get("hs", 1.04), "tp": m.get("tp", 6.3),
         "h_wind": m.get("h_wind", round(float(m.get("hs", 1.04)) * 0.72, 2)),
         "h_swell": m.get("h_swell", round(float(m.get("hs", 1.04)) * 0.68, 2)),
-        "wind_speed": m.get("wind_speed", 4.8), "delta_theta": m.get("delta_theta", 41.0),
+        "wind_speed": m.get("wind_speed", 4.8), "wind_dir_deg": m.get("wind_dir_deg"), "delta_theta": m.get("delta_theta", 45.0),
         "temperature_c": m.get("temperature_c", 22.0), "humidity_pct": m.get("humidity_pct", 72.0),
-        "pga": m.get("pga", 12.0), "fd": m.get("fd", 42.0), "cv_rate": m.get("cv_rate", 0.0),
+        "pga": 12.0, "fd": 42.0, "cv_rate": float((cctv_eff.get("contours") or {}).get("overtopping_cv_pmin") or 0.0) if cctv_shield["allow_assimilation"] else 0.0,
     }
 
     # 14D YZ-RL 演化 + 護欄驗證 + 戰術坍縮
     engine = GEM_V70_4_CoastalTwinEngine(ls)
     evo_log, step_reward = engine.evolve_14d_rl(now_cst, obs_packet, cctv_eff, probe, grid, int(crawler_res["official_veto"]))
-    guard_log = engine.verify_and_rollback(engine.historical_match_pct)
+    guard_log = "ℹ️ 盲測待 2027/01 以單一 V70.4 核心重跑（已停用預設 96.8%）"
+    m["p_veto_physical"] = None
     decision = engine.evaluate_tactical_collapse(now_cst, obs_packet, cctv_eff, probe, grid)
 
     ph_clean = {k: v for k, v in decision["physics"].items() if k != "qimen_tensor_meta"}
     m.update(ph_clean)
+    m["p_veto_physical"] = m["p_veto"]
     m["official_veto"], m["crawler_diag"] = crawler_res["official_veto"], crawler_res["crawler_diag"]
     p_veto = float(m["p_veto"])
     hydro_label = "🔴 坤卦熔斷態" if p_veto >= 0.78 else ("🟡 坎蹇過渡態" if p_veto >= 0.22 else "🟢 純乾穩態")
@@ -1552,11 +1605,11 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
     })
 
     ls.setdefault("rl_intel_match", {}).update({
-        "match_score": engine.historical_match_pct, "is_decisive_85": engine.historical_match_pct >= 85.0,
+        "match_score": None, "reference_only": True, "is_decisive_85": False,
         "matched_label": decision["sudden_event_mode"],
         "distill_loss": round(abs(float(engine.params.get("ewma_kd_bias", 0.0))), 4),
         "suggestion": decision["time_window"], "qimen_matrix": qm,
-        "decade_calibration": f"📊 14D YZ-RL 收斂 {engine.historical_match_pct}%｜R={engine.cumulative_rl_reward:+.1f}｜W_qimen={qm['w_qimen']}",
+        "decade_calibration": f"📊 14D YZ-RL 參考層（待盲測重校）｜R={engine.cumulative_rl_reward:+.1f}｜W_qimen={qm['w_qimen']}",
     })
 
     ls.update({
