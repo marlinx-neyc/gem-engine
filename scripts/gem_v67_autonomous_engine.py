@@ -974,6 +974,154 @@ def _build_verified_ssl_ctx() -> ssl.SSLContext:
         return ssl.create_default_context()
 
 
+LONG_WAVE_HS_MIN_M = 0.75
+WIND_GUST_VETO_MS = 12.0
+RAIN_HR_VETO_MM = 10.0
+RAIN_WIN_VETO_MM = 20.0
+RAIN_HR_CAUTION_MM = 5.0
+RAIN_WIN_CAUTION_MM = 10.0
+
+
+def _eval_compound_metocean_flags(
+    hs: float,
+    tp: float,
+    ws: Optional[float] = None,
+    gust: Optional[float] = None,
+    wdir: Optional[float] = None,
+    sdir: Optional[float] = None,
+    precip_hr: Optional[float] = None,
+    rain_win: Optional[float] = None,
+    tp_limit: float = 12.0,
+) -> Dict[str, Any]:
+    """共用四規則判準：長浪波高下限 / 強陣風 / 強對流降雨 / 風湧夾角（單一事實來源）"""
+    veto_tags: List[str] = []
+    advisories: List[str] = []
+    delta_compound = 0.0
+
+    tp12_veto = (tp >= tp_limit) and (hs >= LONG_WAVE_HS_MIN_M)
+    tp12_low_hs_watch = (tp >= tp_limit) and (hs < LONG_WAVE_HS_MIN_M)
+    if tp12_veto:
+        veto_tags.append(f"長浪共振崩解(Tp={tp:.1f}s>={tp_limit:.1f}s & Hs={hs:.2f}m>={LONG_WAVE_HS_MIN_M:.2f}m)")
+    elif tp12_low_hs_watch:
+        advisories.append(f"低波高長湧觀察(Tp={tp:.1f}s但Hs={hs:.2f}m<{LONG_WAVE_HS_MIN_M:.2f}m)")
+
+    gust_veto = (gust is not None) and (float(gust) >= WIND_GUST_VETO_MS)
+    if gust_veto:
+        veto_tags.append(f"強陣風超標(Gust={float(gust):.1f}m/s>={WIND_GUST_VETO_MS:.1f}m/s)")
+
+    rain_veto = ((precip_hr is not None) and (float(precip_hr) >= RAIN_HR_VETO_MM)) or (
+        (rain_win is not None) and (float(rain_win) >= RAIN_WIN_VETO_MM)
+    )
+    rain_caution = (not rain_veto) and (
+        ((precip_hr is not None) and (float(precip_hr) >= RAIN_HR_CAUTION_MM))
+        or ((rain_win is not None) and (float(rain_win) >= RAIN_WIN_CAUTION_MM))
+    )
+    if rain_veto:
+        if precip_hr is not None and float(precip_hr) >= RAIN_HR_VETO_MM:
+            veto_tags.append(f"強對流豪雨警戒(單時={float(precip_hr):.1f}mm>={RAIN_HR_VETO_MM:.0f}mm/h)")
+        else:
+            veto_tags.append(f"強對流豪雨警戒(時窗={float(rain_win):.1f}mm>={RAIN_WIN_VETO_MM:.0f}mm)")
+    elif rain_caution:
+        if precip_hr is not None and float(precip_hr) >= RAIN_HR_CAUTION_MM:
+            advisories.append(f"顯著降雨(單時={float(precip_hr):.1f}mm/h)")
+        else:
+            advisories.append(f"顯著降雨(時窗={float(rain_win):.1f}mm)")
+        delta_compound += 0.10
+
+    ang: Optional[float] = None
+    if wdir is not None and sdir is not None:
+        ang = round(abs(((float(wdir) - float(sdir) + 180.0) % 360.0) - 180.0), 1)
+    ws_v = float(ws) if ws is not None else 0.0
+    gu_v = float(gust) if gust is not None else ws_v
+    hazard = "ALIGNED_OR_CALM"
+    if ang is not None:
+        if ang >= 120.0 and hs >= 1.20 and gu_v >= 10.0:
+            hazard = "OPPOSING_CONFUSED_SEA_VETO"
+            veto_tags.append(f"風湧對撞亂浪(夾角={ang:.0f}°, Hs={hs:.2f}m, 陣風={gu_v:.1f}m/s)")
+        elif ang >= 120.0 and hs >= 0.90 and (ws_v >= 6.0 or gu_v >= 9.0):
+            hazard = "OPPOSING_CONFUSED_SEA"
+            advisories.append(f"風湧對撞警示(夾角={ang:.0f}°)")
+            delta_compound += 0.18
+        elif ang >= 60.0 and hs >= 0.80 and (ws_v >= 5.0 or gu_v >= 8.0):
+            hazard = "CROSS_SEA_CAUTION"
+            advisories.append(f"風湧交叉湧(夾角={ang:.0f}°)")
+            delta_compound += 0.10
+
+    return {
+        "tp12_veto": tp12_veto,
+        "tp12_low_hs_watch": tp12_low_hs_watch,
+        "gust_veto": gust_veto,
+        "rain_veto": rain_veto,
+        "rain_caution": rain_caution,
+        "wind_swell_angle_deg": ang,
+        "wind_swell_hazard": hazard,
+        "delta_compound": round(min(0.28, delta_compound), 3),
+        "veto_tags": veto_tags,
+        "advisories": advisories,
+    }
+
+
+def _extract_atmos_at_dt(grid: Dict[str, Any], dt: datetime, obs: Dict[str, Any]) -> Dict[str, Any]:
+    """優先讀 obs，缺漏時補讀 Open-Meteo Forecast 大氣 hourly（不將 current 誤套至歷史離線日）"""
+    ws = _to_float(obs.get("wind_speed"))
+    gust = _to_float(obs.get("wind_gust_ms")) if obs.get("wind_gust_ms") is not None else _to_float(obs.get("gust_max"))
+    wdir = _to_float(obs.get("wind_dir_deg"))
+    precip_hr = _to_float(obs.get("precip_hr_mm")) if obs.get("precip_hr_mm") is not None else _to_float(obs.get("precip_mm"))
+    rain_win = _to_float(obs.get("rain_win_mm"))
+    win_tag = "AM" if dt.hour <= 11 else "PM"
+
+    atmos = (grid.get("atmos") or {}) if isinstance(grid, dict) else {}
+    hr = atmos.get("hourly") if isinstance(atmos, dict) else None
+    if isinstance(hr, dict) and hr.get("time"):
+        times = hr.get("time") or []
+        t_key = dt.strftime("%Y-%m-%dT%H:00")
+        t_map = {ts: idx for idx, ts in enumerate(times)}
+        idx = t_map.get(t_key)
+        if idx is not None:
+            def _pick(arr_key):
+                arr = hr.get(arr_key) or []
+                return _to_float(arr[idx]) if idx < len(arr) else None
+            if ws is None:
+                ws = _pick("wind_speed_10m")
+            if gust is None:
+                gust = _pick("wind_gusts_10m")
+            if wdir is None:
+                wdir = _pick("wind_direction_10m")
+            if precip_hr is None:
+                precip_hr = _pick("precipitation")
+        else:
+            cur = atmos.get("current") if isinstance(atmos.get("current"), dict) else {}
+            c_ts = str(cur.get("time") or "")
+            if c_ts[:10] == dt.strftime("%Y-%m-%d"):
+                if ws is None: ws = _to_float(cur.get("wind_speed_10m"))
+                if gust is None: gust = _to_float(cur.get("wind_gusts_10m"))
+                if wdir is None: wdir = _to_float(cur.get("wind_direction_10m"))
+                if precip_hr is None: precip_hr = _to_float(cur.get("precipitation"))
+
+        if rain_win is None and isinstance(hr.get("precipitation"), list):
+            p_arr = hr.get("precipitation") or []
+            ds = dt.strftime("%Y-%m-%d")
+            hrs_rng = range(7, 12) if win_tag == "AM" else range(12, 18)
+            vals = []
+            for h_i in hrs_rng:
+                j = t_map.get(f"{ds}T{h_i:02d}:00")
+                if j is not None and j < len(p_arr):
+                    pv = _to_float(p_arr[j])
+                    if pv is not None:
+                        vals.append(max(0.0, pv))
+            if vals:
+                rain_win = round(sum(vals), 1)
+
+    return {
+        "wind_speed_ms": ws,
+        "wind_gust_ms": round(gust, 1) if gust is not None else None,
+        "wind_dir_deg": round(wdir, 1) if wdir is not None else None,
+        "precip_hr_mm": round(precip_hr, 1) if precip_hr is not None else None,
+        "rain_win_mm": round(rain_win, 1) if rain_win is not None else None,
+        "window_tag": win_tag,
+    }
+
+
 def fetch_open_meteo_7d_grid() -> Dict[str, Any]:
     ssl_ctx = _build_verified_ssl_ctx()
     url = (
@@ -987,7 +1135,27 @@ def fetch_open_meteo_7d_grid() -> Dict[str, Any]:
         with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "GEM-V70.4-Marine"}), timeout=10.0, context=ssl_ctx) as r:
             payload = json.loads(r.read().decode("utf-8"))
         if isinstance(payload, list) and len(payload) >= 3:
-            return {"source": "LIVE_OPEN_METEO_MARINE_GRID", "guishan": payload[0], "longdong": payload[1], "pengjiayu": payload[2]}
+            out_grid: Dict[str, Any] = {
+                "source": "LIVE_OPEN_METEO_MARINE_GRID",
+                "guishan": payload[0], "longdong": payload[1], "pengjiayu": payload[2],
+                "atmos_source": "UNAVAILABLE",
+            }
+            try:
+                atmos_url = (
+                    "https://api.open-meteo.com/v1/forecast?"
+                    "latitude=24.8437&longitude=121.9437"
+                    "&current=wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation"
+                    "&hourly=wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation"
+                    "&wind_speed_unit=ms&past_days=1&forecast_days=7&timezone=Asia%2FTaipei"
+                )
+                with urllib.request.urlopen(urllib.request.Request(atmos_url, headers={"User-Agent": "GEM-V70.4-Atmos"}), timeout=10.0, context=ssl_ctx) as ra:
+                    ap = json.loads(ra.read().decode("utf-8"))
+                if isinstance(ap, dict) and isinstance(ap.get("hourly"), dict):
+                    out_grid["atmos"] = ap
+                    out_grid["atmos_source"] = "LIVE_OPEN_METEO_FORECAST_ATMOS"
+            except Exception as ae:
+                out_grid["atmos_error"] = str(ae)[:80]
+            return out_grid
     except Exception as e:
         return {"source": "SSOT_FALLBACK", "error": str(e)[:80]}
     return {"source": "SSOT_FALLBACK"}
@@ -1250,8 +1418,15 @@ class GEM_V70_4_CoastalTwinEngine:
         hmax_15m_n = round(hs_n * math.sqrt(0.5 * math.log(max(30.0, 900.0 / max(4.0, tp)))), 2)
 
         veto_reasons: List[str] = []
-        if tp >= HARD_VETO_LIMITS["tp_resonance_s"]:
-            veto_reasons.append(f"長浪共振崩解(Tp={tp:.1f}s >= 12.0s)")
+        _at_cur = _extract_atmos_at_dt(grid, dt, obs)
+        _eff_sdir = _to_float(obs.get("swell_dir_deg")) if obs.get("swell_dir_deg") is not None else _to_float(obs.get("wave_dir_deg"))
+        _cmp_flags = _eval_compound_metocean_flags(
+            hs, tp, _at_cur.get("wind_speed_ms"), _at_cur.get("wind_gust_ms"),
+            _at_cur.get("wind_dir_deg"), _eff_sdir,
+            _at_cur.get("precip_hr_mm"), _at_cur.get("rain_win_mm"),
+            tp_limit=float(HARD_VETO_LIMITS["tp_resonance_s"]),
+        )
+        veto_reasons.extend(_cmp_flags["veto_tags"])
         if hs >= HARD_VETO_LIMITS["cwa_long_wave_hs_m"] and tp >= HARD_VETO_LIMITS["cwa_long_wave_tp_s"] and hs_n > 0.98:
             veto_reasons.append(f"46708A長浪雙門檻警戒(Hs={hs:.2f}m>=1.5m & Tp={tp:.1f}s>=8s -> Hmax≈{hmax_off}m)")
         if rogue_6h:
@@ -1279,11 +1454,16 @@ class GEM_V70_4_CoastalTwinEngine:
         e_net = round((k_yang / v_yin) + 0.35 * (0.50 - w_qm), 3)
         tau = float(self.params.get("platt_temp", 3.95))
         base_sig = 1.0 / (1.0 + math.exp(-tau * (e_net - self.params["E_crit"])))
-        p_veto = 1.0 if hard_veto else round(float(np.clip(base_sig + 0.35 * sigma_unc + delta_markov + delta_cap + delta_month, 0.01, 0.99)), 3)
+        p_veto = 1.0 if hard_veto else round(float(np.clip(base_sig + 0.35 * sigma_unc + delta_markov + delta_cap + delta_month + _cmp_flags["delta_compound"], 0.01, 0.99)), 3)
 
         heat_idx = calc_heat_index_c(temp_c, rh_pct)
         return {
             "hs": round(hs, 2), "hmax_nonlinear_offshore_m": hmax_off, "hmax_15min_north": hmax_15m_n,
+            "wind_gust_ms": _at_cur.get("wind_gust_ms"), "precip_hr_mm": _at_cur.get("precip_hr_mm"),
+            "rain_win_mm": _at_cur.get("rain_win_mm"), "rain_window_tag": _at_cur.get("window_tag"),
+            "wind_swell_angle_deg": _cmp_flags["wind_swell_angle_deg"], "wind_swell_hazard": _cmp_flags["wind_swell_hazard"],
+            "long_wave_low_hs_watch": _cmp_flags["tp12_low_hs_watch"], "delta_compound": _cmp_flags["delta_compound"],
+            "compound_advisories": _cmp_flags["advisories"],
             "wave_6h_growth_ratio": growth_6h, "rogue_6h_veto": rogue_6h,
             "tp": round(tp, 1), "tp_longdong": round(tp_longdong, 1),
             "h_wind": round(h_wind, 2), "h_swell": round(h_swell, 2), "wave_energy_retention_raw": wave_energy_retention_raw, "wave_energy_rescaled": wave_energy_rescaled,
@@ -1514,44 +1694,145 @@ def build_7d_weekly_foresight(grid: Dict[str, Any], hs_gs: float, tp_gs: float, 
     h_t, h_w = h_src.get("time", []), h_src.get("wave_height", [])
     h_p = h_src.get("swell_wave_period") or h_src.get("wave_period") or []
     h_wd = h_src.get("swell_wave_direction") or h_src.get("wave_direction") or []
+    h_map = {ts: idx for idx, ts in enumerate(h_t)}
+
+    a_src = ((grid.get("atmos") or {}).get("hourly") or {}) if isinstance(grid, dict) else {}
+    a_t = a_src.get("time") or []
+    a_ws = a_src.get("wind_speed_10m") or []
+    a_gust = a_src.get("wind_gusts_10m") or []
+    a_wdir = a_src.get("wind_direction_10m") or []
+    a_rain = a_src.get("precipitation") or []
+    a_map = {ts: idx for idx, ts in enumerate(a_t)}
+
+    def _new_win():
+        return {
+            "hs_max": 0.0, "tp_max": 0.0, "hsp_max": 0.0, "fb_min": 9.9,
+            "gust_max": None, "rain_sum_mm": 0.0, "rain_hr_max": 0.0, "has_rain_data": False,
+            "low_hs_tp12_watch": False, "veto_tags": [], "advisories": [], "seen_hours": set(),
+            "sw_ang_max": None,
+        }
+
+    def _add_u(lst, item):
+        if item not in lst:
+            lst.append(item)
 
     rows = []
     for d_idx in range(7):
         base_d = (now_cst + timedelta(days=d_idx)).replace(hour=0, minute=0, second=0, microsecond=0)
         mx_hs, mx_tp, mx_hsp, min_fb, min_ukc_s, ht_v, ht_c = 0.0, 0.0, 0.0, 9.9, 9.9, -9.9, "10:00"
+        wins = {"AM": _new_win(), "PM": _new_win()}
+
         for step in range(21):
             sdt = base_d + timedelta(hours=7) + timedelta(minutes=30 * step)
             sk = sdt.strftime("%Y-%m-%dT%H:00")
-            if sk in h_t:
-                ih = h_t.index(sk)
-                shs, stp = float(h_w[ih] or hs_gs), float(h_p[ih] or tp_gs)
+            wn = wins["AM" if sdt.hour <= 11 else "PM"]
+
+            ih = h_map.get(sk)
+            if ih is not None:
+                shs = float(h_w[ih]) if (ih < len(h_w) and h_w[ih] is not None) else hs_gs
+                stp = float(h_p[ih]) if (ih < len(h_p) and h_p[ih] is not None) else tp_gs
                 _swd = float(h_wd[ih]) if (ih < len(h_wd) and h_wd[ih] is not None) else None
                 _ang_n = abs(((_swd - 0.0 + 180.0) % 360.0) - 180.0) if _swd is not None else d_theta
             else:
-                shs, stp, _ang_n = round(hs_gs + 0.08 * d_idx, 2), round(tp_gs + 0.3 * d_idx, 1), d_theta
+                shs, stp, _swd, _ang_n = round(hs_gs + 0.08 * d_idx, 2), round(tp_gs + 0.3 * d_idx, 1), None, d_theta
+
+            ia = a_map.get(sk)
+            sws = _to_float(a_ws[ia]) if (ia is not None and ia < len(a_ws)) else None
+            sgust = _to_float(a_gust[ia]) if (ia is not None and ia < len(a_gust)) else None
+            swdir = _to_float(a_wdir[ia]) if (ia is not None and ia < len(a_wdir)) else None
+            srain = _to_float(a_rain[ia]) if (ia is not None and ia < len(a_rain)) else None
+
+            if sk not in wn["seen_hours"]:
+                wn["seen_hours"].add(sk)
+                if srain is not None:
+                    wn["has_rain_data"] = True
+                    wn["rain_sum_mm"] = round(wn["rain_sum_mm"] + max(0.0, srain), 1)
+                    wn["rain_hr_max"] = max(wn["rain_hr_max"], max(0.0, srain))
+
             eta = calc_tide_and_currents_cd(sdt)["eta_cd_m"]
             if eta > ht_v:
                 ht_v, ht_c = eta, sdt.strftime("%H:%M")
-            kd = 1.0 if stp >= 12.0 else min(1.0, max(0.35, 0.462 + 0.538 / (1.0 + math.exp(-2.2 * (stp - 10.8))) + kd_bias))
+            kd = 1.0 if (stp >= 12.0 and shs >= LONG_WAVE_HS_MIN_M) else min(1.0, max(0.35, 0.462 + 0.538 / (1.0 + math.exp(-2.2 * (stp - 10.8))) + kd_bias))
             hsp = round(shs * kd, 2)
             l0 = (9.81 / (2.0 * math.pi)) * (stp ** 2)
             fb = round(2.50 - (eta + 1.1 * PIER_AS_BUILT["north"].get("slope_runup_active", 0.100) * math.sqrt(max(0.01, hsp * l0)) * (1.35 if _ang_n <= 60.0 else 1.0)), 2)
             ukc_s = round((2.76 + eta) - 1.63, 2)
+
+            wn["hs_max"] = max(wn["hs_max"], shs)
+            wn["tp_max"] = max(wn["tp_max"], stp)
+            wn["hsp_max"] = max(wn["hsp_max"], hsp)
+            wn["fb_min"] = min(wn["fb_min"], fb)
+            if sgust is not None:
+                wn["gust_max"] = round(sgust, 1) if wn["gust_max"] is None else max(wn["gust_max"], round(sgust, 1))
+
+            cmp_f = _eval_compound_metocean_flags(shs, stp, sws, sgust, swdir, _swd, srain, None)
+            if cmp_f["wind_swell_angle_deg"] is not None:
+                wn["sw_ang_max"] = cmp_f["wind_swell_angle_deg"] if wn["sw_ang_max"] is None else max(wn["sw_ang_max"], cmp_f["wind_swell_angle_deg"])
+            if cmp_f["tp12_low_hs_watch"]:
+                wn["low_hs_tp12_watch"] = True
+            if hsp > 1.13:
+                _add_u(wn["veto_tags"], "港池波高>1.13m")
+            if shs >= 1.50 and stp >= 8.0 and hsp > 0.98:
+                _add_u(wn["veto_tags"], "46708A長浪雙門檻")
+            if fb < 0.0:
+                _add_u(wn["veto_tags"], f"預估漫頂(FB={fb:.2f}m)")
+            for tg in cmp_f["veto_tags"]:
+                _add_u(wn["veto_tags"], tg.split("(")[0])
+            for adv in cmp_f["advisories"]:
+                _add_u(wn["advisories"], adv.split("(")[0])
+
             mx_hs, mx_tp, mx_hsp = max(mx_hs, shs), max(mx_tp, stp), max(mx_hsp, hsp)
             min_fb, min_ukc_s = min(min_fb, fb), min(min_ukc_s, ukc_s)
 
+        for wk in ("AM", "PM"):
+            wn = wins[wk]
+            if wn["has_rain_data"]:
+                if wn["rain_sum_mm"] >= RAIN_WIN_VETO_MM:
+                    _add_u(wn["veto_tags"], f"強對流豪雨({wn['rain_sum_mm']:.1f}mm)")
+                elif wn["rain_sum_mm"] >= RAIN_WIN_CAUTION_MM:
+                    _add_u(wn["advisories"], f"顯著降雨({wn['rain_sum_mm']:.1f}mm)")
+            if 0.0 <= wn["fb_min"] < 0.50:
+                _add_u(wn["advisories"], f"低乾舷(FB={wn['fb_min']:.2f}m)")
+
+        am_w, pm_w = wins["AM"], wins["PM"]
+        am_veto, pm_veto = bool(am_w["veto_tags"]), bool(pm_w["veto_tags"])
+        am_fb_q3 = (not am_veto) and (am_w["fb_min"] < 0.50)
+        pm_fb_q3 = (not pm_veto) and (pm_w["fb_min"] < 0.50)
+        day_rain = round(am_w["rain_sum_mm"] + pm_w["rain_sum_mm"], 1) if (am_w["has_rain_data"] or pm_w["has_rain_data"]) else None
+        day_gust = max([g for g in (am_w["gust_max"], pm_w["gust_max"]) if g is not None], default=None)
+
         is_win, is_wed = base_d.month in (12, 1, 2), base_d.weekday() == 2
         gov = "🔴 冬令+週三休島" if (is_win and is_wed) else ("🔴 冬令休島期" if is_win else ("🔴 週三休園日" if is_wed else "🟢 常態開放日"))
-        if mx_hsp > 1.13 or mx_tp >= 12.0 or (mx_hs >= 1.50 and mx_tp >= 8.0 and mx_hsp > 0.98):
-            verd, plan = "🔴 0.0% 物理 VETO 熔斷", "長浪/越浪破防，禁止靠泊登島"
-        elif min_fb < 0.0:
-            verd, plan = "🔴 0.0% 物理 VETO 熔斷", f"高潮 ({ht_c}) 預估漫頂 (FB={min_fb:.2f}m)，避開該時窗並覆核坡度"
-        elif min_fb < 0.50:
-            _hh = int(ht_c.split(":")[0])
-            verd = "⏱️ Q3 晨間延後開窗" if _hh < 11 else "⏱️ Q3 午後提早撤離"
-            plan = f"清晨高潮越浪 ({ht_c})，延至 11:00 復檢後開放" if _hh < 11 else f"午後高潮越浪 ({ht_c})，建議 11:20 止登 / 14:20 清島"
+        if am_veto and pm_veto:
+            verd = "🔴 0.0% 物理 VETO 熔斷"
+            plan = f"全日時段警戒：AM[{','.join(am_w['veto_tags'][:2])}] / PM[{','.join(pm_w['veto_tags'][:2])}]"
+        elif am_veto and not pm_veto:
+            verd = "⏱️ Q3 上午封／午後可復檢開窗"
+            plan = f"上午[{','.join(am_w['veto_tags'][:2])}] 禁航；12:00–17:00 轉緩可復檢開放"
+        elif pm_veto and not am_veto:
+            verd = "⏱️ Q3 午前可開／午後提早封島"
+            plan = f"07:00–11:30 可開窗（11:20 止登）；午後[{','.join(pm_w['veto_tags'][:2])}]"
+        elif am_fb_q3 or pm_fb_q3:
+            verd = "⏱️ Q3 晨間延後開窗" if am_fb_q3 else "⏱️ Q3 午後提早撤離"
+            plan = f"清晨高潮低乾舷 ({ht_c})，延至 11:00 復檢後開放" if am_fb_q3 else f"午後高潮低乾舷 ({ht_c})，建議 11:20 止登 / 14:20 清島"
         else:
-            verd, plan = "🟢 100.0% Q1 物理穩態", f"07:00–17:00 安全 (滿潮 {ht_c} η={ht_v:+.2f}m)"
+            all_adv = list(dict.fromkeys(am_w["advisories"] + pm_w["advisories"]))
+            adv_txt = f"｜留意：{'/'.join(all_adv[:2])}" if all_adv else ""
+            verd = "🟢 100.0% Q1 物理穩態"
+            plan = f"07:00–17:00 安全 (滿潮 {ht_c} η={ht_v:+.2f}m){adv_txt}"
+
+        def _fmt_win(w):
+            return {
+                "status": "VETO" if w["veto_tags"] else ("CAUTION" if w["advisories"] else "OK"),
+                "hs_max_m": round(w["hs_max"], 2), "tp_max_s": round(w["tp_max"], 1),
+                "hsp_max_m": round(w["hsp_max"], 2), "fb_min_m": round(w["fb_min"], 2),
+                "gust_max_ms": w["gust_max"],
+                "rain_sum_mm": w["rain_sum_mm"] if w["has_rain_data"] else None,
+                "sw_ang_max_deg": w["sw_ang_max"],
+                "low_hs_tp12_watch": w["low_hs_tp12_watch"],
+                "veto_tags": w["veto_tags"], "advisories": w["advisories"],
+            }
+
         hh, mm = map(int, ht_c.split(":"))
         milk = (base_d.replace(hour=hh, minute=mm) + timedelta(hours=3, minutes=30)).strftime("%H:%M")
         sato_d = calc_sato_1962_sediment_depths(mx_hs, mx_tp)["ds_surface_move_m"]
@@ -1559,13 +1840,16 @@ def build_7d_weekly_foresight(grid: Dict[str, Any], hs_gs: float, tp_gs: float, 
             "day_tag": "D0 (今日)" if d_idx == 0 else f"D+{d_idx}", "date": base_d.strftime("%m/%d (%a)"),
             "gov_institutional": gov, "max_hs_m": round(mx_hs, 2), "max_tp_s": round(mx_tp, 1),
             "max_hs_pier_m": round(mx_hsp, 2), "sato_max_ds_m": sato_d,
+            "max_gust_ms": day_gust, "rain_day_mm": day_rain,
+            "long_wave_low_hs_watch": bool(am_w["low_hs_tp12_watch"] or pm_w["low_hs_tp12_watch"]),
+            "am_window": _fmt_win(am_w), "pm_window": _fmt_win(pm_w),
             "high_tide": f"{ht_c} ({ht_v:+.2f}m)", "high_tide_cd": f"{ht_c} ({ht_v:+.2f}m)",
             "milk_sea_peak": milk, "milk_sea_acid_peak": milk,
             "min_fb_north_m": round(min_fb, 2), "min_ukc_south_m": round(min_ukc_s, 2),
             "gem_physics_verdict": verd, "window_directive": plan,
         })
     return {
-        "engine_version": "GEM-V70.4-COASTAL-TWIN", "data_source": grid["source"],
+        "engine_version": "GEM-V70.4-COASTAL-TWIN", "data_source": grid["source"], "atmos_source": grid.get("atmos_source", "UNAVAILABLE"),
         "updated_at": now_cst.strftime("%Y-%m-%d %H:%M:%S CST"),
         "upstream_sentinels": {
             "pengjiayu_95km": {"hs_m": round(hs_pj, 2), "tp_s": round(tp_pj, 1), "arrival_lag_hr": lag_pj, "eta_cst": (now_cst + timedelta(hours=lag_pj)).strftime("%H:%M")},
