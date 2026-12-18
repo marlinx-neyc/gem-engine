@@ -558,8 +558,8 @@ def fetch_tdx_patrol_vessel_probe(
     pairs = []
     if secrets.get("TDX_CLIENT_ID") and secrets.get("TDX_CLIENT_SECRET"):
         pairs.append(("TDX_CLIENT", secrets["TDX_CLIENT_ID"], secrets["TDX_CLIENT_SECRET"]))
-    if secrets.get("TDX_MMID") and secrets.get("TDX_MMPW"):
-        pairs.append(("TDX_MM", secrets["TDX_MMID"], secrets["TDX_MMPW"]))
+    # TDX_MMID / TDX_MMUsername / TDX_MMPW 為 mqtt.transportdata.tw:8883 憑證（非 OAuth），僅供標記不送 Keycloak
+    _tdx_mm_ready = bool(secrets.get("TDX_MMID") and secrets.get("TDX_MMUsername") and secrets.get("TDX_MMPW"))
 
     target_mmsis = {PRIMARY_PATROL_MMSI} | {x.strip() for x in secrets.get("PATROL_MMSI_LIST", "").split(",") if x.strip()}
     patrol_spec = {
@@ -576,7 +576,7 @@ def fetch_tdx_patrol_vessel_probe(
             body = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": cid, "client_secret": csec}).encode("utf-8")
             try:
                 req = urllib.request.Request(tok_url, data=body, headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "GEM-V70.4-TDX"})
-                with urllib.request.urlopen(req, timeout=6.0) as resp:
+                with urllib.request.urlopen(req, timeout=6.0, context=_build_verified_ssl_ctx()) as resp:
                     tj = json.loads(resp.read().decode("utf-8"))
                 if tj.get("access_token"):
                     access_tok, active_group, expires_in = tj["access_token"], label, tj.get("expires_in")
@@ -594,36 +594,64 @@ def fetch_tdx_patrol_vessel_probe(
     queried: List[str] = []
     if access_tok:
         hdrs = {"Authorization": f"Bearer {access_tok}", "Accept": "application/json", "User-Agent": "GEM-V70.4-PatrolProbe"}
-        odata_flt = urllib.parse.quote(f"MMSI eq '{PRIMARY_PATROL_MMSI}' or contains(VesselName,'東北角') or contains(VesselName,'五福') or contains(VesselName,'龜山')")
-        for l_url in (
-            f"https://tdx.transportdata.tw/api/basic/v2/Maritime/Vessel/LivePosition?$filter={odata_flt}&$top=20&$format=JSON",
-            f"https://tdx.transportdata.tw/api/advanced/v2/Maritime/AIS/LivePosition?$filter={odata_flt}&$top=20&$format=JSON",
-        ):
+        import gzip as _gzip, time as _time, ssl as _ssl, urllib.error as _uerr
+        _ssl_ctx = _build_verified_ssl_ctx() if "_build_verified_ssl_ctx" in globals() else _ssl.create_default_context()
+        _reg_kws = ("蘇澳", "宜蘭", "烏石", "龜山", "東北角", "416017708", "DUNG BEI JIAU", "WU FU")
+
+        def _read_tdx_json(_resp):
+            _raw = _resp.read() or b""
+            _enc = (_resp.headers.get("Content-Encoding") or "").lower() if getattr(_resp, "headers", None) else ""
+            if "gzip" in _enc or _raw[:2] == b"\x1f\x8b":
+                _raw = _gzip.decompress(_raw)
+            return json.loads(_raw.decode("utf-8", errors="replace"))
+
+        _mpb_alerts: Dict[str, Any] = {"status": "SKIPPED"}
+        _mpb_news: Dict[str, Any] = {"status": "SKIPPED"}
+        for _idx, (_ep_lbl, _ep_url, _list_key) in enumerate((
+            ("MPB_ALERT", "https://tdx.transportdata.tw/api/basic/v3/Ship/Alert?$format=JSON", "Alerts"),
+            ("MPB_NEWS",  "https://tdx.transportdata.tw/api/basic/v3/Ship/News?$format=JSON",  "Newses"),
+        )):
+            if _idx > 0:
+                _time.sleep(0.4)
             try:
-                with urllib.request.urlopen(urllib.request.Request(l_url, headers=hdrs), timeout=5.0) as r_lv:
-                    lv = json.loads(r_lv.read().decode("utf-8"))
-                arr = lv if isinstance(lv, list) else (lv.get("LivePositions") or lv.get("data") or [])
-                if isinstance(arr, list) and arr:
-                    p0 = arr[0]
-                    pos = p0.get("VesselPosition") or p0
-                    lat = _to_float(pos.get("PositionLat") or pos.get("Latitude") or pos.get("Lat"))
-                    lon = _to_float(pos.get("PositionLon") or pos.get("Longitude") or pos.get("Lon"))
-                    sog = _to_float(pos.get("SOG") or pos.get("Speed")) or 0.0
-                    cog = _to_float(pos.get("COG") or pos.get("Course")) or 0.0
-                    hdg = _to_float(pos.get("TrueHeading") or pos.get("Heading")) or cog
-                    if lat is not None and lon is not None:
-                        drift = round(abs(((cog - hdg + 180.0) % 360.0) - 180.0), 1)
-                        live_kin = {
-                            "mmsi": str(p0.get("MMSI") or PRIMARY_PATROL_MMSI),
-                            "vessel_name": str(p0.get("VesselName") or patrol_spec["vessel_name"]),
-                            "lat": lat, "lon": lon, "sog_kts": round(sog, 2),
-                            "cog_deg": round(cog, 1), "heading_deg": round(hdg, 1), "leeway_drift_deg": drift,
-                            "observed_at": str(p0.get("SrcUpdateTime") or now_cst.strftime("%Y-%m-%d %H:%M:%S")),
-                        }
-                        queried.append("LIVE_AIS_POSITION_OK")
-                        break
-            except Exception:
-                continue
+                with urllib.request.urlopen(urllib.request.Request(_ep_url, headers=hdrs), timeout=8.0, context=_ssl_ctx) as _r:
+                    _st = getattr(_r, "status", None) or _r.getcode() or 200
+                    _js = _read_tdx_json(_r)
+                _arr = (_js.get(_list_key) or []) if isinstance(_js, dict) else []
+                _hits = [
+                    str(_it.get("Title") or _it.get("Description") or "")[:60]
+                    for _it in _arr
+                    if isinstance(_it, dict) and any(_k in json.dumps(_it, ensure_ascii=False).upper() for _k in _reg_kws)
+                ]
+                _summary = {
+                    "status": f"HTTP_{_st}",
+                    "count": len(_arr),
+                    "updated_at": _js.get("UpdateTime") if isinstance(_js, dict) else None,
+                    "top_titles": [str(_it.get("Title") or "")[:50] for _it in _arr[:3] if isinstance(_it, dict)],
+                    "regional_hits": _hits[:5],
+                }
+                queried.append(f"{_ep_lbl}_HTTP_{_st}(n={len(_arr)},reg={len(_hits)})")
+                if _ep_lbl == "MPB_ALERT":
+                    _mpb_alerts = _summary
+                else:
+                    _mpb_news = _summary
+            except _uerr.HTTPError as _he:
+                queried.append(f"{_ep_lbl}_HTTP_{_he.code}")
+                if _ep_lbl == "MPB_ALERT":
+                    _mpb_alerts = {"status": f"HTTP_{_he.code}"}
+                else:
+                    _mpb_news = {"status": f"HTTP_{_he.code}"}
+            except Exception as _ex:
+                queried.append(f"{_ep_lbl}_ERR_{type(_ex).__name__}")
+                if _ep_lbl == "MPB_ALERT":
+                    _mpb_alerts = {"status": f"ERR_{type(_ex).__name__}"}
+                else:
+                    _mpb_news = {"status": f"ERR_{type(_ex).__name__}"}
+        tdx_meta["mpb_alerts_summary"] = _mpb_alerts
+        tdx_meta["mpb_news_summary"] = _mpb_news
+    tdx_meta["ais_endpoint_status"] = "NO_PUBLIC_AIS_IN_TDX_V3_SHIP"
+    tdx_meta["tdx_mm_role"] = "MQTT_TLS_ALERT_STREAM_ONLY_NOT_OAUTH" if (_tdx_mm_ready or secrets.get("TDX_MMID")) else None
+    tdx_meta["wufu_ais_identity"] = {"mmsi": PRIMARY_PATROL_MMSI, "registered_name": "DUNG BEI JIAU WU FU", "flag": "TW"}
     tdx_meta["patrol_odata_queries"] = queried or ["TOKEN_OK_CONTRACT_SPEC_LOCKED"]
 
     # 掃描本地/倉庫歷史 AIS 軌跡檔
