@@ -42,7 +42,7 @@ PATROL_KEYWORDS = (
 
 SECRET_CANDIDATES: List[str] = [
     "CWA_API_KEY", "CWA_API_TOKEN", "CWA_API",
-    "TDX_CLIENT_ID", "TDX_CLIENT_SECRET", "TDX_MMID", "TDX_MMUsername", "TDX_MMPW",
+    "TDX_CLIENT_ID", "TDX_CLIENT_SECRET", "GAS_GROUND_TRUTH_URL", "GAS_READ_TOKEN", "TDX_MMID", "TDX_MMUsername", "TDX_MMPW",
     "PATROL_MMSI_LIST", "LINE_NOTIFY_TOKEN", "ALERT_WEBHOOK_URL",
     "GITHUB_TOKEN", "GH_TOKEN", "GIT_TOKEN", "GITHUB_PAT", "PAT",
 ]
@@ -549,6 +549,117 @@ def evaluate_cctv_shield(cctv_vis: Dict[str, Any], now_cst: datetime, ttl_min: f
         "age_minutes": age_min if age_min < 9000 else None,
         "effective_cctv_input": sanitized,
     }
+
+
+
+GAS_AIS_TTL_MINUTES = 45.0
+
+
+def sync_gas_ground_truth_and_ais(
+    secrets: Dict[str, str],
+    now_cst: datetime,
+    crawler_res: Dict[str, Any],
+    probe: Dict[str, Any],
+    tdx_meta: Optional[Dict[str, Any]] = None,
+) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
+    cr_out = dict(crawler_res or {})
+    pr_out = dict(probe or {})
+    gas_url = (secrets.get("GAS_GROUND_TRUTH_URL") or os.environ.get("GAS_GROUND_TRUTH_URL") or "").strip()
+    gas_tok = (secrets.get("GAS_READ_TOKEN") or os.environ.get("GAS_READ_TOKEN") or "").strip()
+    meta: Dict[str, Any] = {
+        "status": "STANDBY_NO_URL",
+        "ground_truth_applied": False,
+        "real_ais_applied": False,
+        "draught_guard": "LOCKED_1.50M",
+    }
+    if not gas_url:
+        if isinstance(tdx_meta, dict):
+            tdx_meta["gas_bridge"] = meta
+        return cr_out, pr_out, meta
+
+    sep = "&" if "?" in gas_url else "?"
+    q_url = f"{gas_url}{sep}api=ground_truth&days=7"
+    if gas_tok:
+        q_url += "&token=" + urllib.parse.quote(gas_tok)
+
+    ssl_ctx = _build_verified_ssl_ctx() if "_build_verified_ssl_ctx" in globals() else ssl.create_default_context()
+    try:
+        req = urllib.request.Request(q_url, headers={"Accept": "application/json", "User-Agent": "GEM-V70.4-GAS-Bridge"})
+        with urllib.request.urlopen(req, timeout=8.0, context=ssl_ctx) as resp:
+            payload = json.loads((resp.read() or b"{}").decode("utf-8", errors="replace"))
+    except Exception as ex:
+        meta["status"] = f"ERR_{type(ex).__name__}"
+        meta["error"] = str(ex)[:80]
+        if isinstance(tdx_meta, dict):
+            tdx_meta["gas_bridge"] = meta
+        return cr_out, pr_out, meta
+
+    if not isinstance(payload, dict) or not payload.get("ok"):
+        meta["status"] = "INVALID_PAYLOAD"
+        if isinstance(tdx_meta, dict):
+            tdx_meta["gas_bridge"] = meta
+        return cr_out, pr_out, meta
+
+    meta["status"] = "ONLINE_SYNCED"
+    today_str = now_cst.strftime("%Y-%m-%d")
+    cur_slot = "AM" if now_cst.hour <= 11 else "PM"
+    gt_rows = payload.get("ground_truth") if isinstance(payload.get("ground_truth"), list) else []
+    matched_gt = next(
+        (r for slot_pref in (cur_slot, "FULL_DAY") for r in gt_rows
+         if isinstance(r, dict) and str(r.get("date")) == today_str and str(r.get("window_slot")) == slot_pref),
+        None,
+    )
+    if matched_gt:
+        disp = str(matched_gt.get("actual_disposition") or "").upper()
+        veto_map = {
+            "PHYSICAL_VETO": 1, "INST_CLOSED": 1, "OPEN_NORMAL": 0,
+            "PM_EARLY_EVAC": (1 if cur_slot == "PM" else 0),
+            "AM_DELAY_OPEN": (1 if cur_slot == "AM" else 0),
+        }
+        if disp in veto_map:
+            cr_out["official_veto"] = veto_map[disp]
+            cr_out["ground_truth_source"] = "GAS_STRUCTURED_OFFICER_LOG"
+            cr_out["structured_disposition"] = disp
+            if bool(matched_gt.get("wufu_aborted_approach")):
+                pr_out["aborted_approach_flag"] = True
+                pr_out["delta_captain_risk_boost"] = max(float(pr_out.get("delta_captain_risk_boost", 0.0)), 0.18)
+            meta["ground_truth_applied"] = True
+            meta["matched_slot"] = matched_gt.get("window_slot")
+            meta["matched_disposition"] = disp
+
+    wufu_ais = payload.get("wufu_latest_ais") if isinstance(payload.get("wufu_latest_ais"), dict) else None
+    if wufu_ais and str(wufu_ais.get("mmsi")) == "416017708":
+        age_min = None
+        if wufu_ais.get("age_minutes") is not None:
+            try: age_min = float(wufu_ais["age_minutes"])
+            except Exception: age_min = None
+        elif wufu_ais.get("epoch_ms") is not None:
+            try: age_min = (now_cst.timestamp() * 1000.0 - float(wufu_ais["epoch_ms"])) / 60000.0
+            except Exception: age_min = None
+
+        if age_min is not None and age_min < 0.0:
+            meta["ais_ttl_status"] = f"CLOCK_SKEW_NEGATIVE({round(age_min, 1)})"
+        elif age_min is not None and 0.0 <= age_min <= GAS_AIS_TTL_MINUTES:
+            gz = str(wufu_ais.get("geofence_zone") or "").upper()
+            for zk in ("zone", "patrol_zone", "status", "vessel_zone"):
+                if zk in pr_out and gz in ("BERTHED_NORTH", "BERTHED_SOUTH", "APPROACHING_ISLAND", "WUSHI_PORT", "TRANSIT"):
+                    pr_out[zk] = gz
+            pr_out["is_real_ais"] = True
+            pr_out["ais_source"] = wufu_ais.get("source_channel") or "GAS_AIS_BRIDGE"
+            pr_out["ais_age_min"] = round(age_min, 1)
+            pr_out["draught_guard"] = "LOCKED_1.50M"
+            if bool(wufu_ais.get("aborted_approach_flag")):
+                pr_out["aborted_approach_flag"] = True
+                pr_out["delta_captain_risk_boost"] = max(float(pr_out.get("delta_captain_risk_boost", 0.0)), 0.18)
+            meta["real_ais_applied"] = True
+            meta["wufu_geofence_zone"] = gz
+            meta["wufu_ais_age_min"] = round(age_min, 1)
+        else:
+            meta["ais_ttl_status"] = f"STALE_TTL({age_min})"
+
+    if isinstance(tdx_meta, dict):
+        tdx_meta["gas_bridge"] = meta
+    return cr_out, pr_out, meta
 
 
 def fetch_tdx_patrol_vessel_probe(
@@ -2165,6 +2276,7 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
 
     # 14D YZ-RL 演化 + 護欄驗證 + 戰術坍縮
     engine = GEM_V70_4_CoastalTwinEngine(ls)
+    crawler_res, probe, _gas_bridge_meta = sync_gas_ground_truth_and_ais(secrets, now_cst, crawler_res, probe, tdx_info)
     evo_log, step_reward = engine.evolve_14d_rl(now_cst, obs_packet, cctv_eff, probe, grid, int(crawler_res["official_veto"]))
     guard_log = "ℹ️ 盲測待 2027/01 以單一 V70.4 核心重跑（已停用預設 96.8%）"
     m["p_veto_physical"] = None
