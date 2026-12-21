@@ -1030,7 +1030,7 @@
                         if (!baseData.official_wufu_status) baseData.official_wufu_status = inHours ? '🔴 五福號船班時段停泊烏石港未出港 (水文推演)' : '🌙 五福號非營運時段停泊烏石港母港 (水文推演)';
                         if (!baseData.official_wufu_dist_wushi) baseData.official_wufu_dist_wushi = '0.0 km';
                         if (!baseData.official_wufu_dist_piers) baseData.official_wufu_dist_piers = '10678.6m / 10400.2m';
-                        if (!baseData.official_wufu_vector) baseData.official_wufu_vector = '📡 TDX雙通道監測中 (水文推演備援)';
+                        if (!baseData.official_wufu_vector) baseData.official_wufu_vector = '📡 TDX v3/Ship 航港局通阻·水文推演備援｜UKC鎖定吃水1.50m｜即時AIS看下方 MarineTraffic 416017708 (DUNG BEI JIAU WU FU)';
                         const northUsable = (hsNorth <= 0.95 && weff <= 8.50 && ukcNorth >= 1.50 && fbNorth >= 0.50);
                         const southUsable = (!southClosed && hsSouth <= 1.13 && weff <= 10.17 && ukcSouth >= 1.50 && fbSouth >= 0.50);
                         const hardVeto = (!northUsable && !southUsable);
@@ -2878,8 +2878,8 @@
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
     var node;
     while ((node = walker.nextNode())) {
-      if (node.nodeValue && node.nodeValue.indexOf("TDX雙通道監測中") !== -1) {
-        node.nodeValue = node.nodeValue.replace(/TDX雙通道監測中\s*(\(水文推演備援\))?/g, HONEST_HUD);
+      if (node.nodeValue && node.nodeValue.indexOf("TDX v3/Ship 航港局通阻·水文推演備援｜UKC鎖定吃水1.50m｜即時AIS看下方 MarineTraffic 416017708 (DUNG BEI JIAU WU FU)") !== -1) {
+        node.nodeValue = node.nodeValue.replace(/TDX v3/Ship 航港局通阻·水文推演備援｜UKC鎖定吃水1.50m｜即時AIS看下方 MarineTraffic 416017708 (DUNG BEI JIAU WU FU)\s*(\(水文推演備援\))?/g, HONEST_HUD);
       }
     }
   }
