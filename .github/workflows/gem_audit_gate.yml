@@ -1,0 +1,54 @@
+name: GEM-V70.4 Repo Audit & Self-Update Gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'data/**'
+      - 'docs/GEM_V70_4_v9_1_SPEC.md'
+
+permissions:
+  contents: read
+
+jobs:
+  audit-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run repository consistency audit
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from scripts.audit_self_update_gate import audit_repository_consistency
+
+          wf_candidates = [
+              ".github/workflows/gem_v70_autonomous.yml",
+              ".github/workflows/gem_autonomous_rl.yml",
+          ]
+          wf_path = next((p for p in wf_candidates if Path(p).exists()), wf_candidates[0])
+          report = audit_repository_consistency(
+              engine_py=Path("scripts/gem_v67_autonomous_engine.py").read_text(encoding="utf-8"),
+              spec_md=Path("docs/GEM_V70_4_v9_1_SPEC.md").read_text(encoding="utf-8"),
+              workflow_yml=Path(wf_path).read_text(encoding="utf-8"),
+              workflow_path=wf_path,
+              index_html=Path("index.html").read_text(encoding="utf-8") if Path("index.html").exists() else None,
+              legacy_html=Path("legacy_classic.html").read_text(encoding="utf-8") if Path("legacy_classic.html").exists() else None,
+          )
+          for f in report.findings:
+              print(f"[{f.severity}] {f.code} ({f.file_path}): {f.message}")
+          assert report.passed, "Repository consistency audit failed"
+          PY
+
+      - name: Run AIS shore forwarder self-check
+        run: |
+          python scripts/ais_shore_forwarder.py --dry-run --input-json '{"mmsi":"416017708","lat":24.84373,"lon":121.94373,"sog_kts":0.2,"draught":25.5}'
