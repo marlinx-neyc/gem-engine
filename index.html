@@ -1075,8 +1075,8 @@
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
     var node;
     while ((node = walker.nextNode())) {
-      if (node.nodeValue && node.nodeValue.indexOf("TDX雙通道監測中") !== -1) {
-        node.nodeValue = node.nodeValue.replace(/TDX雙通道監測中\s*(\(水文推演備援\))?/g, HONEST_HUD);
+      if (node.nodeValue && node.nodeValue.indexOf("TDX v3/Ship 航港局通阻·水文推演備援｜UKC鎖定吃水1.50m｜即時AIS看下方 MarineTraffic 416017708 (DUNG BEI JIAU WU FU)") !== -1) {
+        node.nodeValue = node.nodeValue.replace(/TDX v3/Ship 航港局通阻·水文推演備援｜UKC鎖定吃水1.50m｜即時AIS看下方 MarineTraffic 416017708 (DUNG BEI JIAU WU FU)\s*(\(水文推演備援\))?/g, HONEST_HUD);
       }
     }
   }
