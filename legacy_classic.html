@@ -2843,61 +2843,39 @@
   #gem-v91-compound-strip {
     width: 100%; max-width: 100%; box-sizing: border-box;
     margin: 8px 0 10px 0; padding: 10px 12px;
-    background: rgba(15, 23, 42, 0.88);
-    border: 1px solid rgba(56, 189, 248, 0.28);
-    border-radius: 10px; color: #e2e8f0;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
-    font-size: 12.5px; line-height: 1.45; overflow-x: hidden;
+    background: rgba(15, 23, 42, 0.90); border: 1px solid rgba(56, 189, 248, 0.30);
+    border-radius: 10px; color: #e2e8f0; font-size: 12.5px; line-height: 1.45; overflow-x: hidden;
   }
-  .gem-v91-row {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-  }
-  .gem-v91-title {
-    font-weight: 700; color: #38bdf8; margin-right: 4px; white-space: nowrap;
-  }
+  .gem-v91-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .gem-v91-title { font-weight: 700; color: #38bdf8; margin-right: 4px; white-space: nowrap; }
   .gem-v91-pill {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 2px 8px; border-radius: 999px; font-size: 12px;
-    background: rgba(30, 41, 59, 0.95); border: 1px solid rgba(148, 163, 184, 0.3);
-    color: #cbd5e1; max-width: 100%; box-sizing: border-box;
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+    font-size: 12px; background: rgba(30, 41, 59, 0.95); border: 1px solid rgba(148, 163, 184, 0.3); color: #cbd5e1;
   }
-  .gem-v91-pill.warn {
-    background: rgba(120, 53, 15, 0.55); border-color: #f59e0b; color: #fde68a; font-weight: 600;
-  }
-  .gem-v91-pill.veto {
-    background: rgba(127, 29, 29, 0.68); border-color: #ef4444; color: #fecaca; font-weight: 700;
-  }
+  .gem-v91-pill.warn { background: rgba(120, 53, 15, 0.6); border-color: #f59e0b; color: #fde68a; font-weight: 600; }
+  .gem-v91-pill.veto { background: rgba(127, 29, 29, 0.72); border-color: #ef4444; color: #fecaca; font-weight: 700; }
   .gem-v91-7d {
-    display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 6px; margin-top: 8px; padding-top: 8px;
-    border-top: 1px dashed rgba(148, 163, 184, 0.22);
+    display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px;
+    margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(148, 163, 184, 0.22);
   }
-  .gem-v91-day {
-    background: rgba(30, 41, 59, 0.75); border: 1px solid rgba(148, 163, 184, 0.2);
-    border-radius: 7px; padding: 5px 6px; text-align: center; min-width: 0;
-  }
-  .gem-v91-day-hd {
-    font-size: 11px; color: #94a3b8; font-weight: 600;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
-  .gem-v91-ampm {
-    display: flex; justify-content: center; gap: 4px; margin-top: 3px; font-size: 11px; font-weight: 700;
-  }
+  .gem-v91-day { background: rgba(30, 41, 59, 0.78); border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 7px; padding: 5px 6px; text-align: center; min-width: 0; }
+  .gem-v91-day-hd { font-size: 11px; color: #94a3b8; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gem-v91-ampm { display: flex; justify-content: center; gap: 4px; margin-top: 3px; font-size: 11px; font-weight: 700; }
   .gem-v91-tag { padding: 1px 4px; border-radius: 4px; }
-  .gem-v91-tag.ok { background: rgba(20, 83, 45, 0.65); color: #86efac; }
-  .gem-v91-tag.caution { background: rgba(120, 53, 15, 0.65); color: #fde68a; }
-  .gem-v91-tag.veto { background: rgba(127, 29, 29, 0.72); color: #fca5a5; }
+  .gem-v91-tag.ok { background: rgba(20, 83, 45, 0.7); color: #86efac; }
+  .gem-v91-tag.caution { background: rgba(120, 53, 15, 0.7); color: #fde68a; }
+  .gem-v91-tag.veto { background: rgba(127, 29, 29, 0.78); color: #fca5a5; }
   .gem-v91-sub { font-size: 10.5px; color: #94a3b8; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  @media (max-width: 820px) {
-    #gem-v91-compound-strip { padding: 8px 9px; font-size: 12px; }
-    .gem-v91-7d { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
+  @media (max-width: 820px) { .gem-v91-7d { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
 <script id="gem-v91-compound-script">
 (function() {
-  var HONEST_HUD = "TDX v3/Ship 航港局通阻 · 水文推演備援 (即時AIS請看下方 MarineTraffic 416017708 / DUNG BEI JIAU WU FU)";
+  var HONEST_HUD = "TDX v3/Ship 航港局通阻·水文推演備援｜UKC鎖定吃水1.50m｜即時AIS看下方 MarineTraffic 416017708 (DUNG BEI JIAU WU FU)";
+  var sweepTimer = null;
   function fixHudLabels() {
-    var walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT, null, false);
+    var root = document.body || document.documentElement;
+    if (!root) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
     var node;
     while ((node = walker.nextNode())) {
       if (node.nodeValue && node.nodeValue.indexOf("TDX雙通道監測中") !== -1) {
@@ -2905,8 +2883,12 @@
       }
     }
   }
+  function scheduleHudSweep() {
+    if (sweepTimer) return;
+    sweepTimer = setTimeout(function() { sweepTimer = null; fixHudLabels(); }, 150);
+  }
   function findDeep(obj, pred, depth) {
-    if (!obj || typeof obj !== "object" || (depth || 0) > 6) return null;
+    if (!obj || typeof obj !== "object" || (depth || 0) > 8) return null;
     if (pred(obj)) return obj;
     var keys = Object.keys(obj);
     for (var i = 0; i < keys.length; i++) {
@@ -2918,105 +2900,61 @@
     }
     return null;
   }
-  function clsForStatus(st) {
-    if (st === "VETO") return "veto";
-    if (st === "CAUTION") return "caution";
-    return "ok";
-  }
-  function lblForStatus(st) {
-    if (st === "VETO") return "封";
-    if (st === "CAUTION") return "警";
-    return "開";
+  function clsForStatus(st) { return st === "VETO" ? "veto" : (st === "CAUTION" ? "caution" : "ok"); }
+  function lblForStatus(st) { return st === "VETO" ? "封" : (st === "CAUTION" ? "警" : "開"); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) {
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
   }
   function mountStrip() {
     var el = document.getElementById("gem-v91-compound-strip");
     if (el) return el;
     el = document.createElement("section");
     el.id = "gem-v91-compound-strip";
-    el.setAttribute("aria-label", "V9.1 複合海氣象與半日分窗速覽");
     var anchor = document.querySelector(".v3-wrap, .bento-wrap, #v3-bento-root, main, .container, .dashboard-container") || document.body;
-    if (anchor === document.body) {
-      document.body.insertBefore(el, document.body.firstChild);
-    } else if (anchor.firstElementChild && anchor.firstElementChild.nextSibling) {
-      anchor.insertBefore(el, anchor.firstElementChild.nextSibling);
-    } else {
-      anchor.insertBefore(el, anchor.firstChild);
-    }
+    anchor.insertBefore(el, anchor.firstChild);
     return el;
   }
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) {
-      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
-    });
+  function summarizeMpb(tdx) {
+    var alerts = (tdx && tdx.mpb_alerts_summary) || {};
+    var news = (tdx && tdx.mpb_news_summary) || {};
+    var aHits = Array.isArray(alerts.regional_hits) ? alerts.regional_hits : [];
+    var nHits = Array.isArray(news.regional_hits) ? news.regional_hits : [];
+    var totalHits = aHits.length + nHits.length;
+    var label = (alerts.top_titles && alerts.top_titles[0]) || (news.top_titles && news.top_titles[0]) || (alerts.status === "HTTP_200" ? "通阻正常" : (alerts.status || "待命"));
+    if (totalHits > 0) label = (nHits[0] || aHits[0] || label);
+    return { label: label, hits: totalHits, cls: totalHits > 0 ? "warn" : "" };
   }
   function renderV91(data) {
     fixHudLabels();
     if (!data || typeof data !== "object") return;
-    var m = data.metrics || findDeep(data, function(o) { return "hs_pier" in o || "wind_gust_ms" in o; }) || {};
-    var tdx = findDeep(data, function(o) { return "patrol_odata_queries" in o || "mpb_alerts_summary" in o; }) || {};
-    var days = findDeep(data, function(o) { return Array.isArray(o) && o.length >= 5 && o[0] && "am_window" in o[0]; }) || [];
-
-    var gust = m.wind_gust_ms;
-    var rainWin = m.rain_win_mm;
-    var rainHr = m.precip_hr_mm;
-    var winTag = m.rain_window_tag || "--";
-    var swAng = m.wind_swell_angle_deg;
-    var swHaz = m.wind_swell_hazard || "ALIGNED_OR_CALM";
-    var lowTp12 = !!m.long_wave_low_hs_watch;
-
+    var m = data.metrics || findDeep(data, function(o) { return "wind_gust_ms" in o || "hs_pier" in o; }) || {};
+    var tdx = data.tdx_meta || findDeep(data, function(o) { return "mpb_alerts_summary" in o || "mpb_news_summary" in o; }) || {};
+    var days = (data.foresight_7d && Array.isArray(data.foresight_7d.days))
+      ? data.foresight_7d.days
+      : (findDeep(data, function(o) { return Array.isArray(o) && o.length >= 5 && o[0] && "am_window" in o[0]; }) || []);
     var pills = [];
+    var gust = m.wind_gust_ms;
     var gCls = (gust != null && gust >= 12.0) ? "veto" : ((gust != null && gust >= 10.0) ? "warn" : "");
     pills.push('<span class="gem-v91-pill ' + gCls + '">陣風 ' + (gust != null ? esc(gust) + " m/s" : "--") + ' (紅線&lt;12)</span>');
-
-    var rVeto = (rainHr != null && rainHr >= 10.0) || (rainWin != null && rainWin >= 20.0);
-    var rWarn = !rVeto && ((rainHr != null && rainHr >= 5.0) || (rainWin != null && rainWin >= 10.0));
-    var rCls = rVeto ? "veto" : (rWarn ? "warn" : "");
-    pills.push('<span class="gem-v91-pill ' + rCls + '">' + esc(winTag) + '時窗雨 ' + (rainWin != null ? esc(rainWin) + "mm" : "--") + (rainHr != null ? " (單時" + esc(rainHr) + "mm)" : "") + '</span>');
-
-    var swMap = {
-      "OPPOSING_CONFUSED_SEA_VETO": ["對撞亂浪破防", "veto"],
-      "OPPOSING_CONFUSED_SEA": ["風湧對撞警示", "warn"],
-      "CROSS_SEA_CAUTION": ["風湧交叉湧", "warn"],
-      "ALIGNED_OR_CALM": ["同向/平穩", ""]
-    };
-    var swInfo = swMap[swHaz] || [swHaz, ""];
-    pills.push('<span class="gem-v91-pill ' + swInfo[1] + '">風湧夾角 ' + (swAng != null ? esc(swAng) + "° " : "-- ") + esc(swInfo[0]) + '</span>');
-
-    if (lowTp12) {
-      pills.push('<span class="gem-v91-pill warn">長湧觀察 (Tp≥12s 但 Hs&lt;0.75m 未熔斷)</span>');
-    }
-
-    var mpb = tdx.mpb_alerts_summary || {};
-    var regHits = Array.isArray(mpb.regional_hits) ? mpb.regional_hits : [];
-    var mpbTxt = mpb.status === "HTTP_200" ? ((mpb.top_titles && mpb.top_titles[0]) || "通阻正常") : (mpb.status || "待命");
-    pills.push('<span class="gem-v91-pill ' + (regHits.length ? "warn" : "") + '">航港局MPB: ' + esc(mpbTxt) + (regHits.length ? " (宜蘭命中" + regHits.length + ")" : "") + '</span>');
-
+    var rVeto = (m.precip_hr_mm != null && m.precip_hr_mm >= 10.0) || (m.rain_win_mm != null && m.rain_win_mm >= 20.0);
+    var rWarn = !rVeto && ((m.precip_hr_mm != null && m.precip_hr_mm >= 5.0) || (m.rain_win_mm != null && m.rain_win_mm >= 10.0));
+    pills.push('<span class="gem-v91-pill ' + (rVeto ? "veto" : (rWarn ? "warn" : "")) + '">' + esc(m.rain_window_tag || "--") + '時窗雨 ' + (m.rain_win_mm != null ? esc(m.rain_win_mm) + "mm" : "--") + '</span>');
+    if (m.long_wave_low_hs_watch) pills.push('<span class="gem-v91-pill warn">長湧觀察 (Tp≥12s, Hs&lt;0.75m)</span>');
+    var mpbSum = summarizeMpb(tdx);
+    pills.push('<span class="gem-v91-pill ' + mpbSum.cls + '">航港局MPB: ' + esc(mpbSum.label) + (mpbSum.hits ? " (命中" + mpbSum.hits + ")" : "") + '</span>');
     var dHtml = "";
     if (days.length) {
-      var cells = [];
-      for (var i = 0; i < Math.min(7, days.length); i++) {
-        var d = days[i] || {};
+      var cells = days.slice(0, 7).map(function(d, i) {
         var am = (d.am_window && d.am_window.status) || "OK";
         var pm = (d.pm_window && d.pm_window.status) || "OK";
-        var sub = [];
-        if (d.max_gust_ms != null) sub.push("陣" + d.max_gust_ms);
-        if (d.rain_day_mm != null) sub.push("雨" + d.rain_day_mm + "mm");
-        cells.push(
-          '<div class="gem-v91-day" title="' + esc((d.gem_physics_verdict || "") + "｜" + (d.window_directive || "")) + '">' +
-            '<div class="gem-v91-day-hd">' + esc(d.date || d.day_tag || ("D+" + i)) + '</div>' +
-            '<div class="gem-v91-ampm">' +
-              '<span class="gem-v91-tag ' + clsForStatus(am) + '">AM' + lblForStatus(am) + '</span>' +
-              '<span class="gem-v91-tag ' + clsForStatus(pm) + '">PM' + lblForStatus(pm) + '</span>' +
-            '</div>' +
-            '<div class="gem-v91-sub">' + esc(sub.join(" · ") || ("Hs " + (d.max_hs_pier_m || "--") + "m")) + '</div>' +
-          '</div>'
-        );
-      }
+        var tip = [d.gem_physics_verdict, d.window_directive].filter(Boolean).join("｜");
+        return '<div class="gem-v91-day" title="' + esc(tip) + '"><div class="gem-v91-day-hd">' + esc(d.date || ("D+" + i)) + '</div><div class="gem-v91-ampm"><span class="gem-v91-tag ' + clsForStatus(am) + '">AM' + lblForStatus(am) + '</span><span class="gem-v91-tag ' + clsForStatus(pm) + '">PM' + lblForStatus(pm) + '</span></div></div>';
+      });
       dHtml = '<div class="gem-v91-7d">' + cells.join("") + '</div>';
     }
-
-    var box = mountStrip();
-    box.innerHTML = '<div class="gem-v91-row"><span class="gem-v91-title">⚡ V9.1 複合海氣象 &amp; 半日開窗</span>' + pills.join("") + '</div>' + dHtml;
+    mountStrip().innerHTML = '<div class="gem-v91-row"><span class="gem-v91-title">⚡ V9.1 複合海氣象</span>' + pills.join("") + '</div>' + dHtml;
   }
   function loadAndRender() {
     fixHudLabels();
@@ -3025,18 +2963,14 @@
       .then(function(js) { if (js) renderV91(js); })
       .catch(function() {});
   }
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", loadAndRender);
-  } else {
-    loadAndRender();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", loadAndRender);
+  else loadAndRender();
+  if (typeof MutationObserver !== "undefined") {
+    new MutationObserver(function(muts) {
+      if (muts.some(function(x) { return x.target && x.target.id === "gem-v91-compound-strip"; })) return;
+      scheduleHudSweep();
+    }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   }
-  setTimeout(fixHudLabels, 1800);
-  document.addEventListener("click", function(ev) {
-    var t = ev.target;
-    if (t && t.closest && t.closest("[id*='refresh'], [class*='refresh'], button")) {
-      setTimeout(fixHudLabels, 900);
-    }
-  });
 })();
 </script>
 <!-- GEM-V91-COMPOUND-UI-END -->
