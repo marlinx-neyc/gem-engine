@@ -2663,3 +2663,44 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
 
 if __name__ == "__main__":
     run_autonomous_cycle(push_to_github=True)
+
+
+# 颱風／風災後 48 小時保守係數（源自 113 年 10/5~10/6 退縮率 56%~71% 實證）
+POST_TYPHOON_WINDOW_HOURS = 48.0
+POST_TYPHOON_MAX_BIAS_BOOST = 0.04
+
+
+def compute_post_typhoon_bias_boost(
+    hours_since_typhoon_lifted: float,
+    window_hours: float = POST_TYPHOON_WINDOW_HOURS,
+    max_boost: float = POST_TYPHOON_MAX_BIAS_BOOST,
+) -> float:
+    """
+    依距離颱風／風災封島解除的小時數，回傳線性衰減的保守 Kd 偏移量：
+      - 0 小時 (首開當下)：+0.04
+      - 24 小時 (次日)：+0.02
+      - >= 48 小時：0.0 (回歸常態)
+    """
+    try:
+        hrs = float(hours_since_typhoon_lifted)
+    except Exception:
+        return 0.0
+    if hrs < 0.0 or hrs >= window_hours:
+        return 0.0
+    return round(max_boost * (1.0 - (hrs / window_hours)), 5)
+
+
+def apply_post_typhoon_conservative_bias(
+    base_kd_eff: float,
+    hours_since_typhoon_lifted: float = 999.0,
+) -> Dict[str, Any]:
+    """將颱風後 48 小時保守係數疊加至有效 Kd，並限制於合理物理區間 [0.25, 1.0]。"""
+    boost = compute_post_typhoon_bias_boost(hours_since_typhoon_lifted)
+    adj_kd = round(min(1.0, max(0.25, float(base_kd_eff) + boost)), 5)
+    return {
+        "base_kd_eff": round(float(base_kd_eff), 5),
+        "hours_since_typhoon_lifted": hours_since_typhoon_lifted,
+        "post_typhoon_boost": boost,
+        "adjusted_kd_eff": adj_kd,
+        "active": boost > 0.0,
+    }
