@@ -2704,3 +2704,50 @@ def apply_post_typhoon_conservative_bias(
         "adjusted_kd_eff": adj_kd,
         "active": boost > 0.0,
     }
+
+
+# 波高上升斜率 (dHs/dt) 趨勢預警模組（針對 3/26、5/10 午後快速轉差封島）
+HS_SLOPE_TRIGGER_MPH = 0.08   # 3 小時平均上升速率達 >= +0.08 m/hr 觸發
+HS_SLOPE_MAX_BOOST = 0.06     # 最大提前預警 Kd 墊高量
+
+
+def compute_hs_slope_boost(
+    hs_series_m: List[float],
+    dt_hours: float = 1.0,
+    trigger_mph: float = HS_SLOPE_TRIGGER_MPH,
+    max_boost: float = HS_SLOPE_MAX_BOOST,
+) -> Dict[str, Any]:
+    """
+    計算近期波高上升斜率 (m/hr)。
+    當 Hs 尚在安全區但 dHs/dt >= +0.08 m/hr（例如上午轉下午浪快速拉升），
+    回傳提前預警的 Kd 偏移量（最高 +0.06）。
+    """
+    vals = [float(x) for x in (hs_series_m or []) if x is not None]
+    if len(vals) < 2 or dt_hours <= 0:
+        return {"slope_mph": 0.0, "boost": 0.0, "active": False}
+    # 取最近最多 4 筆（跨度 3 個間隔）計算淨斜率
+    window = vals[-4:]
+    slope = (window[-1] - window[0]) / ((len(window) - 1) * float(dt_hours))
+    if slope < trigger_mph:
+        return {"slope_mph": round(slope, 4), "boost": 0.0, "active": False}
+    # 超過門檻後線性放大至 max_boost（在 +0.20 m/hr 達到上限）
+    ratio = min(1.0, (slope - trigger_mph) / 0.12)
+    boost = round(0.02 + (max_boost - 0.02) * ratio, 5)
+    return {"slope_mph": round(slope, 4), "boost": boost, "active": True}
+
+
+def apply_hs_slope_prealert(
+    base_kd_eff: float,
+    hs_series_m: List[float],
+    dt_hours: float = 1.0,
+) -> Dict[str, Any]:
+    """將波高上升斜率預警係數疊加至有效 Kd，並限制於 [0.25, 1.0]。"""
+    res = compute_hs_slope_boost(hs_series_m, dt_hours=dt_hours)
+    adj_kd = round(min(1.0, max(0.25, float(base_kd_eff) + res["boost"])), 5)
+    return {
+        "base_kd_eff": round(float(base_kd_eff), 5),
+        "slope_mph": res["slope_mph"],
+        "slope_boost": res["boost"],
+        "adjusted_kd_eff": adj_kd,
+        "active": res["active"],
+    }
