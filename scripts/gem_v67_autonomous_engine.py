@@ -1093,6 +1093,225 @@ RAIN_HR_CAUTION_MM = 5.0
 RAIN_WIN_CAUTION_MM = 10.0
 
 
+BRIDGE_U3_DERATING_ACTIVE = True
+BRIDGE_PULSE_NORMAL_PAX = 50
+BRIDGE_PULSE_U3_GREY_PAX = 35
+CCTV_OVERTOPPING_VETO_PCT = 15.0
+FLEET_SUSPENSION_VETO_RATIO = 0.70
+SEISMIC_PGA_SOUTH_LOCK_GAL = 180.0
+BUOY_46694A_SHORT_WAVE_RATIO = 0.86
+
+CCTV_RL_LEARNING_RATE = 0.04
+CCTV_RL_MAX_ABS_BIAS = 0.18
+CCTV_RL_MIN_RESIDUAL_M = 0.03
+
+
+def apply_cctv_rl_residual_update(
+    engine: Any,
+    cctv_eff: Any,
+    obs_packet: Dict[str, Any],
+    lr: float = CCTV_RL_LEARNING_RATE,
+    max_abs_bias: float = CCTV_RL_MAX_ABS_BIAS,
+) -> Dict[str, Any]:
+    """
+    將線上 CCTV 北岸視覺實測 (hs_vision_m) 與外海/模型先驗計算的殘差，
+    直接納入強化學習 ewma_kd_bias 權重更新（相容 ONLINE 與中文「直讀」狀態，冬令期亦會執行）。
+    """
+    result: Dict[str, Any] = {
+        "updated": False,
+        "reason": "NO_ONLINE_CCTV_VISION",
+        "hs_vision_m": None,
+        "hs_prior_m": None,
+        "residual_m": None,
+        "old_ewma_kd_bias": None,
+        "new_ewma_kd_bias": None,
+        "iteration": getattr(engine, "iteration", None),
+    }
+    if not isinstance(cctv_eff, dict):
+        return result
+
+    north_vis = cctv_eff.get("north")
+    if not isinstance(north_vis, dict):
+        return result
+
+    status_str = str(north_vis.get("status") or "").upper()
+    hs_vis_raw = north_vis.get("hs_vision_m")
+    if not (status_str.startswith("ONLINE") or "直讀" in status_str) or hs_vis_raw is None:
+        return result
+
+    try:
+        hs_vis = float(hs_vis_raw)
+        hs_offshore = max(0.20, float((obs_packet or {}).get("hs", 0.60)))
+    except Exception:
+        result["reason"] = "INVALID_NUMERIC_VALUE"
+        return result
+
+    params = getattr(engine, "params", None)
+    if not isinstance(params, dict):
+        result["reason"] = "ENGINE_PARAMS_MISSING"
+        return result
+
+    old_bias = float(params.get("ewma_kd_bias", 0.0))
+    kd_base = float(params.get("Kd_base", 0.45))
+    hs_prior = round(hs_offshore * min(1.0, max(0.25, kd_base + old_bias)), 3)
+    residual = round(hs_vis - hs_prior, 3)
+
+    result.update({
+        "hs_vision_m": round(hs_vis, 3),
+        "hs_prior_m": hs_prior,
+        "residual_m": residual,
+        "old_ewma_kd_bias": round(old_bias, 5),
+    })
+
+    if abs(residual) < CCTV_RL_MIN_RESIDUAL_M:
+        result["reason"] = "RESIDUAL_WITHIN_DEADBAND"
+        result["new_ewma_kd_bias"] = round(old_bias, 5)
+        return result
+
+    norm_err = max(-0.35, min(0.35, residual / hs_offshore))
+    new_bias = round(max(-max_abs_bias, min(max_abs_bias, old_bias + lr * norm_err)), 5)
+    params["ewma_kd_bias"] = new_bias
+
+    if hasattr(engine, "iteration"):
+        try:
+            engine.iteration = int(engine.iteration) + 1
+        except Exception:
+            pass
+
+    result.update({
+        "updated": True,
+        "reason": "CCTV_VISION_RESIDUAL_APPLIED",
+        "new_ewma_kd_bias": new_bias,
+        "iteration": getattr(engine, "iteration", None),
+    })
+    return result
+
+
+def calibrate_buoy_46694a_fallback(hs_raw: float, tp_s: float, using_46694a_fallback: bool) -> float:
+    if not using_46694a_fallback:
+        return round(float(hs_raw), 2)
+    if tp_s >= 9.5:
+        ratio = 1.00
+    elif tp_s <= 7.5:
+        ratio = BUOY_46694A_SHORT_WAVE_RATIO
+    else:
+        ratio = BUOY_46694A_SHORT_WAVE_RATIO + (1.00 - BUOY_46694A_SHORT_WAVE_RATIO) * ((tp_s - 7.5) / 2.0)
+    return round(float(hs_raw) * ratio, 2)
+
+
+def eval_v92_greyzone_interlocks(
+    p_veto: float,
+    hs_offshore_m: float,
+    tp_s: float,
+    hs_pier_north_m: float,
+    wind_speed_ms: float,
+    wind_gust_ms: Optional[float] = None,
+    swell_dir_deg: Optional[float] = None,
+    tidal_phase: str = "平潮",
+    freeboard_north_m: float = 1.20,
+    cctv_overtopping_pct: Optional[float] = None,
+    fleet_suspension_ratio: Optional[float] = None,
+    recent_pga_gal: float = 0.0,
+    temp_c: Optional[float] = None,
+    rh_pct: Optional[float] = None,
+    active_berth: str = "NORTH_PIER",
+    bridge_u3_active: bool = BRIDGE_U3_DERATING_ACTIVE,
+) -> Dict[str, Any]:
+    veto_tags: List[str] = []
+    advisories: List[str] = []
+    delta_grey = 0.0
+    gu = float(wind_gust_ms) if wind_gust_ms is not None else float(wind_speed_ms)
+
+    refraction_sector = "NEUTRAL"
+    steep_wave_setup_m = 0.0
+    if swell_dir_deg is not None:
+        sd = float(swell_dir_deg) % 360.0
+        if sd >= 330.0 or sd <= 30.0:
+            refraction_sector = "NORTH_DIRECT_NNW_NNE"
+            if hs_offshore_m >= 0.90:
+                delta_grey += 0.06
+                advisories.append(f"北岸折射敏感扇區(波向={sd:.0f}° NNW-NNE)")
+        elif 125.0 <= sd <= 195.0:
+            refraction_sector = "SOUTH_STEEP_SE_S"
+            steep_wave_setup_m = round(min(0.45, 0.14 * hs_offshore_m * max(1.0, tp_s / 9.0)), 2)
+            if hs_offshore_m >= 0.85:
+                advisories.append(f"南岸SE-S直擊扇區(1/5陡坡碎波抬升≈+{steep_wave_setup_m:.2f}m)")
+
+    ebb_eddy_caution = ("退" in str(tidal_phase) or "EBB" in str(tidal_phase).upper()) and (hs_pier_north_m >= 0.70 or gu >= 8.5)
+    if ebb_eddy_caution:
+        delta_grey += 0.04
+        advisories.append("北岸退潮分流環流態(建議觸岸上下客即離、嚴控法線夾角)")
+
+    cctv_veto = (cctv_overtopping_pct is not None) and (float(cctv_overtopping_pct) >= CCTV_OVERTOPPING_VETO_PCT)
+    if cctv_veto:
+        veto_tags.append(f"CCTV潑浪漫頂率破防({float(cctv_overtopping_pct):.1f}%>={CCTV_OVERTOPPING_VETO_PCT:.0f}%)")
+
+    fleet_veto = (fleet_suspension_ratio is not None) and (float(fleet_suspension_ratio) >= FLEET_SUSPENSION_VETO_RATIO)
+    if fleet_veto:
+        veto_tags.append(f"烏石港船隊共識停航熔斷(停航率={float(fleet_suspension_ratio)*100:.0f}%>=70%)")
+
+    seismic_south_lock = float(recent_pga_gal) >= SEISMIC_PGA_SOUTH_LOCK_GAL
+    if seismic_south_lock:
+        advisories.append(f"強震陡崖落石鎖啟動(PGA={float(recent_pga_gal):.0f}gal>=180gal：鎖定南岸並巡檢環湖/坑道)")
+
+    eff_p_veto = 1.0 if veto_tags else round(min(0.99, max(0.01, float(p_veto) + delta_grey)), 3)
+
+    is_grey_stress = (eff_p_veto >= 0.22) or (gu >= 10.0) or (hs_pier_north_m >= 0.85)
+    if bridge_u3_active and is_grey_stress:
+        bridge_pulse_limit = BRIDGE_PULSE_U3_GREY_PAX
+        bridge_mode = "U3_GREY_DERATED_35PAX"
+    else:
+        bridge_pulse_limit = BRIDGE_PULSE_NORMAL_PAX
+        bridge_mode = "NORMAL_50PAX"
+
+    north_helipad_ready = (
+        (not cctv_veto)
+        and (freeboard_north_m >= 0.50)
+        and (hs_pier_north_m <= 1.13)
+        and (gu < 13.8)
+        and (active_berth != "SOUTH_PIER_ONLY")
+    )
+
+    heat_shock_alert = (
+        (temp_c is not None and rh_pct is not None)
+        and (float(temp_c) >= 32.0 and float(rh_pct) >= 61.0 and float(wind_speed_ms) < 3.8)
+    )
+
+    if eff_p_veto >= 0.78 or veto_tags:
+        highland_401_status = "CLOSED_ISLAND_VETO"
+    elif not north_helipad_ready:
+        highland_401_status = "CLOSED_NO_NORTH_MEDEVAC"
+        advisories.append("北岸NA-107停機坪受限：連動暫停開放401高地B線(僅開放龜尾平地A線)")
+    elif seismic_south_lock:
+        highland_401_status = "CLOSED_POST_QUAKE_INSPECTION"
+    elif heat_shock_alert:
+        highland_401_status = "OPEN_HEAT_SHOCK_WARNING"
+        advisories.append(f"401高地熱休克預警(T={float(temp_c):.1f}°C, RH={float(rh_pct):.0f}%, 微風散熱不良)")
+    else:
+        highland_401_status = "OPEN_NORMAL"
+
+    whale_watch_fallback_recommended = (eff_p_veto >= 0.78 or bool(veto_tags)) and (hs_offshore_m < 1.50) and (gu < 12.0)
+
+    return {
+        "effective_p_veto": eff_p_veto,
+        "delta_grey_micro": round(delta_grey, 3),
+        "refraction_sector": refraction_sector,
+        "steep_wave_setup_south_m": steep_wave_setup_m,
+        "ebb_eddy_caution": ebb_eddy_caution,
+        "cctv_overtopping_veto": cctv_veto,
+        "fleet_consensus_veto": fleet_veto,
+        "seismic_south_cliff_lock": seismic_south_lock,
+        "bridge_1389_pulse_pax": bridge_pulse_limit,
+        "bridge_1389_mode": bridge_mode,
+        "north_helipad_na107_ready": north_helipad_ready,
+        "highland_401_heat_alert": heat_shock_alert,
+        "highland_401_status": highland_401_status,
+        "whale_watch_fallback_recommended": whale_watch_fallback_recommended,
+        "v92_veto_tags": veto_tags,
+        "v92_advisories": advisories,
+    }
+
+
 def _eval_compound_metocean_flags(
     hs: float,
     tp: float,
@@ -2278,6 +2497,9 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
     engine = GEM_V70_4_CoastalTwinEngine(ls)
     crawler_res, probe, _gas_bridge_meta = sync_gas_ground_truth_and_ais(secrets, now_cst, crawler_res, probe, tdx_info)
     evo_log, step_reward = engine.evolve_14d_rl(now_cst, obs_packet, cctv_eff, probe, grid, int(crawler_res["official_veto"]))
+    _cctv_rl_info = apply_cctv_rl_residual_update(engine, cctv_eff, obs_packet)
+    if _cctv_rl_info.get("updated"):
+        evo_log = f"{evo_log} | CCTV-RL bias={_cctv_rl_info['old_ewma_kd_bias']}->{_cctv_rl_info['new_ewma_kd_bias']} (res={_cctv_rl_info['residual_m']:+.3f}m)"
     guard_log = "ℹ️ 盲測待 2027/01 以單一 V70.4 核心重跑（已停用預設 96.8%）"
     m["p_veto_physical"] = None
     decision = engine.evaluate_tactical_collapse(now_cst, obs_packet, cctv_eff, probe, grid)
