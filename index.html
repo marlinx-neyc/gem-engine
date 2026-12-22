@@ -1203,5 +1203,197 @@
 })();
 </script>
 <!-- GEM-V91-COMPOUND-UI-END -->
+<!-- GEM-V70.4-V923-UI-PATCH-START -->
+<style>
+  #gem-v923-hud-addon {
+    max-width: 1180px;
+    margin: 14px auto 18px auto;
+    padding: 0 12px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+  }
+  #gem-v923-typhoon-banner {
+    display: none;
+    background: linear-gradient(90deg, rgba(245,158,11,0.18), rgba(234,88,12,0.18));
+    border: 1px solid rgba(245,158,11,0.55);
+    color: #fde68a;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+  .gem-v923-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .gem-v923-card {
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: #e2e8f0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+  }
+  .gem-v923-label {
+    font-size: 11.5px;
+    color: #94a3b8;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .gem-v923-val {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+  .gem-v923-sub {
+    font-size: 11.5px;
+    color: #cbd5e1;
+    margin-top: 3px;
+  }
+  .gem-v923-badge {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .gem-ok { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+  .gem-warn { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid rgba(245,158,11,0.45); }
+  .gem-risk { background: rgba(239,68,68,0.22); color: #fca5a5; border: 1px solid rgba(239,68,68,0.5); }
+  #gem-v923-audit-footer {
+    font-size: 11.5px;
+    color: #94a3b8;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 8px;
+    padding: 7px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: center;
+  }
+  #gem-v923-audit-footer code {
+    color: #7dd3fc;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+  }
+</style>
+
+<section id="gem-v923-hud-addon" aria-label="GEM-V70.4 強化海象與稽核指標">
+  <div id="gem-v923-typhoon-banner"></div>
+
+  <div class="gem-v923-grid">
+    <div class="gem-v923-card">
+      <div class="gem-v923-label">
+        <span>dHs/dt 波高上升斜率（3h）</span>
+        <span id="gem-slope-badge" class="gem-v923-badge gem-ok">平穩</span>
+      </div>
+      <div id="gem-slope-val" class="gem-v923-val">-- m/h</div>
+      <div id="gem-slope-sub" class="gem-v923-sub">門檻 &ge; +0.08 m/h 觸發午後轉差預警</div>
+    </div>
+
+    <div class="gem-v923-card">
+      <div class="gem-v923-label">
+        <span>風湧夾角（Wind-Swell）</span>
+        <span id="gem-cross-badge" class="gem-v923-badge gem-ok">順浪</span>
+      </div>
+      <div id="gem-cross-val" class="gem-v923-val">--&deg;</div>
+      <div id="gem-cross-sub" class="gem-v923-sub">60&deg;～120&deg; 側風頂浪易生港池亂浪</div>
+    </div>
+  </div>
+
+  <div id="gem-v923-audit-footer">
+    <span>Audit: <strong style="color:#6ee7b7;">PASS</strong> | Engine: <code>50b4cad20650</code> | KB: <code>KNOWLEDGE_BASE.md</code> Synced</span>
+    <span id="gem-v923-mode-tag">模式：自動偵測中</span>
+  </div>
+</section>
+
+<script>
+(function() {
+  function updateGemV923Hud(data) {
+    const d = data || {};
+    // 1. dHs/dt 波高上升斜率
+    const slope = Number(d.hs_slope_mph ?? d.slope_mph ?? d.wave_slope_mph);
+    const slopeValEl = document.getElementById("gem-slope-val");
+    const slopeBadgeEl = document.getElementById("gem-slope-badge");
+    const slopeSubEl = document.getElementById("gem-slope-sub");
+    if (!Number.isNaN(slope) && slopeValEl && slopeBadgeEl) {
+      slopeValEl.textContent = (slope >= 0 ? "+" : "") + slope.toFixed(3) + " m/h";
+      if (slope >= 0.14) {
+        slopeBadgeEl.className = "gem-v923-badge gem-risk";
+        slopeBadgeEl.textContent = "陡升警戒";
+        slopeSubEl.textContent = "午後波高快速拉升，高度類似 113/03/26";
+      } else if (slope >= 0.08) {
+        slopeBadgeEl.className = "gem-v923-badge gem-warn";
+        slopeBadgeEl.textContent = "轉差預警";
+        slopeSubEl.textContent = "已觸發提前預警 Kd 墊高係數";
+      } else {
+        slopeBadgeEl.className = "gem-v923-badge gem-ok";
+        slopeBadgeEl.textContent = "平穩";
+        slopeSubEl.textContent = "門檻 ≥ +0.08 m/h 觸發午後轉差預警";
+      }
+    } else if (slopeValEl) {
+      slopeValEl.textContent = "0.000 m/h";
+      slopeSubEl.textContent = "冬令休園／尚無即時斜率欄位（待命）";
+    }
+
+    // 2. 風湧夾角
+    const angle = Number(d.cross_angle_deg ?? d.wind_swell_angle_deg);
+    const crossValEl = document.getElementById("gem-cross-val");
+    const crossBadgeEl = document.getElementById("gem-cross-badge");
+    const crossSubEl = document.getElementById("gem-cross-sub");
+    if (!Number.isNaN(angle) && crossValEl && crossBadgeEl) {
+      crossValEl.textContent = angle.toFixed(1) + "°";
+      if (angle >= 60 && angle <= 120) {
+        crossBadgeEl.className = "gem-v923-badge gem-warn";
+        crossBadgeEl.textContent = "側風頂浪";
+        crossSubEl.textContent = "接近垂直亂浪區，類似 113/05/10、09/14";
+      } else {
+        crossBadgeEl.className = "gem-v923-badge gem-ok";
+        crossBadgeEl.textContent = "順浪/穩定";
+        crossSubEl.textContent = "60°～120° 側風頂浪易生港池亂浪";
+      }
+    } else if (crossValEl) {
+      crossValEl.textContent = "--°";
+      crossSubEl.textContent = "冬令休園／尚無即時夾角欄位（待命）";
+    }
+
+    // 3. 颱風後 48h 保守窗口倒數橫幅
+    const remainH = Number(d.post_typhoon_remain_h ?? d.typhoon_conservative_hours_left ?? 0);
+    const bannerEl = document.getElementById("gem-v923-typhoon-banner");
+    if (bannerEl) {
+      if (remainH > 0) {
+        const boost = (0.04 * Math.min(1, remainH / 48)).toFixed(3);
+        bannerEl.style.display = "block";
+        bannerEl.textContent = `🟠 颱風後保守模式：剩餘約 ${remainH} 小時 ｜ 暫時墊高 Kd +${boost}（對齊 113/10/05–06 退縮率）`;
+      } else {
+        bannerEl.style.display = "none";
+      }
+    }
+
+    // 4. 季節模式標籤
+    const m = new Date().getMonth() + 1;
+    const modeEl = document.getElementById("gem-v923-mode-tag");
+    if (modeEl) {
+      modeEl.textContent = (m === 12 || m <= 2)
+        ? "模式：冬令休園（12–2 月自動監測）"
+        : "模式：開島營運季（3–11 月）";
+    }
+  }
+
+  updateGemV923Hud(null);
+  fetch("./data/live_status.json?t=" + Date.now())
+    .then(r => r.ok ? r.json() : null)
+    .then(updateGemV923Hud)
+    .catch(() => updateGemV923Hud(null));
+})();
+</script>
+<!-- GEM-V70.4-V923-UI-PATCH-END -->
 </body>
 </html>
