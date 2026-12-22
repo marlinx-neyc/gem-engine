@@ -2751,3 +2751,71 @@ def apply_hs_slope_prealert(
         "adjusted_kd_eff": adj_kd,
         "active": res["active"],
     }
+
+
+# === GEM-V70.4 強化特徵：dHs/dt 波高上升斜率 + 風湧夾角風險係數 ===
+HS_SLOPE_TRIGGER_MPH = 0.08
+HS_SLOPE_MAX_BOOST = 0.06
+CROSS_ANGLE_MAX_BOOST = 0.03
+
+
+def compute_hs_slope_boost(
+    hs_series_m: List[float],
+    dt_hours: float = 1.0,
+    trigger_mph: float = HS_SLOPE_TRIGGER_MPH,
+    max_boost: float = HS_SLOPE_MAX_BOOST,
+) -> Dict[str, Any]:
+    """計算近期波高上升斜率 (m/hr)；>= +0.08 m/hr 時給出最高 +0.06 提前預警 Kd 墊高。"""
+    vals = [float(x) for x in (hs_series_m or []) if x is not None]
+    if len(vals) < 2 or dt_hours <= 0:
+        return {"slope_mph": 0.0, "boost": 0.0, "active": False}
+    window = vals[-4:]
+    slope = (window[-1] - window[0]) / ((len(window) - 1) * float(dt_hours))
+    if slope < trigger_mph:
+        return {"slope_mph": round(slope, 4), "boost": 0.0, "active": False}
+    ratio = min(1.0, (slope - trigger_mph) / 0.12)
+    boost = round(0.02 + (max_boost - 0.02) * ratio, 5)
+    return {"slope_mph": round(slope, 4), "boost": boost, "active": True}
+
+
+def compute_wind_swell_cross_boost(
+    wind_dir_deg: float,
+    wave_dir_deg: float,
+    max_boost: float = CROSS_ANGLE_MAX_BOOST,
+) -> Dict[str, Any]:
+    """
+    計算風向與主波向最小夾角；當接近 60°~120°（側風頂浪、港池亂浪）時，
+    給出最高 +0.03 的靠泊風險 Kd 墊高。
+    """
+    diff = abs((float(wind_dir_deg) - float(wave_dir_deg)) % 360.0)
+    angle = 360.0 - diff if diff > 180.0 else diff
+    if 60.0 <= angle <= 120.0:
+        # 90° 時風險最高
+        closeness = 1.0 - (abs(angle - 90.0) / 30.0)
+        boost = round(max_boost * (0.4 + 0.6 * closeness), 5)
+        return {"cross_angle_deg": round(angle, 1), "boost": boost, "active": True}
+    return {"cross_angle_deg": round(angle, 1), "boost": 0.0, "active": False}
+
+
+def apply_hs_slope_and_cross_prealert(
+    base_kd_eff: float,
+    hs_series_m: List[float],
+    wind_dir_deg: float = 0.0,
+    wave_dir_deg: float = 0.0,
+    dt_hours: float = 1.0,
+) -> Dict[str, Any]:
+    """整合波高上升斜率與風湧夾角預警係數，並限制有效 Kd 於 [0.25, 1.0]。"""
+    s_res = compute_hs_slope_boost(hs_series_m, dt_hours=dt_hours)
+    c_res = compute_wind_swell_cross_boost(wind_dir_deg, wave_dir_deg)
+    total_boost = round(s_res["boost"] + c_res["boost"], 5)
+    adj_kd = round(min(1.0, max(0.25, float(base_kd_eff) + total_boost)), 5)
+    return {
+        "base_kd_eff": round(float(base_kd_eff), 5),
+        "slope_mph": s_res["slope_mph"],
+        "slope_boost": s_res["boost"],
+        "cross_angle_deg": c_res["cross_angle_deg"],
+        "cross_boost": c_res["boost"],
+        "total_boost": total_boost,
+        "adjusted_kd_eff": adj_kd,
+        "active": total_boost > 0.0,
+    }
