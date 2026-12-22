@@ -27,7 +27,7 @@ jobs:
 
       - name: Run repository consistency audit
         run: |
-          python - <<'PY'
+          PYTHONPATH=. python - <<'PY'
           from pathlib import Path
           from scripts.audit_self_update_gate import audit_repository_consistency
 
