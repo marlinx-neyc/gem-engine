@@ -1104,6 +1104,8 @@ BUOY_46694A_SHORT_WAVE_RATIO = 0.86
 CCTV_RL_LEARNING_RATE = 0.04
 CCTV_RL_MAX_ABS_BIAS = 0.18
 CCTV_RL_MIN_RESIDUAL_M = 0.03
+CCTV_RL_MIN_CLARITY = 4.5          # ★ 清晰度最低門檻（低於此值視為霧/雨/沾鹽，只記錄不訓練）
+CCTV_RL_MAX_OFFSHORE_RATIO = 1.05  # ★ 光學異常上限（港池視覺波高不應超過外海波高 1.05 倍）
 
 
 def apply_cctv_rl_residual_update(
@@ -1112,10 +1114,15 @@ def apply_cctv_rl_residual_update(
     obs_packet: Dict[str, Any],
     lr: float = CCTV_RL_LEARNING_RATE,
     max_abs_bias: float = CCTV_RL_MAX_ABS_BIAS,
+    min_clarity: float = CCTV_RL_MIN_CLARITY,
 ) -> Dict[str, Any]:
     """
     將線上 CCTV 北岸視覺實測 (hs_vision_m) 與外海/模型先驗計算的殘差，
-    直接納入強化學習 ewma_kd_bias 權重更新（相容 ONLINE 與中文「直讀」狀態，冬令期亦會執行）。
+    直接納入強化學習 ewma_kd_bias 權重更新。
+    內建三重防呆：
+      1. 狀態相容：支援英文 ONLINE 與中文「直讀」
+      2. 清晰度防呆：clarity < min_clarity 時略過更新，防髒畫面污染
+      3. 光學異常防呆：hs_vision_m > hs_offshore * 1.05 時略過更新
     """
     result: Dict[str, Any] = {
         "updated": False,
@@ -1123,6 +1130,7 @@ def apply_cctv_rl_residual_update(
         "hs_vision_m": None,
         "hs_prior_m": None,
         "residual_m": None,
+        "clarity": None,
         "old_ewma_kd_bias": None,
         "new_ewma_kd_bias": None,
         "iteration": getattr(engine, "iteration", None),
@@ -1139,11 +1147,36 @@ def apply_cctv_rl_residual_update(
     if not (status_str.startswith("ONLINE") or "直讀" in status_str) or hs_vis_raw is None:
         return result
 
+    # 防呆 1：鏡頭清晰度檢查
+    clarity_raw = None
+    for ck in ("clarity", "clarity_score", "sharpness", "health_clarity"):
+        if north_vis.get(ck) is not None:
+            clarity_raw = north_vis.get(ck)
+            break
+    if clarity_raw is None and isinstance(cctv_eff.get("north_clarity"), (int, float, str)):
+        clarity_raw = cctv_eff.get("north_clarity")
+
+    if clarity_raw is not None:
+        try:
+            clarity_val = float(clarity_raw)
+            result["clarity"] = round(clarity_val, 2)
+            if clarity_val < min_clarity:
+                result["reason"] = f"SKIP_LOW_CLARITY({clarity_val:.2f}<{min_clarity:.2f})"
+                return result
+        except Exception:
+            pass
+
     try:
         hs_vis = float(hs_vis_raw)
         hs_offshore = max(0.20, float((obs_packet or {}).get("hs", 0.60)))
     except Exception:
         result["reason"] = "INVALID_NUMERIC_VALUE"
+        return result
+
+    # 防呆 2：光學異常暴衝檢查
+    if hs_vis > hs_offshore * CCTV_RL_MAX_OFFSHORE_RATIO:
+        result["hs_vision_m"] = round(hs_vis, 3)
+        result["reason"] = f"SKIP_OPTICAL_SPIKE(vis={hs_vis:.2f}m > offshore={hs_offshore:.2f}m*{CCTV_RL_MAX_OFFSHORE_RATIO})"
         return result
 
     params = getattr(engine, "params", None)
