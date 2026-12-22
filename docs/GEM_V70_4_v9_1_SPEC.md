@@ -32,3 +32,8 @@
 3. **401 高地與北岸唯一 NA-107 停機坪聯鎖**：$T \ge 32^\circ\text{C} \land RH \ge 61\% \land W < 3.8\text{ m/s}$ 發熱休克預警；北岸停機坪受限（含調撥南岸日）連動暫停開放 401 高地 B 線。
 4. **微尺度防線**：龍洞 `46694A` 短浪折減 `0.86`／長湧 `1.00`、CCTV 漫頂率 $\ge 15\%$、烏石港船隊停航率 $\ge 70\%$、強震 `PGA >= 180 gal` 南岸陡崖落石鎖。
 5. **CCTV 視覺殘差 RL 訓練**：北岸視覺在線（含中文「北岸直讀」與英文 `ONLINE`）時直接以 `hs_vision_m - hs_prior_m` 更新 `ewma_kd_bias`（夾制 ±0.18）並累計演化步數（冬令期照常訓練）。
+
+- **全庫檔案指紋快照** (`2026-12-22 10:06 CST`)：
+  - `scripts/gem_v67_autonomous_engine.py`: `50b4cad20650` (OK (AST PASS))
+  - `docs/KNOWLEDGE_BASE.md`: `dd1e63fe9e1c` (OK)
+  - `data/live_status.json`: `d1031ab8c1a3` (OK (JSON PASS))
