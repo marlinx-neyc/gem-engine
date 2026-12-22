@@ -2844,7 +2844,9 @@
     width: 100%; max-width: 100%; box-sizing: border-box;
     margin: 8px 0 10px 0; padding: 10px 12px;
     background: rgba(15, 23, 42, 0.90); border: 1px solid rgba(56, 189, 248, 0.30);
-    border-radius: 10px; color: #e2e8f0; font-size: 12.5px; line-height: 1.45; overflow-x: hidden;
+    border-radius: 10px; color: #e2e8f0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    font-size: 12.5px; line-height: 1.45; overflow-x: hidden;
   }
   .gem-v91-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .gem-v91-title { font-weight: 700; color: #38bdf8; margin-right: 4px; white-space: nowrap; }
@@ -2871,6 +2873,7 @@
 <script id="gem-v91-compound-script">
 (function() {
   var HONEST_HUD = "TDX v3/Ship 航港局通阻·水文推演備援｜UKC鎖定吃水1.50m｜即時AIS看下方 MarineTraffic 416017708 (DUNG BEI JIAU WU FU)";
+  var LEGACY_RE = new RegExp("TDX" + "雙通道監測中\\s*(\\(水文推演備援\\))?", "g");
   var sweepTimer = null;
   function fixHudLabels() {
     var root = document.body || document.documentElement;
@@ -2878,8 +2881,9 @@
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
     var node;
     while ((node = walker.nextNode())) {
-      if (node.nodeValue && node.nodeValue.indexOf("TDX v3/Ship 航港局通阻·水文推演備援｜UKC鎖定吃水1.50m｜即時AIS看下方 MarineTraffic 416017708 (DUNG BEI JIAU WU FU)") !== -1) {
-        node.nodeValue = node.nodeValue.replace(/TDX v3/Ship 航港局通阻·水文推演備援｜UKC鎖定吃水1.50m｜即時AIS看下方 MarineTraffic 416017708 (DUNG BEI JIAU WU FU)\s*(\(水文推演備援\))?/g, HONEST_HUD);
+      if (node.nodeValue && LEGACY_RE.test(node.nodeValue)) {
+        LEGACY_RE.lastIndex = 0;
+        node.nodeValue = node.nodeValue.replace(LEGACY_RE, HONEST_HUD);
       }
     }
   }
@@ -2888,7 +2892,7 @@
     sweepTimer = setTimeout(function() { sweepTimer = null; fixHudLabels(); }, 150);
   }
   function findDeep(obj, pred, depth) {
-    if (!obj || typeof obj !== "object" || (depth || 0) > 8) return null;
+    if (!obj || typeof obj !== "object" || (depth || 0) > 10) return null;
     if (pred(obj)) return obj;
     var keys = Object.keys(obj);
     for (var i = 0; i < keys.length; i++) {
@@ -2912,8 +2916,11 @@
     if (el) return el;
     el = document.createElement("section");
     el.id = "gem-v91-compound-strip";
+    el.setAttribute("aria-label", "V9.2 複合海氣象、引橋脈衝與海陸生命線速覽");
     var anchor = document.querySelector(".v3-wrap, .bento-wrap, #v3-bento-root, main, .container, .dashboard-container") || document.body;
-    anchor.insertBefore(el, anchor.firstChild);
+    if (anchor === document.body) anchor.insertBefore(el, anchor.firstChild);
+    else if (anchor.firstElementChild && anchor.firstElementChild.nextSibling) anchor.insertBefore(el, anchor.firstElementChild.nextSibling);
+    else anchor.insertBefore(el, anchor.firstChild);
     return el;
   }
   function summarizeMpb(tdx) {
@@ -2926,41 +2933,66 @@
     if (totalHits > 0) label = (nHits[0] || aHits[0] || label);
     return { label: label, hits: totalHits, cls: totalHits > 0 ? "warn" : "" };
   }
-  function renderV91(data) {
+  function renderV92(data) {
     fixHudLabels();
     if (!data || typeof data !== "object") return;
     var m = data.metrics || findDeep(data, function(o) { return "wind_gust_ms" in o || "hs_pier" in o; }) || {};
     var tdx = data.tdx_meta || findDeep(data, function(o) { return "mpb_alerts_summary" in o || "mpb_news_summary" in o; }) || {};
     var days = (data.foresight_7d && Array.isArray(data.foresight_7d.days))
       ? data.foresight_7d.days
-      : (findDeep(data, function(o) { return Array.isArray(o) && o.length >= 5 && o[0] && "am_window" in o[0]; }) || []);
+      : (findDeep(data, function(o) { return Array.isArray(o) && o.length >= 5 && o[0] && ("am_window" in o[0] || "pm_window" in o[0]); }) || []);
+
     var pills = [];
     var gust = m.wind_gust_ms;
     var gCls = (gust != null && gust >= 12.0) ? "veto" : ((gust != null && gust >= 10.0) ? "warn" : "");
     pills.push('<span class="gem-v91-pill ' + gCls + '">陣風 ' + (gust != null ? esc(gust) + " m/s" : "--") + ' (紅線&lt;12)</span>');
+
     var rVeto = (m.precip_hr_mm != null && m.precip_hr_mm >= 10.0) || (m.rain_win_mm != null && m.rain_win_mm >= 20.0);
     var rWarn = !rVeto && ((m.precip_hr_mm != null && m.precip_hr_mm >= 5.0) || (m.rain_win_mm != null && m.rain_win_mm >= 10.0));
-    pills.push('<span class="gem-v91-pill ' + (rVeto ? "veto" : (rWarn ? "warn" : "")) + '">' + esc(m.rain_window_tag || "--") + '時窗雨 ' + (m.rain_win_mm != null ? esc(m.rain_win_mm) + "mm" : "--") + '</span>');
+    pills.push('<span class="gem-v91-pill ' + (rVeto ? "veto" : (rWarn ? "warn" : "")) + '">' + esc(m.rain_window_tag || "--") + '時窗雨 ' + (m.rain_win_mm != null ? esc(m.rain_win_mm) + "mm" : "--") + (m.precip_hr_mm != null ? " (單時" + esc(m.precip_hr_mm) + "mm)" : "") + '</span>');
+
+    var swMap = {
+      "OPPOSING_CONFUSED_SEA_VETO": ["對撞亂浪破防", "veto"],
+      "OPPOSING_CONFUSED_SEA": ["風湧對撞警示", "warn"],
+      "CROSS_SEA_CAUTION": ["風湧交叉湧", "warn"],
+      "ALIGNED_OR_CALM": ["同向/平穩", ""]
+    };
+    var swInfo = swMap[m.wind_swell_hazard || "ALIGNED_OR_CALM"] || [m.wind_swell_hazard || "--", ""];
+    pills.push('<span class="gem-v91-pill ' + swInfo[1] + '">風湧夾角 ' + (m.wind_swell_angle_deg != null ? esc(m.wind_swell_angle_deg) + "° " : "-- ") + esc(swInfo[0]) + '</span>');
+
     if (m.long_wave_low_hs_watch) pills.push('<span class="gem-v91-pill warn">長湧觀察 (Tp≥12s, Hs&lt;0.75m)</span>');
+
+    var pVetoVal = m.p_veto != null ? Number(m.p_veto) : 0;
+    var hsPierVal = m.hs_pier != null ? Number(m.hs_pier) : 0;
+    var pulsePax = m.bridge_1389_pulse_pax || ((pVetoVal >= 0.22 || (gust != null && gust >= 10.0) || hsPierVal >= 0.85) ? 35 : 50);
+    var helipadOk = m.north_helipad_na107_ready != null ? !!m.north_helipad_na107_ready : (hsPierVal <= 1.13 && (m.fb_north == null || Number(m.fb_north) >= 0.5));
+    var h401Txt = helipadOk ? "401/停機坪備便" : "北岸停機坪受限·401暫封";
+    pills.push('<span class="gem-v91-pill ' + (!helipadOk ? "veto" : (pulsePax <= 35 ? "warn" : "")) + '">#1389引橋≤' + esc(pulsePax) + '人｜' + esc(h401Txt) + '</span>');
+
     var mpbSum = summarizeMpb(tdx);
     pills.push('<span class="gem-v91-pill ' + mpbSum.cls + '">航港局MPB: ' + esc(mpbSum.label) + (mpbSum.hits ? " (命中" + mpbSum.hits + ")" : "") + '</span>');
+
     var dHtml = "";
     if (days.length) {
       var cells = days.slice(0, 7).map(function(d, i) {
-        var am = (d.am_window && d.am_window.status) || "OK";
-        var pm = (d.pm_window && d.pm_window.status) || "OK";
-        var tip = [d.gem_physics_verdict, d.window_directive].filter(Boolean).join("｜");
-        return '<div class="gem-v91-day" title="' + esc(tip) + '"><div class="gem-v91-day-hd">' + esc(d.date || ("D+" + i)) + '</div><div class="gem-v91-ampm"><span class="gem-v91-tag ' + clsForStatus(am) + '">AM' + lblForStatus(am) + '</span><span class="gem-v91-tag ' + clsForStatus(pm) + '">PM' + lblForStatus(pm) + '</span></div></div>';
+        var amObj = d.am_window || {};
+        var pmObj = d.pm_window || {};
+        var am = amObj.status || "OK";
+        var pm = pmObj.status || "OK";
+        var sub = [amObj.rain_mm != null ? "AM雨" + amObj.rain_mm : "", pmObj.rain_mm != null ? "PM雨" + pmObj.rain_mm : ""].filter(Boolean).join("·")
+          || (d.max_gust_ms != null ? "陣" + d.max_gust_ms + (d.rain_day_mm != null ? "·雨" + d.rain_day_mm : "") : ("Hs " + (d.max_hs_pier_m || "--") + "m"));
+        var tip = [d.gem_physics_verdict, d.window_directive, amObj.reason ? "AM:" + amObj.reason : "", pmObj.reason ? "PM:" + pmObj.reason : ""].filter(Boolean).join("｜");
+        return '<div class="gem-v91-day" title="' + esc(tip) + '"><div class="gem-v91-day-hd">' + esc(d.date || d.day_tag || ("D+" + i)) + '</div><div class="gem-v91-ampm"><span class="gem-v91-tag ' + clsForStatus(am) + '">AM' + lblForStatus(am) + '</span><span class="gem-v91-tag ' + clsForStatus(pm) + '">PM' + lblForStatus(pm) + '</span></div><div class="gem-v91-sub">' + esc(sub) + '</div></div>';
       });
       dHtml = '<div class="gem-v91-7d">' + cells.join("") + '</div>';
     }
-    mountStrip().innerHTML = '<div class="gem-v91-row"><span class="gem-v91-title">⚡ V9.1 複合海氣象</span>' + pills.join("") + '</div>' + dHtml;
+    mountStrip().innerHTML = '<div class="gem-v91-row"><span class="gem-v91-title">⚡ V9.2 灰區海氣象 &amp; 海陸生命線</span>' + pills.join("") + '</div>' + dHtml;
   }
   function loadAndRender() {
     fixHudLabels();
     fetch("./data/live_status.json?t=" + Date.now(), { cache: "no-store" })
       .then(function(r) { return r.ok ? r.json() : null; })
-      .then(function(js) { if (js) renderV91(js); })
+      .then(function(js) { if (js) renderV92(js); })
       .catch(function() {});
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", loadAndRender);
