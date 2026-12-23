@@ -2855,3 +2855,93 @@ def compute_weighted_fleet_suspension_ratio(
         "suspended_vessels": sorted(seen),
         "veto_triggered": w_ratio >= 0.70,
     }
+
+
+# ==================== v9.2.6 獨立自主閉環與 SOP 通報模組 ====================
+SOP_NOTIFY_NODES: List[str] = [
+    "大里管理站服務台 (03-9780727#101)",
+    "福隆遊客中心網頁公告 (02-24991115#221)",
+    "龜山島便利商店 (03-977-0606)",
+    "當日值勤人員與值班志工",
+    "清潔人員×2 (徐美麗/陳順林)",
+    "東北角龜山號船長 (楊孟勳)",
+    "龜山島安檢站與救生員×2",
+]
+
+
+def evaluate_autonomous_proxy_veto(
+    p_veto_model: float,
+    wufu_aborted_approach: bool = False,
+    cctv_overtopping_pct: Optional[float] = None,
+    historical_retreat_rate: Optional[float] = None,
+    fleet_weighted_suspension: Optional[float] = None,
+) -> Dict[str, Any]:
+    """
+    獨立自主代理真值裁決器（補齊最後 10–15% 港嘴體感差）：
+    不依賴人工經驗，改以「五福號折返 + CCTV 漫頂 + 載客加權停航率 + 歷史退縮率」客觀收斂。
+    """
+    signals: List[str] = []
+    boost = 0.0
+    hard_veto = False
+
+    if wufu_aborted_approach:
+        hard_veto = True
+        signals.append("五福號08:00先遣接近折返(最高權重代理真值)")
+
+    if cctv_overtopping_pct is not None and float(cctv_overtopping_pct) >= 15.0:
+        hard_veto = True
+        signals.append(f"CCTV漫頂率破防({float(cctv_overtopping_pct):.1f}%>=15%)")
+
+    if fleet_weighted_suspension is not None and float(fleet_weighted_suspension) >= 0.70:
+        hard_veto = True
+        signals.append(f"船隊載客加權停航率達標({float(fleet_weighted_suspension):.1%}>=70%)")
+
+    if historical_retreat_rate is not None and float(historical_retreat_rate) >= 0.65:
+        boost += 0.12
+        signals.append(f"相似日高退縮率警戒({float(historical_retreat_rate):.1%}>=65%，墊高+0.12)")
+
+    eff_p = 1.0 if hard_veto else round(min(0.99, max(0.01, float(p_veto_model) + boost)), 3)
+    action = "VETO_CLOSE" if (hard_veto or eff_p >= 0.78) else ("GREY_HALF_DAY_OR_DERATE" if eff_p >= 0.22 else "OPEN_NORMAL")
+
+    return {
+        "effective_p_veto_auto": eff_p,
+        "proxy_boost": round(boost, 3),
+        "hard_veto_triggered": hard_veto,
+        "autonomous_action": action,
+        "proxy_signals": signals,
+        "rl_sample_weight": 3.0 if (hard_veto or boost > 0.0) else 1.0,
+    }
+
+
+def evaluate_notification_trigger(decision_code: str) -> Dict[str, Any]:
+    """
+    對齊現場 SOP：正常開島不通知（低摩擦免打擾），僅於封島/半日異動時展開 7 大節點清單。
+    """
+    dc = str(decision_code or "").upper()
+    is_normal = dc in ("OPEN_NORMAL", "Q1_OPEN", "NORMAL")
+    return {
+        "should_notify": not is_normal,
+        "trigger_reason": "NORMAL_SILENT" if is_normal else f"DISRUPTION_ALERT({dc})",
+        "notify_nodes": [] if is_normal else list(SOP_NOTIFY_NODES),
+    }
+
+
+def evaluate_401_heat_tier(
+    temp_c: Optional[float],
+    rh_pct: Optional[float],
+    wind_speed_ms: float = 0.0,
+) -> Dict[str, Any]:
+    """
+    401 高地三級熱負荷燈號（結合 104/05/29 實證）：
+      - LEVEL_2_HEAT_SHOCK : T>=32°C 且 RH>=61% 且 W<3.8 m/s
+      - LEVEL_1_MODERATE   : T>=30°C 且 RH>=65%
+      - LEVEL_0_NORMAL     : 其餘
+    """
+    if temp_c is None or rh_pct is None:
+        return {"tier": "LEVEL_0_NORMAL", "advisory": "無溫濕度資料"}
+    t, rh, w = float(temp_c), float(rh_pct), float(wind_speed_ms)
+    if t >= 32.0 and rh >= 61.0 and w < 3.8:
+        return {"tier": "LEVEL_2_HEAT_SHOCK", "advisory": f"高風險熱休克預警(T={t:.1f}°C, RH={rh:.0f}%, 微風)：高齡/心血管者避免攀登"}
+    if t >= 30.0 and rh >= 65.0:
+        return {"tier": "LEVEL_1_MODERATE", "advisory": f"中度熱負荷提示(T={t:.1f}°C, RH={rh:.0f}%)：提醒補水並量力而行"}
+    return {"tier": "LEVEL_0_NORMAL", "advisory": "溫濕度正常"}
