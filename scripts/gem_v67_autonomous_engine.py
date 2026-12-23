@@ -1102,7 +1102,8 @@ SEISMIC_PGA_SOUTH_LOCK_GAL = 180.0
 BUOY_46694A_SHORT_WAVE_RATIO = 0.86
 
 CCTV_RL_LEARNING_RATE = 0.04
-CCTV_RL_MAX_ABS_BIAS = 0.18
+CCTV_RL_MAX_POS_BIAS = 0.18
+CCTV_RL_MAX_NEG_BIAS = -0.05
 CCTV_RL_MIN_RESIDUAL_M = 0.03
 CCTV_RL_MIN_CLARITY = 4.5          # ★ 清晰度最低門檻（低於此值視為霧/雨/沾鹽，只記錄不訓練）
 CCTV_RL_MAX_OFFSHORE_RATIO = 1.05  # ★ 光學異常上限（港池視覺波高不應超過外海波高 1.05 倍）
@@ -1113,7 +1114,8 @@ def apply_cctv_rl_residual_update(
     cctv_eff: Any,
     obs_packet: Dict[str, Any],
     lr: float = CCTV_RL_LEARNING_RATE,
-    max_abs_bias: float = CCTV_RL_MAX_ABS_BIAS,
+    min_bias: float = CCTV_RL_MAX_NEG_BIAS,
+    max_bias: float = CCTV_RL_MAX_POS_BIAS,
     min_clarity: float = CCTV_RL_MIN_CLARITY,
 ) -> Dict[str, Any]:
     """
@@ -1202,7 +1204,7 @@ def apply_cctv_rl_residual_update(
         return result
 
     norm_err = max(-0.35, min(0.35, residual / hs_offshore))
-    new_bias = round(max(-max_abs_bias, min(max_abs_bias, old_bias + lr * norm_err)), 5)
+    new_bias = round(max(min_bias, min(max_bias, old_bias + lr * norm_err)), 5)
     params["ewma_kd_bias"] = new_bias
 
     if hasattr(engine, "iteration"):
