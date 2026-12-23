@@ -1,1260 +1,1302 @@
 {
-  "schema_version": "GEM-V70.4-COASTAL-TWIN-FULL",
-  "spec_version": "GEM-V70.4-COASTAL-TWIN × v9.0 (14D)",
-  "_v67_evolution_state": {
-    "params": {
-      "Kd_base": 0.462,
-      "Kd_nonlinear": 0.56,
-      "Kw_sheltered": 0.68,
-      "Kw_exposed": 0.885,
-      "E_crit": 1.395,
-      "platt_temp": 3.95,
-      "ewma_kd_bias": -0.05
-    },
-    "best_params": {
-      "Kd_base": 0.462,
-      "Kd_nonlinear": 0.56,
-      "Kw_sheltered": 0.68,
-      "Kw_exposed": 0.885,
-      "E_crit": 1.395,
-      "platt_temp": 3.95,
-      "ewma_kd_bias": 0.0
-    },
-    "month_priors": {
-      "3": 0.04,
-      "4": 0.025,
-      "5": 0.022,
-      "6": 0.032,
-      "7": -0.015,
-      "8": 0.012,
-      "9": 0.018,
-      "10": 0.028,
-      "11": 0.032
-    },
-    "damage_lock_south_pier": true,
-    "south_pier_lock_reason": "114/11鳳凰颱風40t消波塊移位與巨石防撞保護鎖",
-    "is_temp_pier_active": false,
-    "prev_day_decision": "Q4",
-    "same_day_state": "Q4",
-    "last_eval_date": "2026-12-23",
-    "last_hs_offshore": 1.38,
-    "last_tp_offshore": 5.9,
-    "is_locked_closed": false,
-    "stable_minutes": 0,
-    "iteration": 63,
-    "cumulative_rl_reward": 280.0,
-    "super_human_corrections": 0,
-    "historical_match_pct": 96.8
-  },
-  "cctv_vision_assimilation": {
-    "buffer_count": 30,
-    "push_trigger": "DISTILLED_LAW_CONF_85_PLUS",
-    "updated_at": "2026-12-23 15:35:39 CST",
-    "distilled_law_summary": {
-      "hs_north_mean_m": 0.25,
-      "hs_south_mean_m": 0.25,
-      "sample_count": 30,
-      "law_confidence_pct": 99.2,
-      "hs_north_max_m": 0.25
-    },
-    "buffer_progress": "30 / 30",
-    "last_push_time": "2026-12-23 15:05:18 CST",
-    "north": {
-      "status": "ONLINE_NATIVE_PS1",
-      "hs_vision_m": 0.25,
-      "whitecap_pct": 0,
-      "active_channel": "R0-C0"
-    },
-    "law_confidence_pct": 99.2,
-    "window_count": 4,
-    "engine": "Windows-Native-PowerShell-OptV2",
-    "sync_state": "PUSHING_TO_GITHUB",
-    "total_samples": 7223,
-    "south": {
-      "status": "ONLINE_NATIVE_PS1",
-      "hs_vision_m": 0.25,
-      "whitecap_pct": 0,
-      "active_channel": "R-C"
-    }
-  },
-  "manual_override": {
-    "active": false
-  },
-  "field_management_assessment": {
-    "tdx_patrol_probe_intelligence": {
-      "probe_anchor": "東北角五福號 (MMSI: 416017708, GT=19.86)",
-      "patrol_static_params": {
-        "vessel_name": "東北角五福號",
-        "mmsi": "416017708",
-        "gt_tons": 19.86,
-        "draft_m": 1.5,
-        "beam_m": 4.0,
-        "loa_m": 16.0,
-        "gm_fluid_m": 1.57,
-        "spec_source": "OCEANWISE_CONTRACT_P24121_EXACT"
-      },
-      "live_kinematics": null,
-      "spatial_zone_state": "STANDBY_WUSHI_OR_OFFLINE",
-      "bdi_berthing_dilation": 1.05,
-      "delta_captain_risk_boost": 0.0,
-      "aborted_approach_flag": false,
-      "pier_hopping_south_flag": false,
-      "early_pm_evac_flag": false,
-      "empirical_approach_kts": {
-        "north": 2.8,
-        "south": 2.2
-      },
-      "historical_ais_files_ingested": [],
-      "historical_patrol_points_matched": 0
-    },
-    "evaluated_at": "2026-12-23 15:41:36 CST",
-    "architecture_pipeline": "GEM-V70.4: TDX五福號探針 -> CWA/46708A/Open-Meteo/CCTV/官網 -> Padé/Weggel/Sato水理 -> 14D YZ-RL -> 三軌說帖與10/10自檢",
-    "opening_verdict": "🔴 0.0% 制度性例行封島 (冬令休園/週三生態休養日)",
-    "trail_401_advisory": "ℹ️ 401高地提醒：1,706階後送約40分鐘（氣溫 20.5°C / HI 20.5°C）。",
-    "engineering_digital_twin_specs": {
-      "wufu_patrol_boat": {
-        "name": "東北角五福號",
-        "mmsi": "416017708",
-        "builder_design": "Oceanwise P24121-B11-0 (CR High-Speed FRP Rules)",
-        "loa_m": 16.0,
-        "lbp_m": 13.05,
-        "b_max_m": 4.1,
-        "b_mld_m": 4.0,
-        "hull_design_draft_m": 0.85,
-        "propeller_max_draft_m": 1.5,
-        "gt": 19.86,
-        "disp_full_depart_mt": 20.08,
-        "gm_fluid_full_m": 1.57,
-        "max_legal_heel_deg": 12.694,
-        "certified_persons": 16
-      },
-      "north_footbridge_1389": {
-        "bridge_id": "1389",
-        "drawing_ref": "S007 (北岸碼頭興建工程第二期竣工圖)",
-        "type": "鋼結構桁架橋 (SC, 透水抗上揚力)",
-        "length_m": 36.0,
-        "truss_panel_spec": "12@3.0m=36.0m (上弦 10@3.0m=30.0m)",
-        "truss_height_m": 3.0,
-        "center_width_m": 1.9,
-        "clear_width_m": 1.5,
-        "wind_projected_area_m2": 54.0,
-        "members_steel": "主弦管 φ406×19t/13t, 腹桿 φ356×12t (STK400), 角鋼 L200×200×20 (A36), 底板 PL1 35×600×600 (A572 GR50)",
-        "deck_grating": "美檜木板 t=5cm×w=20cm (空隙 3cm 透水減波壓)",
-        "anticorrosion": "熱浸鍍鋅 ≥500 g/m² + 焊道鋅鋁熔射 + 氟碳面漆",
-        "max_simultaneous_persons": 54,
-        "max_live_load_tons": 3.78,
-        "safe_pulse_batch_persons": 50,
-        "pulse_interval_sec": 90
-      },
-      "reference_baseline_v704": {
-        "south_caisson_design_check": {
-          "dims_verified_m": "28×25×6.9 m (詳圖 A1-008 / A1-011 確認；規劃報告本文誤植 7.8m/6.7m)",
-          "design_water_level_m": 2.5,
-          "design_h13_m": 6.2,
-          "design_hmax_m": 10.37,
-          "design_t0_s": 13.5,
-          "design_depth_m": 6.3,
-          "sf_sliding": 1.81,
-          "sf_sliding_req": 1.5,
-          "sf_overturning": 3.22,
-          "sf_overturning_req": 2.0,
-          "bearing_max_t_m2": 31.0,
-          "bearing_allow_t_m2": 72.0
-        },
-        "vulnerable_wave_sectors": {
-          "north_pier": "NNW–NNE (337.5°–22.5°)",
-          "south_pier": "SE–S (135°–180°)",
-          "dujuan_2003_ref": "第5類路徑 Hs=7.2m, Ts=11.0s"
-        },
-        "environmental_constraints": {
-          "coral_reef_north_300m": "離岸 0–96m 為礁石與軟硬珊瑚區",
-          "coral_reef_north_400m": "離岸 137m / 150m 含微孔珊瑚群體",
-          "geology_spt_n": "安山岩質卵礫石層 SPT-N 100/3–10 cm (無膠結易掏空，87年瑞伯颱風曾於5個月內沖垮軍方沉箱)",
-          "island_power_limit": "柴油發電機月耗約 500 L，風光互補評估尚無法完全取代柴油，新增感測器須控管功耗"
-        },
-        "tidal_datum_reconciliation_note": "不同報告零點不一 (表2.3 MWL+0.96m / A2-001 堤面+2.50m / 表B.4 低潮-50.5cm)；接入 O-B0075-001 實測潮位前須先對齊基準面",
-        "pending_vessel_verification": "朝日2號 (載客84人) 已確認在役並擴編至 14 艘；其 LOA/GT/吃水/穩度暫採同級龜山朝日號參數，待補實船證書校正"
-      },
-      "south_pier_geotech_state": {
-        "locked": true,
-        "reason": "114/11鳳凰颱風40t消波塊移位與巨石防撞保護鎖",
-        "history": "114/06消波塊清運->114/07暴淤->114/10軍方爆破->114/11鳳凰40t消波塊崁入->115/02開島前清淤",
-        "survey_reconcile_note": "待116/02清淤多音束複測L.W.O.S.T.基準(115/11/18協會座談會反映2.18m vs 模型-2.76m)"
-      }
-    },
-    "production_shields": {
-      "cctv_optical_ttl_shield": "ACTIVE_DAYLIGHT_FRESH [north:OK(--) | south:OK(--)]",
-      "cctv_age_min": 6.0,
-      "cctv_sharpness_summary": "north:OK(--) | south:OK(--)",
-      "cwa_buoy_46708a": {
-        "status": "BUOY_46708A_OFFLINE_LONGDONG_46694A_ONLINE",
-        "station_id": "46708A",
-        "buoy_hs_m": null,
-        "buoy_tp_s": null,
-        "buoy_wave_dir_deg": null,
-        "observed_at": null,
-        "upstream_longdong_46694a": {
-          "station_id": "46694A",
-          "status": "ONLINE",
-          "hs_m": 1.3,
-          "tp_s": 6.6,
-          "wave_dir_deg": 90.0,
-          "observed_at": "2026-12-23T15:00:00+08:00"
-        },
-        "dataset_fields": [
-          "StationID",
-          "DataTime",
-          "TideHeight",
-          "TideLevel",
-          "WaveHeight",
-          "WaveDirection",
-          "WaveDirectionDescription",
-          "WavePeriod",
-          "SeaTemperature",
-          "StationPressure",
-          "WindSpeed",
-          "WindScale",
-          "WindDirection",
-          "WindDirectionDescription",
-          "MaximumWindSpeed",
-          "MaximumWindScale"
-        ],
-        "dataset_has_wave_fields": true,
-        "tide_station_matched": "C4U02",
-        "tide_raw_value": 0.46,
-        "tide_field_name": "TideHeight",
-        "tide_observed_at": "2026-12-23T15:00:00+08:00",
-        "wave_primary_source": "OPEN_METEO_MARINE_PRIMARY"
-      },
-      "alert_hook": "STEADY_NO_ALERT (Action 0-INST)"
-    },
-    "api_connectors": {
-      "tdx": {
-        "source": "TDX",
-        "status": "TOKEN_OK",
-        "credential_group": "TDX_CLIENT",
-        "expires_in": 86400,
-        "tdx_keys_found": [
-          "TDX_CLIENT_ID",
-          "TDX_CLIENT_SECRET",
-          "TDX_MMID",
-          "TDX_MMPW"
-        ],
-        "mpb_alerts_summary": {
-          "status": "HTTP_200",
-          "count": 1,
-          "updated_at": "2026-12-23T15:41:08+08:00",
-          "top_titles": [
-            "全線營運正常"
-          ],
-          "regional_hits": []
-        },
-        "mpb_news_summary": {
-          "status": "HTTP_200",
-          "count": 3,
-          "updated_at": "2026-12-23T15:40:41+08:00",
-          "top_titles": [
-            "澎湖輪受東北季風影響海象不佳，原訂12/26上午11:00澎湖往高雄航班，提前至12/25下午16:",
-            "淡季期間(11月至3月)，「綠島到蘭嶼」及「蘭嶼到綠島」均無固定航班航行",
-            "琉興有限公司所屬「琉興」停航期間暫由大福1號替航"
-          ],
-          "regional_hits": []
-        },
-        "ais_endpoint_status": "NO_PUBLIC_AIS_IN_TDX_V3_SHIP",
-        "tdx_mm_role": "MQTT_TLS_ALERT_STREAM_ONLY_NOT_OAUTH",
-        "wufu_ais_identity": {
-          "mmsi": "416017708",
-          "registered_name": "DUNG BEI JIAU WU FU",
-          "flag": "TW"
-        },
-        "patrol_odata_queries": [
-          "MPB_ALERT_HTTP_200(n=1,reg=0)",
-          "MPB_NEWS_HTTP_200(n=3,reg=0)"
-        ],
-        "gas_bridge": {
-          "status": "STANDBY_NO_URL",
-          "ground_truth_applied": false,
-          "real_ais_applied": false,
-          "draught_guard": "LOCKED_1.50M"
-        }
-      },
-      "cwa": {
-        "source": "CWA",
-        "status": "ONLINE",
-        "station": "宜蘭",
-        "parsed_fields": [
-          "cwa_station",
-          "delta_theta",
-          "humidity_pct",
-          "pressure_hpa",
-          "rain_24h_mm",
-          "temperature_c",
-          "wind_dir_deg",
-          "wind_speed"
-        ],
-        "checked_at": "2026-12-23 15:41:36 CST"
-      },
-      "detected_secret_names": [
-        "CWA_API_KEY",
-        "TDX_CLIENT_ID",
-        "TDX_CLIENT_SECRET",
-        "TDX_MMID",
-        "TDX_MMPW"
-      ]
-    }
-  },
-  "metrics": {
-    "cwa_station": "宜蘭",
-    "temperature_c": 20.5,
-    "humidity_pct": 92.0,
-    "wind_speed": 1.3,
-    "wind_dir_deg": 120.0,
-    "delta_theta": 102.0,
-    "pressure_hpa": 1018.8,
-    "rain_24h_mm": 1.0,
-    "hs": 1.38,
-    "tp": 5.9,
-    "h_wind": 0.05,
-    "h_swell": 1.38,
-    "wave_dir_deg": 92.0,
-    "swell_dir_deg": 111.0,
-    "p_veto_physical": 0.217,
-    "hmax_nonlinear_offshore_m": 2.76,
-    "hmax_15min_north": 0.73,
-    "wind_gust_ms": 5.1,
-    "precip_hr_mm": 0.0,
-    "rain_win_mm": 0.4,
-    "rain_window_tag": "PM",
-    "wind_swell_angle_deg": 9.0,
-    "wind_swell_hazard": "ALIGNED_OR_CALM",
-    "long_wave_low_hs_watch": false,
-    "delta_compound": 0.0,
-    "compound_advisories": [],
-    "wave_6h_growth_ratio": 1.05,
-    "rogue_6h_veto": false,
-    "tp_longdong": 4.8,
-    "wave_energy_retention_raw": 0.757,
-    "wave_energy_rescaled": true,
-    "kd": 0.333,
-    "d_hs_dt": 0.04,
-    "d_tp_dt": 0.3,
-    "delta_surge": 0.036,
-    "sigma_unc": 0.061,
-    "pade_wavelength_n_m": 36.68,
-    "shoaling_ks_n": 0.944,
-    "weggel_breaker_n_m": 2.74,
-    "hs_pier_model_north": 0.6,
-    "hs_pier": 0.46,
-    "hs_pier_north": 0.46,
-    "hs_pier_south": 0.44,
-    "kw_eff": 0.68,
-    "wave_dir_source": "SWELL_DIR",
-    "wave_ang_n": 111.0,
-    "wave_ang_s": 46.5,
-    "setup_n": 1.0,
-    "setup_s": 1.35,
-    "roll_inc_n_deg": 25.0,
-    "roll_inc_s_deg": 52.5,
-    "weff": 0.88,
-    "weff_south": 1.05,
-    "w_thermal_boost": 0.0,
-    "heat_index_c": 20.5,
-    "tide_eta": 0.63,
-    "tidal_phase": "漲潮 (Flood)",
-    "depth_north_cd_total_m": 4.78,
-    "depth_south_cd_total_m": 3.39,
-    "fender_submerged_south": false,
-    "vessel_speed_kts": 2.8,
-    "squat": 0.05,
-    "ukc_patrol_north": 3.23,
-    "ukc_north": 2.88,
-    "ukc_south": 1.74,
-    "cv_rate": 0.0,
-    "fb_north": 1.32,
-    "fb_south": 0.42,
-    "north_runup_tan_beta": 0.1,
-    "sato_ds_m": 0.52,
-    "sato_dg_m": 0.05,
-    "sato_regime": "🟢 海床礫石靜止穩定態",
-    "mooring_snap_index": 0.53,
-    "wufu_curve_vmax_kts": 13.5,
-    "wufu_curve_note": "大浪限速抗浪巡航",
-    "north_helipad_ready": true,
-    "hydrothermal_acid_buffer_m": 200,
-    "pga": 12.0,
-    "fd": 42.0,
-    "delta_captain_boost": 0.0,
-    "delta_markov": 0.18,
-    "delta_month": 0.0,
-    "k_yang": 0.869,
-    "v_yin": 2.1,
-    "e_net": 0.34,
-    "p_veto": 0.217,
-    "hard_veto": false,
-    "veto_reasons": [],
-    "climatology_anomaly": {
-      "month": 12,
-      "baseline_source": "CWA_46708A_Table_3_3_2002_2013",
-      "monthly_mean_hs_m": 1.25,
-      "monthly_mean_tp_s": 5.9,
-      "monthly_hist_max_hs_m": 3.78,
-      "monthly_hist_max_tp_s": 11.3,
-      "hs_vs_mean_ratio": 1.1,
-      "tp_vs_mean_diff_s": 0.0,
-      "regime_tag": "WITHIN_MONTHLY_NORMAL"
-    },
-    "official_veto": 1,
-    "crawler_diag": "HTTP 200 (1480ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜15:41:36",
-    "hydro_state": "🟢 純乾穩態"
-  },
-  "rl_intel_match": {
-    "match_score": null,
-    "reference_only": true,
-    "is_decisive_85": false,
-    "matched_label": "INSTITUTIONAL_CLOSED",
-    "distill_loss": 0.05,
-    "suggestion": "一般客船禁登｜五福號巡航 ≤ 13.5 kts",
-    "qimen_matrix": {
-      "method": "CHAI_BU_TURN_PAN",
-      "qimen_reference_only": true,
-      "qimen_polarity": "HIGHER_IS_SAFER",
-      "w_qimen_weights": {
-        "q_heaven": 0.25,
-        "q_earth": 0.3,
-        "q_human": 0.25,
-        "q_deity": 0.2
-      },
-      "qimen_ganzhi": {
-        "year": "丙午",
-        "month": "庚子",
-        "day": "辛未",
-        "hour": "丙申"
-      },
-      "qimen_summary": "陽遁7局・冬至中元｜北岸驚門｜六合協同",
-      "summary": "陽遁7局・冬至中元｜北岸驚門｜六合協同",
-      "qimen_heaven": "陽遁7局・冬至中元｜丙申時｜月齡 13.9 日 (引潮係數 0.99)",
-      "heaven": "陽遁7局・冬至中元｜丙申時｜月齡 13.9 日 (引潮係數 0.99)",
-      "qimen_earth": "北岸坎1(天輔, 丁/辛, UKC 2.88m, #1389脈衝≤50/54人)｜南岸離9(天心)",
-      "earth": "北岸坎1(天輔, 丁/辛, UKC 2.88m, #1389脈衝≤50/54人)｜南岸離9(天心)",
-      "qimen_gate": "北岸驚門・南岸傷門（值使：休門(落3宮)｜純水理 P=0.22）",
-      "qimen_human": "北岸驚門・南岸傷門（值使：休門(落3宮)｜純水理 P=0.22）",
-      "human": "北岸驚門・南岸傷門（值使：休門(落3宮)｜純水理 P=0.22）",
-      "qimen_deity": "北岸六合協同・南岸九天遠揚｜湧浪 Tp=5.9s (6h=1.05x)",
-      "deity": "北岸六合協同・南岸九天遠揚｜湧浪 Tp=5.9s (6h=1.05x)",
-      "qimen_vector": [
-        0.72,
-        0.701,
-        0.527,
-        0.95
-      ],
-      "w_qimen": 0.712,
-      "qimen_vector_named": {
-        "q_heaven_tide": 0.72,
-        "q_earth_berth": 0.701,
-        "q_human_gate": 0.527,
-        "q_deity_anomaly": 0.95
-      }
-    },
-    "decade_calibration": "📊 14D YZ-RL 參考層（待盲測重校）｜R=+280.0｜W_qimen=0.712"
-  },
-  "updated_at": "2026-12-23 15:41:36 CST",
-  "_headless_model_features": {
-    "decision_code": "Action 0-INST",
-    "quadrant_state": "Q4",
-    "prev_day_decision": "Q4",
-    "sudden_event_mode": "INSTITUTIONAL_CLOSED",
-    "tactical_directive": "一般客船禁登｜五福號巡航 ≤ 13.5 kts",
-    "north_helipad_ready": true,
-    "wufu_operation_curve": {
-      "vmax_kts": 13.5,
-      "rule": "大浪限速抗浪巡航"
-    },
-    "bridge_1389_crowd_shield": "強制每批 <= 50 人 (共 8 批，間隔 90s，嚴禁 >54 人同時上橋)",
-    "hydrothermal_milk_sea_buffer_m": 200,
-    "risk_decomposition": {
-      "e_net": 0.34,
-      "delta_captain": 0.0,
-      "delta_markov": 0.18,
-      "delta_month": 0.0,
-      "p_veto_eff": 0.217
-    }
-  },
-  "qimen_matrix": {
-    "method": "CHAI_BU_TURN_PAN",
-    "qimen_reference_only": true,
-    "qimen_polarity": "HIGHER_IS_SAFER",
-    "w_qimen_weights": {
-      "q_heaven": 0.25,
-      "q_earth": 0.3,
-      "q_human": 0.25,
-      "q_deity": 0.2
-    },
-    "qimen_ganzhi": {
-      "year": "丙午",
-      "month": "庚子",
-      "day": "辛未",
-      "hour": "丙申"
-    },
-    "qimen_summary": "陽遁7局・冬至中元｜北岸驚門｜六合協同",
-    "summary": "陽遁7局・冬至中元｜北岸驚門｜六合協同",
-    "qimen_heaven": "陽遁7局・冬至中元｜丙申時｜月齡 13.9 日 (引潮係數 0.99)",
-    "heaven": "陽遁7局・冬至中元｜丙申時｜月齡 13.9 日 (引潮係數 0.99)",
-    "qimen_earth": "北岸坎1(天輔, 丁/辛, UKC 2.88m, #1389脈衝≤50/54人)｜南岸離9(天心)",
-    "earth": "北岸坎1(天輔, 丁/辛, UKC 2.88m, #1389脈衝≤50/54人)｜南岸離9(天心)",
-    "qimen_gate": "北岸驚門・南岸傷門（值使：休門(落3宮)｜純水理 P=0.22）",
-    "qimen_human": "北岸驚門・南岸傷門（值使：休門(落3宮)｜純水理 P=0.22）",
-    "human": "北岸驚門・南岸傷門（值使：休門(落3宮)｜純水理 P=0.22）",
-    "qimen_deity": "北岸六合協同・南岸九天遠揚｜湧浪 Tp=5.9s (6h=1.05x)",
-    "deity": "北岸六合協同・南岸九天遠揚｜湧浪 Tp=5.9s (6h=1.05x)",
-    "qimen_vector": [
-      0.72,
-      0.701,
-      0.527,
-      0.95
-    ],
-    "w_qimen": 0.712,
-    "qimen_vector_named": {
-      "q_heaven_tide": 0.72,
-      "q_earth_berth": 0.701,
-      "q_human_gate": 0.527,
-      "q_deity_anomaly": 0.95
-    }
-  },
-  "hydro_state": "🟢 純乾穩態",
-  "official_announcement": {
-    "source": "official_web",
-    "status": "OK",
-    "official_veto": 1,
-    "matched_title": "龜山島登島申請(另開視窗)",
-    "checked_at": "2026-12-23 15:41:36 CST",
-    "crawler_diag": "HTTP 200 (1480ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜15:41:36",
-    "display_text": "[official_web] HTTP 200 (1480ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜15:41:36"
-  },
-  "crawler_audit": {
-    "official_web": "HTTP 200 (1480ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜15:41:36",
-    "display_text": "[official_web] HTTP 200 (1480ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜15:41:36"
-  },
-  "v67_tactical_verdict": {
-    "updated_at": "2026-12-23 15:41:36 CST",
-    "decision_code": "Action 0-INST",
-    "sudden_event_mode": "INSTITUTIONAL_CLOSED",
-    "verdict_badge": "🔴 0.0% 制度性例行封島 (冬令休園/週三生態休養日)",
-    "time_window": "一般客船禁登｜五福號巡航 ≤ 13.5 kts",
-    "evac_minutes": 30,
-    "pier_config": "北岸雙沉箱 (#1389橋<=54人/停機坪=READY) ｜ 南岸保護鎖定",
-    "evolution_log": "[Iter 62 | R=+5 穩態蒸餾] Kd_base=0.462, E_crit=1.395, tau=3.95 | CCTV-RL bias=-0.0805->-0.05 (res=-0.276m)",
-    "guard_log": "ℹ️ 盲測待 2027/01 以單一 V70.4 核心重跑（已停用預設 96.8%）"
-  },
-  "vessel_dispatch_unified": {
-    "summary_counts": {
-      "north_berth_vessels": 14,
-      "south_berth_vessels": 0,
-      "standby_vessels": 0,
-      "total_roster_vessels": 14,
-      "institutional_lock_active": true,
-      "berth_counts_basis": "PHYSICAL_SUITABILITY_ONLY"
-    },
-    "eticket_evacuation": {
-      "drill_pax_basis": 360,
-      "qualified_fleet_seats": 1090,
-      "evac_waves_required": 1,
-      "bridge_1389_max_persons_limit": 54,
-      "bridge_1389_max_load_tons": 3.78,
-      "bridge_1389_pulse_directive": "強制每批 <= 50 人 (共 8 批，間隔 90s，嚴禁 >54 人同時上橋)",
-      "estimated_clear_minutes": 30
-    },
-    "vessel_roster": [
-      {
-        "name": "東北角五福號",
-        "role": "公務先遣戒護艇",
-        "loa_m": 16.0,
-        "gt": 19.86,
-        "pax_max": 16,
-        "draft_actual_m": 1.5,
-        "hs_limit_m": 1.13,
-        "vmax_south_kts": 8.0,
-        "ukc_m": 2.95,
-        "t_roll_s": 2.49,
-        "daf": 1.21,
-        "roll_north_deg": 1.05,
-        "roll_south_deg": 1.89,
-        "roll_limit_deg": 12.69,
-        "assignment": "🟢 北岸雙沉箱主泊位",
-        "speed_rule": "巡航 ≤ 13.5 kts (進港 ≤ 12.0 kts)"
-      },
-      {
-        "name": "東洋銘珠號",
-        "role": "Tier-1 穿浪雙體",
-        "loa_m": 26.5,
-        "gt": 82.0,
-        "pax_max": 94,
-        "draft_actual_m": 1.45,
-        "hs_limit_m": 1.08,
-        "vmax_south_kts": 8.0,
-        "ukc_m": 3.0,
-        "t_roll_s": 2.5,
-        "daf": 1.2,
-        "roll_north_deg": 1.04,
-        "roll_south_deg": 1.87,
-        "roll_limit_deg": 10.0,
-        "assignment": "🟢 北岸雙沉箱主泊位",
-        "speed_rule": "常規 ≤ 12.0 kts"
-      },
-      {
-        "name": "超級星3號",
-        "role": "Tier-1 大型抗浪",
-        "loa_m": 25.8,
-        "gt": 78.0,
-        "pax_max": 90,
-        "draft_actual_m": 1.92,
-        "hs_limit_m": 0.92,
-        "vmax_south_kts": 0.0,
-        "ukc_m": 2.46,
-        "t_roll_s": 4.88,
-        "daf": 2.8,
-        "roll_north_deg": 2.43,
-        "roll_south_deg": 4.37,
-        "roll_limit_deg": 10.0,
-        "assignment": "🟢 北岸雙沉箱主泊位",
-        "speed_rule": "常規 ≤ 12.0 kts"
-      },
-      {
-        "name": "凱鯨號",
-        "role": "Tier-1 大型抗浪",
-        "loa_m": 25.5,
-        "gt": 72.0,
-        "pax_max": 94,
-        "draft_actual_m": 1.87,
-        "hs_limit_m": 0.88,
-        "vmax_south_kts": 1.8,
-        "ukc_m": 2.51,
-        "t_roll_s": 4.86,
-        "daf": 2.77,
-        "roll_north_deg": 2.41,
-        "roll_south_deg": 4.32,
-        "roll_limit_deg": 10.0,
-        "assignment": "🟢 北岸雙沉箱主泊位",
-        "speed_rule": "常規 ≤ 12.0 kts"
-      },
-      {
-        "name": "華棋168號",
-        "role": "Tier-1 中大型船",
-        "loa_m": 25.2,
-        "gt": 68.0,
-        "pax_max": 90,
-        "draft_actual_m": 1.83,
-        "hs_limit_m": 0.85,
-        "vmax_south_kts": 3.1,
-        "ukc_m": 2.56,
-        "t_roll_s": 4.97,
-        "daf": 3.05,
-        "roll_north_deg": 2.65,
-        "roll_south_deg": 4.76,
-        "roll_limit_deg": 9.5,
-        "assignment": "🟢 北岸雙沉箱主泊位",
-        "speed_rule": "常規 ≤ 12.0 kts"
-      },
-      {
-        "name": "蘭鯨號",
-        "role": "Tier-1 中大型船",
-        "loa_m": 25.0,
-        "gt": 65.0,
-        "pax_max": 94,
-        "draft_actual_m": 1.79,
-        "hs_limit_m": 0.84,
-        "vmax_south_kts": 4.0,
-        "ukc_m": 2.6,
-        "t_roll_s": 4.93,
-        "daf": 2.97,
-        "roll_north_deg": 2.58,
-        "roll_south_deg": 4.64,
-        "roll_limit_deg": 9.5,
-        "assignment": "🟢 北岸雙沉箱主泊位",
-        "speed_rule": "常規 ≤ 12.0 kts"
-      },
-      {
-        "name": "北極星號",
-        "role": "Tier-2 計畫標準船",
-        "loa_m": 25.0,
-        "gt": 49.5,
-        "pax_max": 94,
-        "draft_actual_m": 1.59,
-        "hs_limit_m": 0.75,
-        "vmax_south_kts": 7.1,
-        "ukc_m": 2.81,
-        "t_roll_s": 4.67,
-        "daf": 2.54,
-        "roll_north_deg": 2.21,
-        "roll_south_deg": 3.96,
-        "roll_limit_deg": 9.0,
-        "assignment": "🟢 北岸雙沉箱主泊位",
-        "speed_rule": "常規 ≤ 12.0 kts"
-      },
-      {
-        "name": "宏棋號",
-        "role": "Tier-2 計畫標準船",
-        "loa_m": 24.8,
-        "gt": 49.0,
-        "pax_max": 94,
-        "draft_actual_m": 1.58,
-        "hs_limit_m": 0.74,
-        "vmax_south_kts": 7.2,
-        "ukc_m": 2.82,
-        "t_roll_s": 4.66,
-        "daf": 2.52,
-        "roll_north_deg": 2.19,
-        "roll_south_deg": 3.93,
-        "roll_limit_deg": 9.0,
-        "assignment": "🟢 北岸雙沉箱主泊位",
-        "speed_rule": "常規 ≤ 12.0 kts"
-      },
-      {
-        "name": "龜山朝日號",
-        "role": "Tier-2 計畫標準船",
-        "loa_m": 24.6,
-        "gt": 48.0,
-        "pax_max": 87,
-        "draft_actual_m": 1.56,
-        "hs_limit_m": 0.74,
-        "vmax_south_kts": 7.5,
-        "ukc_m": 2.85,
-        "t_roll_s": 4.69,
-        "daf": 2.57,
-        "roll_north_deg": 2.23,
-        "roll_south_deg": 4.01,
-        "roll_limit_deg": 9.0,
-        "assignment": "🟢 北岸雙沉箱主泊位",
-        "speed_rule": "常規 ≤ 12.0 kts"
-      },
-      {
-        "name": "朝日2號",
-        "role": "Tier-2 計畫標準船(暫估)",
-        "loa_m": 24.6,
-        "gt": 48.0,
-        "pax_max": 84,
-        "draft_actual_m": 1.56,
-        "hs_limit_m": 0.74,
-        "vmax_south_kts": 7.5,
-        "ukc_m": 2.85,
-        "t_roll_s": 4.69,
-        "daf": 2.57,
-        "roll_north_deg": 2.23,
-        "roll_south_deg": 4.01,
-        "roll_limit_deg": 9.0,
-        "assignment": "🟢 北岸雙沉箱主泊位",
-        "speed_rule": "常規 ≤ 12.0 kts"
-      },
-      {
-        "name": "新福豐168號",
-        "role": "Tier-2 計畫標準船",
-        "loa_m": 24.8,
-        "gt": 48.5,
-        "pax_max": 90,
-        "draft_actual_m": 1.57,
-        "hs_limit_m": 0.74,
-        "vmax_south_kts": 7.4,
-        "ukc_m": 2.84,
-        "t_roll_s": 4.69,
-        "daf": 2.57,
-        "roll_north_deg": 2.23,
-        "roll_south_deg": 4.01,
-        "roll_limit_deg": 9.0,
-        "assignment": "🟢 北岸雙沉箱主泊位",
-        "speed_rule": "常規 ≤ 12.0 kts"
-      },
-      {
-        "name": "新福豐36號",
-        "role": "Tier-2 淺吃水組",
-        "loa_m": 24.2,
-        "gt": 46.5,
-        "pax_max": 90,
-        "draft_actual_m": 1.54,
-        "hs_limit_m": 0.72,
-        "vmax_south_kts": 7.8,
-        "ukc_m": 2.87,
-        "t_roll_s": 4.72,
-        "daf": 2.62,
-        "roll_north_deg": 2.28,
-        "roll_south_deg": 4.09,
-        "roll_limit_deg": 9.0,
-        "assignment": "🟢 北岸雙沉箱主泊位",
-        "speed_rule": "常規 ≤ 12.0 kts"
-      },
-      {
-        "name": "噶瑪蘭號",
-        "role": "Tier-3 輕巧淺水",
-        "loa_m": 19.5,
-        "gt": 28.0,
-        "pax_max": 46,
-        "draft_actual_m": 1.29,
-        "hs_limit_m": 0.68,
-        "vmax_south_kts": 8.0,
-        "ukc_m": 3.13,
-        "t_roll_s": 4.22,
-        "daf": 1.99,
-        "roll_north_deg": 1.73,
-        "roll_south_deg": 3.11,
-        "roll_limit_deg": 8.5,
-        "assignment": "🟢 北岸雙沉箱主泊位",
-        "speed_rule": "常規 ≤ 12.0 kts"
-      },
-      {
-        "name": "烏石傳奇號",
-        "role": "Tier-3 輕巧淺水",
-        "loa_m": 18.8,
-        "gt": 26.5,
-        "pax_max": 43,
-        "draft_actual_m": 1.25,
-        "hs_limit_m": 0.66,
-        "vmax_south_kts": 8.0,
-        "ukc_m": 3.18,
-        "t_roll_s": 4.15,
-        "daf": 1.93,
-        "roll_north_deg": 1.68,
-        "roll_south_deg": 3.01,
-        "roll_limit_deg": 8.5,
-        "assignment": "🟢 北岸雙沉箱主泊位",
-        "speed_rule": "常規 ≤ 12.0 kts"
-      }
-    ]
-  },
-  "predictive_foresight": {
-    "engine_version": "GEM-V70.4-COASTAL-TWIN",
-    "data_source": "LIVE_OPEN_METEO_MARINE_GRID",
-    "atmos_source": "LIVE_OPEN_METEO_FORECAST_ATMOS",
-    "updated_at": "2026-12-23 15:41:36 CST",
-    "upstream_sentinels": {
-      "pengjiayu_95km": {
-        "hs_m": 1.4,
-        "tp_s": 5.2,
-        "arrival_lag_hr": 6.44,
-        "eta_cst": "22:08"
-      },
-      "longdong_32km": {
-        "hs_m": 1.26,
-        "tp_s": 4.8,
-        "arrival_lag_hr": 2.37,
-        "eta_cst": "18:03"
-      }
-    },
-    "forecast_72h_30min_scan": [
-      {
-        "day_tag": "D0 (今日)",
-        "date": "12/23 (Wed)",
-        "gov_institutional": "🔴 冬令+週三休島",
-        "max_hs_m": 1.4,
-        "max_tp_s": 6.0,
-        "max_hs_pier_m": 0.58,
-        "sato_max_ds_m": 0.53,
-        "max_gust_ms": 5.1,
-        "rain_day_mm": 1.5,
-        "long_wave_low_hs_watch": false,
-        "am_window": {
-          "status": "CAUTION",
-          "hs_max_m": 1.34,
-          "tp_max_s": 5.6,
-          "hsp_max_m": 0.55,
-          "fb_min_m": 0.21,
-          "gust_max_ms": 3.8,
-          "rain_sum_mm": 1.1,
-          "sw_ang_max_deg": 176.0,
-          "low_hs_tp12_watch": false,
-          "veto_tags": [],
-          "advisories": [
-            "低乾舷(FB=0.21m)"
-          ]
-        },
-        "pm_window": {
-          "status": "OK",
-          "hs_max_m": 1.4,
-          "tp_max_s": 6.0,
-          "hsp_max_m": 0.58,
-          "fb_min_m": 0.9,
-          "gust_max_ms": 5.1,
-          "rain_sum_mm": 0.4,
-          "sw_ang_max_deg": 121.0,
-          "low_hs_tp12_watch": false,
-          "veto_tags": [],
-          "advisories": []
-        },
-        "high_tide": "08:30 (+1.76m)",
-        "high_tide_cd": "08:30 (+1.76m)",
-        "milk_sea_peak": "12:00",
-        "milk_sea_acid_peak": "12:00",
-        "min_fb_north_m": 0.21,
-        "min_ukc_south_m": 1.66,
-        "gem_physics_verdict": "⏱️ Q3 晨間延後開窗",
-        "window_directive": "清晨高潮低乾舷 (08:30)，延至 11:00 復檢後開放"
-      },
-      {
-        "day_tag": "D+1",
-        "date": "12/24 (Thu)",
-        "gov_institutional": "🔴 冬令休島期",
-        "max_hs_m": 1.5,
-        "max_tp_s": 6.3,
-        "max_hs_pier_m": 0.62,
-        "sato_max_ds_m": 0.59,
-        "max_gust_ms": 7.3,
-        "rain_day_mm": 4.8,
-        "long_wave_low_hs_watch": false,
-        "am_window": {
-          "status": "CAUTION",
-          "hs_max_m": 1.5,
-          "tp_max_s": 6.3,
-          "hsp_max_m": 0.62,
-          "fb_min_m": 0.08,
-          "gust_max_ms": 5.0,
-          "rain_sum_mm": 2.9,
-          "sw_ang_max_deg": 52.0,
-          "low_hs_tp12_watch": false,
-          "veto_tags": [],
-          "advisories": [
-            "低乾舷(FB=0.08m)"
-          ]
-        },
-        "pm_window": {
-          "status": "OK",
-          "hs_max_m": 1.5,
-          "tp_max_s": 6.2,
-          "hsp_max_m": 0.62,
-          "fb_min_m": 0.6,
-          "gust_max_ms": 7.3,
-          "rain_sum_mm": 1.9,
-          "sw_ang_max_deg": 49.0,
-          "low_hs_tp12_watch": false,
-          "veto_tags": [],
-          "advisories": []
-        },
-        "high_tide": "09:30 (+1.75m)",
-        "high_tide_cd": "09:30 (+1.75m)",
-        "milk_sea_peak": "13:00",
-        "milk_sea_acid_peak": "13:00",
-        "min_fb_north_m": 0.08,
-        "min_ukc_south_m": 1.67,
-        "gem_physics_verdict": "⏱️ Q3 晨間延後開窗",
-        "window_directive": "清晨高潮低乾舷 (09:30)，延至 11:00 復檢後開放"
-      },
-      {
-        "day_tag": "D+2",
-        "date": "12/25 (Fri)",
-        "gov_institutional": "🔴 冬令休島期",
-        "max_hs_m": 1.96,
-        "max_tp_s": 7.0,
-        "max_hs_pier_m": 0.81,
-        "sato_max_ds_m": 0.86,
-        "max_gust_ms": 14.1,
-        "rain_day_mm": 2.1,
-        "long_wave_low_hs_watch": false,
-        "am_window": {
-          "status": "CAUTION",
-          "hs_max_m": 1.78,
-          "tp_max_s": 7.0,
-          "hsp_max_m": 0.73,
-          "fb_min_m": 0.05,
-          "gust_max_ms": 8.6,
-          "rain_sum_mm": 1.2,
-          "sw_ang_max_deg": 137.0,
-          "low_hs_tp12_watch": false,
-          "veto_tags": [],
-          "advisories": [
-            "風湧交叉湧",
-            "低乾舷(FB=0.05m)"
-          ]
-        },
-        "pm_window": {
-          "status": "VETO",
-          "hs_max_m": 1.96,
-          "tp_max_s": 6.2,
-          "hsp_max_m": 0.81,
-          "fb_min_m": 0.36,
-          "gust_max_ms": 14.1,
-          "rain_sum_mm": 0.9,
-          "sw_ang_max_deg": 103.0,
-          "low_hs_tp12_watch": false,
-          "veto_tags": [
-            "強陣風超標"
-          ],
-          "advisories": [
-            "風湧交叉湧",
-            "低乾舷(FB=0.36m)"
-          ]
-        },
-        "high_tide": "10:00 (+1.70m)",
-        "high_tide_cd": "10:00 (+1.70m)",
-        "milk_sea_peak": "13:30",
-        "milk_sea_acid_peak": "13:30",
-        "min_fb_north_m": 0.05,
-        "min_ukc_south_m": 1.69,
-        "gem_physics_verdict": "⏱️ Q3 午前可開／午後提早封島",
-        "window_directive": "07:00–11:30 可開窗（11:20 止登）；午後[強陣風超標]"
-      },
-      {
-        "day_tag": "D+3",
-        "date": "12/26 (Sat)",
-        "gov_institutional": "🔴 冬令休島期",
-        "max_hs_m": 2.2,
-        "max_tp_s": 7.6,
-        "max_hs_pier_m": 0.91,
-        "sato_max_ds_m": 1.03,
-        "max_gust_ms": 15.1,
-        "rain_day_mm": 1.1,
-        "long_wave_low_hs_watch": false,
-        "am_window": {
-          "status": "VETO",
-          "hs_max_m": 2.2,
-          "tp_max_s": 7.2,
-          "hsp_max_m": 0.91,
-          "fb_min_m": -0.35,
-          "gust_max_ms": 12.9,
-          "rain_sum_mm": 0.4,
-          "sw_ang_max_deg": 72.0,
-          "low_hs_tp12_watch": false,
-          "veto_tags": [
-            "預估漫頂(FB=-0.13m)",
-            "預估漫頂(FB=-0.24m)",
-            "預估漫頂(FB=-0.31m)",
-            "強陣風超標",
-            "預估漫頂(FB=-0.35m)",
-            "預估漫頂(FB=-0.32m)"
-          ],
-          "advisories": [
-            "風湧交叉湧"
-          ]
-        },
-        "pm_window": {
-          "status": "VETO",
-          "hs_max_m": 2.14,
-          "tp_max_s": 7.6,
-          "hsp_max_m": 0.88,
-          "fb_min_m": -0.27,
-          "gust_max_ms": 15.1,
-          "rain_sum_mm": 0.7,
-          "sw_ang_max_deg": 59.0,
-          "low_hs_tp12_watch": false,
-          "veto_tags": [
-            "預估漫頂(FB=-0.27m)",
-            "強陣風超標",
-            "預估漫頂(FB=-0.18m)",
-            "預估漫頂(FB=-0.09m)"
-          ],
-          "advisories": []
-        },
-        "high_tide": "10:30 (+1.61m)",
-        "high_tide_cd": "10:30 (+1.61m)",
-        "milk_sea_peak": "14:00",
-        "milk_sea_acid_peak": "14:00",
-        "min_fb_north_m": -0.35,
-        "min_ukc_south_m": 1.72,
-        "gem_physics_verdict": "🔴 0.0% 物理 VETO 熔斷",
-        "window_directive": "全日時段警戒：AM[預估漫頂(FB=-0.13m),預估漫頂(FB=-0.24m)] / PM[預估漫頂(FB=-0.27m),強陣風超標]"
-      },
-      {
-        "day_tag": "D+4",
-        "date": "12/27 (Sun)",
-        "gov_institutional": "🔴 冬令休島期",
-        "max_hs_m": 1.8,
-        "max_tp_s": 7.2,
-        "max_hs_pier_m": 0.74,
-        "sato_max_ds_m": 0.77,
-        "max_gust_ms": 11.0,
-        "rain_day_mm": 0.0,
-        "long_wave_low_hs_watch": false,
-        "am_window": {
-          "status": "VETO",
-          "hs_max_m": 1.8,
-          "tp_max_s": 7.2,
-          "hsp_max_m": 0.74,
-          "fb_min_m": -0.09,
-          "gust_max_ms": 11.0,
-          "rain_sum_mm": 0.0,
-          "sw_ang_max_deg": 65.0,
-          "low_hs_tp12_watch": false,
-          "veto_tags": [
-            "預估漫頂(FB=-0.02m)",
-            "預估漫頂(FB=-0.07m)",
-            "預估漫頂(FB=-0.09m)"
-          ],
-          "advisories": [
-            "風湧交叉湧"
-          ]
-        },
-        "pm_window": {
-          "status": "VETO",
-          "hs_max_m": 1.62,
-          "tp_max_s": 6.9,
-          "hsp_max_m": 0.67,
-          "fb_min_m": -0.07,
-          "gust_max_ms": 9.8,
-          "rain_sum_mm": 0.0,
-          "sw_ang_max_deg": 57.0,
-          "low_hs_tp12_watch": false,
-          "veto_tags": [
-            "預估漫頂(FB=-0.07m)",
-            "預估漫頂(FB=-0.03m)"
-          ],
-          "advisories": []
-        },
-        "high_tide": "11:30 (+1.52m)",
-        "high_tide_cd": "11:30 (+1.52m)",
-        "milk_sea_peak": "15:00",
-        "milk_sea_acid_peak": "15:00",
-        "min_fb_north_m": -0.09,
-        "min_ukc_south_m": 1.67,
-        "gem_physics_verdict": "🔴 0.0% 物理 VETO 熔斷",
-        "window_directive": "全日時段警戒：AM[預估漫頂(FB=-0.02m),預估漫頂(FB=-0.07m)] / PM[預估漫頂(FB=-0.07m),預估漫頂(FB=-0.03m)]"
-      },
-      {
-        "day_tag": "D+5",
-        "date": "12/28 (Mon)",
-        "gov_institutional": "🔴 冬令休島期",
-        "max_hs_m": 1.02,
-        "max_tp_s": 6.5,
-        "max_hs_pier_m": 0.42,
-        "sato_max_ds_m": 0.05,
-        "max_gust_ms": 11.7,
-        "rain_day_mm": 0.0,
-        "long_wave_low_hs_watch": false,
-        "am_window": {
-          "status": "OK",
-          "hs_max_m": 1.02,
-          "tp_max_s": 5.7,
-          "hsp_max_m": 0.42,
-          "fb_min_m": 0.56,
-          "gust_max_ms": 7.6,
-          "rain_sum_mm": 0.0,
-          "sw_ang_max_deg": 178.0,
-          "low_hs_tp12_watch": false,
-          "veto_tags": [],
-          "advisories": []
-        },
-        "pm_window": {
-          "status": "CAUTION",
-          "hs_max_m": 0.88,
-          "tp_max_s": 6.5,
-          "hsp_max_m": 0.36,
-          "fb_min_m": 0.51,
-          "gust_max_ms": 11.7,
-          "rain_sum_mm": 0.0,
-          "sw_ang_max_deg": 110.0,
-          "low_hs_tp12_watch": false,
-          "veto_tags": [],
-          "advisories": [
-            "風湧交叉湧"
-          ]
-        },
-        "high_tide": "12:30 (+1.43m)",
-        "high_tide_cd": "12:30 (+1.43m)",
-        "milk_sea_peak": "16:00",
-        "milk_sea_acid_peak": "16:00",
-        "min_fb_north_m": 0.51,
-        "min_ukc_south_m": 1.61,
-        "gem_physics_verdict": "🟢 100.0% Q1 物理穩態",
-        "window_directive": "07:00–17:00 安全 (滿潮 12:30 η=+1.43m)｜留意：風湧交叉湧"
-      },
-      {
-        "day_tag": "D+6",
-        "date": "12/29 (Tue)",
-        "gov_institutional": "🔴 冬令休島期",
-        "max_hs_m": 0.66,
-        "max_tp_s": 7.4,
-        "max_hs_pier_m": 0.27,
-        "sato_max_ds_m": 0.05,
-        "max_gust_ms": 5.9,
-        "rain_day_mm": 0.0,
-        "long_wave_low_hs_watch": false,
-        "am_window": {
-          "status": "OK",
-          "hs_max_m": 0.66,
-          "tp_max_s": 7.4,
-          "hsp_max_m": 0.27,
-          "fb_min_m": 0.85,
-          "gust_max_ms": 4.8,
-          "rain_sum_mm": 0.0,
-          "sw_ang_max_deg": 120.0,
-          "low_hs_tp12_watch": false,
-          "veto_tags": [],
-          "advisories": []
-        },
-        "pm_window": {
-          "status": "OK",
-          "hs_max_m": 0.66,
-          "tp_max_s": 6.8,
-          "hsp_max_m": 0.27,
-          "fb_min_m": 0.66,
-          "gust_max_ms": 5.9,
-          "rain_sum_mm": 0.0,
-          "sw_ang_max_deg": 56.0,
-          "low_hs_tp12_watch": false,
-          "veto_tags": [],
-          "advisories": []
-        },
-        "high_tide": "13:30 (+1.36m)",
-        "high_tide_cd": "13:30 (+1.36m)",
-        "milk_sea_peak": "17:00",
-        "milk_sea_acid_peak": "17:00",
-        "min_fb_north_m": 0.66,
-        "min_ukc_south_m": 1.69,
-        "gem_physics_verdict": "🟢 100.0% Q1 物理穩態",
-        "window_directive": "07:00–17:00 安全 (滿潮 13:30 η=+1.36m)"
-      }
-    ]
-  },
-  "spec_self_audit": {
-    "audited_at": "2026-12-23 15:41:36 CST",
-    "spec_version": "GEM-V70.4-COASTAL-TWIN × v9.0",
-    "score": "10/10",
-    "all_passed": true,
-    "items": [
-      {
-        "check": "1. 五福號契約參數與螺槳吃水鎖定",
-        "status": "✅ PASS",
-        "detail": "GT=19.86, 吃水=1.5m, 限速<=13.5kts"
-      },
-      {
-        "check": "2. 北岸#1389鋼桁架引橋脈衝聯鎖",
-        "status": "✅ PASS",
-        "detail": "強制每批 <= 50 人 (共 8 批，間隔 90s，嚴禁 >54 人同時上橋)"
-      },
-      {
-        "check": "3. 四層物理 Hard VETO 與長浪雙門檻",
-        "status": "✅ PASS",
-        "detail": "Hs<=1.13 / Tp<12s / 46708A(1.5m&8s) / Weff<=10.17 / UKC>=1.5 / FB>=0.5"
-      },
-      {
-        "check": "4. 蔡氏6小時瘋狗浪監測啟動",
-        "status": "✅ PASS",
-        "detail": "6h成長倍率=1.05x"
-      },
-      {
-        "check": "5. 佐藤昭二(Dm=70mm)礫石漂砂解算",
-        "status": "✅ PASS",
-        "detail": "ds=0.52m / dg=0.05m"
-      },
-      {
-        "check": "6. 南岸災損鎖與14船分派零洩漏",
-        "status": "✅ PASS",
-        "detail": "總船數=14 / 南岸鎖=True -> 南岸分派=0"
-      },
-      {
-        "check": "7. 郭氏熱泉滿潮+3.5h強酸戒護圈",
-        "status": "✅ PASS",
-        "detail": "戒護外推=200m"
-      },
-      {
-        "check": "8. TDX探針錨定與SSOT九大模組",
-        "status": "✅ PASS",
-        "detail": "全數齊備"
-      },
-      {
-        "check": "9. 舊版標籤淨化檢核",
-        "status": "✅ PASS",
-        "detail": "零舊版殘留"
-      },
-      {
-        "check": "10. 14D YZ-RL 參數邊界與校準標記",
-        "status": "✅ PASS",
-        "detail": "參數合法｜盲測待重跑(停用預設96.8%)｜Kd_base=0.462, E_crit=1.395"
-      }
-    ]
-  }
+    "schema_version":  "GEM-V70.4-COASTAL-TWIN-FULL",
+    "spec_version":  "GEM-V70.4-COASTAL-TWIN × v9.0 (14D)",
+    "_v67_evolution_state":  {
+                                 "params":  {
+                                                "Kd_base":  0.462,
+                                                "Kd_nonlinear":  0.56,
+                                                "Kw_sheltered":  0.68,
+                                                "Kw_exposed":  0.885,
+                                                "E_crit":  1.395,
+                                                "platt_temp":  3.95,
+                                                "ewma_kd_bias":  -0.05
+                                            },
+                                 "best_params":  {
+                                                     "Kd_base":  0.462,
+                                                     "Kd_nonlinear":  0.56,
+                                                     "Kw_sheltered":  0.68,
+                                                     "Kw_exposed":  0.885,
+                                                     "E_crit":  1.395,
+                                                     "platt_temp":  3.95,
+                                                     "ewma_kd_bias":  0.0
+                                                 },
+                                 "month_priors":  {
+                                                      "3":  0.04,
+                                                      "4":  0.025,
+                                                      "5":  0.022,
+                                                      "6":  0.032,
+                                                      "7":  -0.015,
+                                                      "8":  0.012,
+                                                      "9":  0.018,
+                                                      "10":  0.028,
+                                                      "11":  0.032
+                                                  },
+                                 "damage_lock_south_pier":  true,
+                                 "south_pier_lock_reason":  "114/11鳳凰颱風40t消波塊移位與巨石防撞保護鎖",
+                                 "is_temp_pier_active":  false,
+                                 "prev_day_decision":  "Q4",
+                                 "same_day_state":  "Q4",
+                                 "last_eval_date":  "2026-12-23",
+                                 "last_hs_offshore":  1.38,
+                                 "last_tp_offshore":  5.9,
+                                 "is_locked_closed":  false,
+                                 "stable_minutes":  0,
+                                 "iteration":  63,
+                                 "cumulative_rl_reward":  280.0,
+                                 "super_human_corrections":  0,
+                                 "historical_match_pct":  96.8
+                             },
+    "manual_override":  {
+                            "active":  false
+                        },
+    "field_management_assessment":  {
+                                        "tdx_patrol_probe_intelligence":  {
+                                                                              "probe_anchor":  "東北角五福號 (MMSI: 416017708, GT=19.86)",
+                                                                              "patrol_static_params":  {
+                                                                                                           "vessel_name":  "東北角五福號",
+                                                                                                           "mmsi":  "416017708",
+                                                                                                           "gt_tons":  19.86,
+                                                                                                           "draft_m":  1.5,
+                                                                                                           "beam_m":  4.0,
+                                                                                                           "loa_m":  16.0,
+                                                                                                           "gm_fluid_m":  1.57,
+                                                                                                           "spec_source":  "OCEANWISE_CONTRACT_P24121_EXACT"
+                                                                                                       },
+                                                                              "live_kinematics":  null,
+                                                                              "spatial_zone_state":  "STANDBY_WUSHI_OR_OFFLINE",
+                                                                              "bdi_berthing_dilation":  1.05,
+                                                                              "delta_captain_risk_boost":  0.0,
+                                                                              "aborted_approach_flag":  false,
+                                                                              "pier_hopping_south_flag":  false,
+                                                                              "early_pm_evac_flag":  false,
+                                                                              "empirical_approach_kts":  {
+                                                                                                             "north":  2.8,
+                                                                                                             "south":  2.2
+                                                                                                         },
+                                                                              "historical_ais_files_ingested":  [
+
+                                                                                                                ],
+                                                                              "historical_patrol_points_matched":  0
+                                                                          },
+                                        "evaluated_at":  "2026-12-23 15:41:36 CST",
+                                        "architecture_pipeline":  "GEM-V70.4: TDX五福號探針 -\u003e CWA/46708A/Open-Meteo/CCTV/官網 -\u003e Padé/Weggel/Sato水理 -\u003e 14D YZ-RL -\u003e 三軌說帖與10/10自檢",
+                                        "opening_verdict":  "🔴 0.0% 制度性例行封島 (冬令休園/週三生態休養日)",
+                                        "trail_401_advisory":  "ℹ️ 401高地提醒：1,706階後送約40分鐘（氣溫 20.5°C / HI 20.5°C）。",
+                                        "engineering_digital_twin_specs":  {
+                                                                               "wufu_patrol_boat":  {
+                                                                                                        "name":  "東北角五福號",
+                                                                                                        "mmsi":  "416017708",
+                                                                                                        "builder_design":  "Oceanwise P24121-B11-0 (CR High-Speed FRP Rules)",
+                                                                                                        "loa_m":  16.0,
+                                                                                                        "lbp_m":  13.05,
+                                                                                                        "b_max_m":  4.1,
+                                                                                                        "b_mld_m":  4.0,
+                                                                                                        "hull_design_draft_m":  0.85,
+                                                                                                        "propeller_max_draft_m":  1.5,
+                                                                                                        "gt":  19.86,
+                                                                                                        "disp_full_depart_mt":  20.08,
+                                                                                                        "gm_fluid_full_m":  1.57,
+                                                                                                        "max_legal_heel_deg":  12.694,
+                                                                                                        "certified_persons":  16
+                                                                                                    },
+                                                                               "north_footbridge_1389":  {
+                                                                                                             "bridge_id":  "1389",
+                                                                                                             "drawing_ref":  "S007 (北岸碼頭興建工程第二期竣工圖)",
+                                                                                                             "type":  "鋼結構桁架橋 (SC, 透水抗上揚力)",
+                                                                                                             "length_m":  36.0,
+                                                                                                             "truss_panel_spec":  "12@3.0m=36.0m (上弦 10@3.0m=30.0m)",
+                                                                                                             "truss_height_m":  3.0,
+                                                                                                             "center_width_m":  1.9,
+                                                                                                             "clear_width_m":  1.5,
+                                                                                                             "wind_projected_area_m2":  54.0,
+                                                                                                             "members_steel":  "主弦管 φ406×19t/13t, 腹桿 φ356×12t (STK400), 角鋼 L200×200×20 (A36), 底板 PL1 35×600×600 (A572 GR50)",
+                                                                                                             "deck_grating":  "美檜木板 t=5cm×w=20cm (空隙 3cm 透水減波壓)",
+                                                                                                             "anticorrosion":  "熱浸鍍鋅 ≥500 g/m² + 焊道鋅鋁熔射 + 氟碳面漆",
+                                                                                                             "max_simultaneous_persons":  54,
+                                                                                                             "max_live_load_tons":  3.78,
+                                                                                                             "safe_pulse_batch_persons":  50,
+                                                                                                             "pulse_interval_sec":  90
+                                                                                                         },
+                                                                               "reference_baseline_v704":  {
+                                                                                                               "south_caisson_design_check":  {
+                                                                                                                                                  "dims_verified_m":  "28×25×6.9 m (詳圖 A1-008 / A1-011 確認；規劃報告本文誤植 7.8m/6.7m)",
+                                                                                                                                                  "design_water_level_m":  2.5,
+                                                                                                                                                  "design_h13_m":  6.2,
+                                                                                                                                                  "design_hmax_m":  10.37,
+                                                                                                                                                  "design_t0_s":  13.5,
+                                                                                                                                                  "design_depth_m":  6.3,
+                                                                                                                                                  "sf_sliding":  1.81,
+                                                                                                                                                  "sf_sliding_req":  1.5,
+                                                                                                                                                  "sf_overturning":  3.22,
+                                                                                                                                                  "sf_overturning_req":  2.0,
+                                                                                                                                                  "bearing_max_t_m2":  31.0,
+                                                                                                                                                  "bearing_allow_t_m2":  72.0
+                                                                                                                                              },
+                                                                                                               "vulnerable_wave_sectors":  {
+                                                                                                                                               "north_pier":  "NNW–NNE (337.5°–22.5°)",
+                                                                                                                                               "south_pier":  "SE–S (135°–180°)",
+                                                                                                                                               "dujuan_2003_ref":  "第5類路徑 Hs=7.2m, Ts=11.0s"
+                                                                                                                                           },
+                                                                                                               "environmental_constraints":  {
+                                                                                                                                                 "coral_reef_north_300m":  "離岸 0–96m 為礁石與軟硬珊瑚區",
+                                                                                                                                                 "coral_reef_north_400m":  "離岸 137m / 150m 含微孔珊瑚群體",
+                                                                                                                                                 "geology_spt_n":  "安山岩質卵礫石層 SPT-N 100/3–10 cm (無膠結易掏空，87年瑞伯颱風曾於5個月內沖垮軍方沉箱)",
+                                                                                                                                                 "island_power_limit":  "柴油發電機月耗約 500 L，風光互補評估尚無法完全取代柴油，新增感測器須控管功耗"
+                                                                                                                                             },
+                                                                                                               "tidal_datum_reconciliation_note":  "不同報告零點不一 (表2.3 MWL+0.96m / A2-001 堤面+2.50m / 表B.4 低潮-50.5cm)；接入 O-B0075-001 實測潮位前須先對齊基準面",
+                                                                                                               "pending_vessel_verification":  "朝日2號 (載客84人) 已確認在役並擴編至 14 艘；其 LOA/GT/吃水/穩度暫採同級龜山朝日號參數，待補實船證書校正"
+                                                                                                           },
+                                                                               "south_pier_geotech_state":  {
+                                                                                                                "locked":  true,
+                                                                                                                "reason":  "114/11鳳凰颱風40t消波塊移位與巨石防撞保護鎖",
+                                                                                                                "history":  "114/06消波塊清運-\u003e114/07暴淤-\u003e114/10軍方爆破-\u003e114/11鳳凰40t消波塊崁入-\u003e115/02開島前清淤",
+                                                                                                                "survey_reconcile_note":  "待116/02清淤多音束複測L.W.O.S.T.基準(115/11/18協會座談會反映2.18m vs 模型-2.76m)"
+                                                                                                            }
+                                                                           },
+                                        "production_shields":  {
+                                                                   "cctv_optical_ttl_shield":  "ACTIVE_DAYLIGHT_FRESH [north:OK(--) | south:OK(--)]",
+                                                                   "cctv_age_min":  6.0,
+                                                                   "cctv_sharpness_summary":  "north:OK(--) | south:OK(--)",
+                                                                   "cwa_buoy_46708a":  {
+                                                                                           "status":  "BUOY_46708A_OFFLINE_LONGDONG_46694A_ONLINE",
+                                                                                           "station_id":  "46708A",
+                                                                                           "buoy_hs_m":  null,
+                                                                                           "buoy_tp_s":  null,
+                                                                                           "buoy_wave_dir_deg":  null,
+                                                                                           "observed_at":  null,
+                                                                                           "upstream_longdong_46694a":  {
+                                                                                                                            "station_id":  "46694A",
+                                                                                                                            "status":  "ONLINE",
+                                                                                                                            "hs_m":  1.3,
+                                                                                                                            "tp_s":  6.6,
+                                                                                                                            "wave_dir_deg":  90.0,
+                                                                                                                            "observed_at":  "2026-12-23T15:00:00+08:00"
+                                                                                                                        },
+                                                                                           "dataset_fields":  [
+                                                                                                                  "StationID",
+                                                                                                                  "DataTime",
+                                                                                                                  "TideHeight",
+                                                                                                                  "TideLevel",
+                                                                                                                  "WaveHeight",
+                                                                                                                  "WaveDirection",
+                                                                                                                  "WaveDirectionDescription",
+                                                                                                                  "WavePeriod",
+                                                                                                                  "SeaTemperature",
+                                                                                                                  "StationPressure",
+                                                                                                                  "WindSpeed",
+                                                                                                                  "WindScale",
+                                                                                                                  "WindDirection",
+                                                                                                                  "WindDirectionDescription",
+                                                                                                                  "MaximumWindSpeed",
+                                                                                                                  "MaximumWindScale"
+                                                                                                              ],
+                                                                                           "dataset_has_wave_fields":  true,
+                                                                                           "tide_station_matched":  "C4U02",
+                                                                                           "tide_raw_value":  0.46,
+                                                                                           "tide_field_name":  "TideHeight",
+                                                                                           "tide_observed_at":  "2026-12-23T15:00:00+08:00",
+                                                                                           "wave_primary_source":  "OPEN_METEO_MARINE_PRIMARY"
+                                                                                       },
+                                                                   "alert_hook":  "STEADY_NO_ALERT (Action 0-INST)"
+                                                               },
+                                        "api_connectors":  {
+                                                               "tdx":  {
+                                                                           "source":  "TDX",
+                                                                           "status":  "TOKEN_OK",
+                                                                           "credential_group":  "TDX_CLIENT",
+                                                                           "expires_in":  86400,
+                                                                           "tdx_keys_found":  [
+                                                                                                  "TDX_CLIENT_ID",
+                                                                                                  "TDX_CLIENT_SECRET",
+                                                                                                  "TDX_MMID",
+                                                                                                  "TDX_MMPW"
+                                                                                              ],
+                                                                           "mpb_alerts_summary":  {
+                                                                                                      "status":  "HTTP_200",
+                                                                                                      "count":  1,
+                                                                                                      "updated_at":  "2026-12-23T15:41:08+08:00",
+                                                                                                      "top_titles":  [
+                                                                                                                         "全線營運正常"
+                                                                                                                     ],
+                                                                                                      "regional_hits":  [
+
+                                                                                                                        ]
+                                                                                                  },
+                                                                           "mpb_news_summary":  {
+                                                                                                    "status":  "HTTP_200",
+                                                                                                    "count":  3,
+                                                                                                    "updated_at":  "2026-12-23T15:40:41+08:00",
+                                                                                                    "top_titles":  [
+                                                                                                                       "澎湖輪受東北季風影響海象不佳，原訂12/26上午11:00澎湖往高雄航班，提前至12/25下午16:",
+                                                                                                                       "淡季期間(11月至3月)，「綠島到蘭嶼」及「蘭嶼到綠島」均無固定航班航行",
+                                                                                                                       "琉興有限公司所屬「琉興」停航期間暫由大福1號替航"
+                                                                                                                   ],
+                                                                                                    "regional_hits":  [
+
+                                                                                                                      ]
+                                                                                                },
+                                                                           "ais_endpoint_status":  "NO_PUBLIC_AIS_IN_TDX_V3_SHIP",
+                                                                           "tdx_mm_role":  "MQTT_TLS_ALERT_STREAM_ONLY_NOT_OAUTH",
+                                                                           "wufu_ais_identity":  {
+                                                                                                     "mmsi":  "416017708",
+                                                                                                     "registered_name":  "DUNG BEI JIAU WU FU",
+                                                                                                     "flag":  "TW"
+                                                                                                 },
+                                                                           "patrol_odata_queries":  [
+                                                                                                        "MPB_ALERT_HTTP_200(n=1,reg=0)",
+                                                                                                        "MPB_NEWS_HTTP_200(n=3,reg=0)"
+                                                                                                    ],
+                                                                           "gas_bridge":  {
+                                                                                              "status":  "STANDBY_NO_URL",
+                                                                                              "ground_truth_applied":  false,
+                                                                                              "real_ais_applied":  false,
+                                                                                              "draught_guard":  "LOCKED_1.50M"
+                                                                                          }
+                                                                       },
+                                                               "cwa":  {
+                                                                           "source":  "CWA",
+                                                                           "status":  "ONLINE",
+                                                                           "station":  "宜蘭",
+                                                                           "parsed_fields":  [
+                                                                                                 "cwa_station",
+                                                                                                 "delta_theta",
+                                                                                                 "humidity_pct",
+                                                                                                 "pressure_hpa",
+                                                                                                 "rain_24h_mm",
+                                                                                                 "temperature_c",
+                                                                                                 "wind_dir_deg",
+                                                                                                 "wind_speed"
+                                                                                             ],
+                                                                           "checked_at":  "2026-12-23 15:41:36 CST"
+                                                                       },
+                                                               "detected_secret_names":  [
+                                                                                             "CWA_API_KEY",
+                                                                                             "TDX_CLIENT_ID",
+                                                                                             "TDX_CLIENT_SECRET",
+                                                                                             "TDX_MMID",
+                                                                                             "TDX_MMPW"
+                                                                                         ]
+                                                           }
+                                    },
+    "metrics":  {
+                    "cwa_station":  "宜蘭",
+                    "temperature_c":  20.5,
+                    "humidity_pct":  92.0,
+                    "wind_speed":  1.3,
+                    "wind_dir_deg":  120.0,
+                    "delta_theta":  102.0,
+                    "pressure_hpa":  1018.8,
+                    "rain_24h_mm":  1.0,
+                    "hs":  1.38,
+                    "tp":  5.9,
+                    "h_wind":  0.05,
+                    "h_swell":  1.38,
+                    "wave_dir_deg":  92.0,
+                    "swell_dir_deg":  111.0,
+                    "p_veto_physical":  0.217,
+                    "hmax_nonlinear_offshore_m":  2.76,
+                    "hmax_15min_north":  0.73,
+                    "wind_gust_ms":  5.1,
+                    "precip_hr_mm":  0.0,
+                    "rain_win_mm":  0.4,
+                    "rain_window_tag":  "PM",
+                    "wind_swell_angle_deg":  9.0,
+                    "wind_swell_hazard":  "ALIGNED_OR_CALM",
+                    "long_wave_low_hs_watch":  false,
+                    "delta_compound":  0.0,
+                    "compound_advisories":  [
+
+                                            ],
+                    "wave_6h_growth_ratio":  1.05,
+                    "rogue_6h_veto":  false,
+                    "tp_longdong":  4.8,
+                    "wave_energy_retention_raw":  0.757,
+                    "wave_energy_rescaled":  true,
+                    "kd":  0.333,
+                    "d_hs_dt":  0.04,
+                    "d_tp_dt":  0.3,
+                    "delta_surge":  0.036,
+                    "sigma_unc":  0.061,
+                    "pade_wavelength_n_m":  36.68,
+                    "shoaling_ks_n":  0.944,
+                    "weggel_breaker_n_m":  2.74,
+                    "hs_pier_model_north":  0.6,
+                    "hs_pier_south":  0.44,
+                    "kw_eff":  0.68,
+                    "wave_dir_source":  "SWELL_DIR",
+                    "wave_ang_n":  111.0,
+                    "wave_ang_s":  46.5,
+                    "setup_n":  1.0,
+                    "setup_s":  1.35,
+                    "roll_inc_n_deg":  25.0,
+                    "roll_inc_s_deg":  52.5,
+                    "weff":  0.88,
+                    "weff_south":  1.05,
+                    "w_thermal_boost":  0.0,
+                    "heat_index_c":  20.5,
+                    "tide_eta":  0.63,
+                    "tidal_phase":  "漲潮 (Flood)",
+                    "depth_north_cd_total_m":  4.78,
+                    "depth_south_cd_total_m":  3.39,
+                    "fender_submerged_south":  false,
+                    "vessel_speed_kts":  2.8,
+                    "squat":  0.05,
+                    "ukc_patrol_north":  3.23,
+                    "ukc_north":  2.88,
+                    "ukc_south":  1.74,
+                    "cv_rate":  0.0,
+                    "fb_north":  1.32,
+                    "fb_south":  0.42,
+                    "north_runup_tan_beta":  0.1,
+                    "sato_ds_m":  0.52,
+                    "sato_dg_m":  0.05,
+                    "sato_regime":  "🟢 海床礫石靜止穩定態",
+                    "mooring_snap_index":  0.53,
+                    "wufu_curve_vmax_kts":  13.5,
+                    "wufu_curve_note":  "大浪限速抗浪巡航",
+                    "north_helipad_ready":  true,
+                    "hydrothermal_acid_buffer_m":  200,
+                    "pga":  12.0,
+                    "fd":  42.0,
+                    "delta_captain_boost":  0.0,
+                    "delta_markov":  0.18,
+                    "delta_month":  0.0,
+                    "k_yang":  0.869,
+                    "v_yin":  2.1,
+                    "e_net":  0.34,
+                    "p_veto":  0.217,
+                    "hard_veto":  false,
+                    "veto_reasons":  [
+
+                                     ],
+                    "climatology_anomaly":  {
+                                                "month":  12,
+                                                "baseline_source":  "CWA_46708A_Table_3_3_2002_2013",
+                                                "monthly_mean_hs_m":  1.25,
+                                                "monthly_mean_tp_s":  5.9,
+                                                "monthly_hist_max_hs_m":  3.78,
+                                                "monthly_hist_max_tp_s":  11.3,
+                                                "hs_vs_mean_ratio":  1.1,
+                                                "tp_vs_mean_diff_s":  0.0,
+                                                "regime_tag":  "WITHIN_MONTHLY_NORMAL"
+                                            },
+                    "official_veto":  1,
+                    "crawler_diag":  "HTTP 200 (1480ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜15:41:36",
+                    "hydro_state":  "🟢 純乾穩態",
+                    "hs_pier_north":  0.38,
+                    "hs_pier":  0.38
+                },
+    "rl_intel_match":  {
+                           "match_score":  null,
+                           "reference_only":  true,
+                           "is_decisive_85":  false,
+                           "matched_label":  "INSTITUTIONAL_CLOSED",
+                           "distill_loss":  0.05,
+                           "suggestion":  "一般客船禁登｜五福號巡航 ≤ 13.5 kts",
+                           "qimen_matrix":  {
+                                                "method":  "CHAI_BU_TURN_PAN",
+                                                "qimen_reference_only":  true,
+                                                "qimen_polarity":  "HIGHER_IS_SAFER",
+                                                "w_qimen_weights":  {
+                                                                        "q_heaven":  0.25,
+                                                                        "q_earth":  0.3,
+                                                                        "q_human":  0.25,
+                                                                        "q_deity":  0.2
+                                                                    },
+                                                "qimen_ganzhi":  {
+                                                                     "year":  "丙午",
+                                                                     "month":  "庚子",
+                                                                     "day":  "辛未",
+                                                                     "hour":  "丙申"
+                                                                 },
+                                                "qimen_summary":  "陽遁7局・冬至中元｜北岸驚門｜六合協同",
+                                                "summary":  "陽遁7局・冬至中元｜北岸驚門｜六合協同",
+                                                "qimen_heaven":  "陽遁7局・冬至中元｜丙申時｜月齡 13.9 日 (引潮係數 0.99)",
+                                                "heaven":  "陽遁7局・冬至中元｜丙申時｜月齡 13.9 日 (引潮係數 0.99)",
+                                                "qimen_earth":  "北岸坎1(天輔, 丁/辛, UKC 2.88m, #1389脈衝≤50/54人)｜南岸離9(天心)",
+                                                "earth":  "北岸坎1(天輔, 丁/辛, UKC 2.88m, #1389脈衝≤50/54人)｜南岸離9(天心)",
+                                                "qimen_gate":  "北岸驚門・南岸傷門（值使：休門(落3宮)｜純水理 P=0.22）",
+                                                "qimen_human":  "北岸驚門・南岸傷門（值使：休門(落3宮)｜純水理 P=0.22）",
+                                                "human":  "北岸驚門・南岸傷門（值使：休門(落3宮)｜純水理 P=0.22）",
+                                                "qimen_deity":  "北岸六合協同・南岸九天遠揚｜湧浪 Tp=5.9s (6h=1.05x)",
+                                                "deity":  "北岸六合協同・南岸九天遠揚｜湧浪 Tp=5.9s (6h=1.05x)",
+                                                "qimen_vector":  [
+                                                                     0.72,
+                                                                     0.701,
+                                                                     0.527,
+                                                                     0.95
+                                                                 ],
+                                                "w_qimen":  0.712,
+                                                "qimen_vector_named":  {
+                                                                           "q_heaven_tide":  0.72,
+                                                                           "q_earth_berth":  0.701,
+                                                                           "q_human_gate":  0.527,
+                                                                           "q_deity_anomaly":  0.95
+                                                                       }
+                                            },
+                           "decade_calibration":  "📊 14D YZ-RL 參考層（待盲測重校）｜R=+280.0｜W_qimen=0.712"
+                       },
+    "updated_at":  "2026-12-23 15:41:36 CST",
+    "_headless_model_features":  {
+                                     "decision_code":  "Action 0-INST",
+                                     "quadrant_state":  "Q4",
+                                     "prev_day_decision":  "Q4",
+                                     "sudden_event_mode":  "INSTITUTIONAL_CLOSED",
+                                     "tactical_directive":  "一般客船禁登｜五福號巡航 ≤ 13.5 kts",
+                                     "north_helipad_ready":  true,
+                                     "wufu_operation_curve":  {
+                                                                  "vmax_kts":  13.5,
+                                                                  "rule":  "大浪限速抗浪巡航"
+                                                              },
+                                     "bridge_1389_crowd_shield":  "強制每批 \u003c= 50 人 (共 8 批，間隔 90s，嚴禁 \u003e54 人同時上橋)",
+                                     "hydrothermal_milk_sea_buffer_m":  200,
+                                     "risk_decomposition":  {
+                                                                "e_net":  0.34,
+                                                                "delta_captain":  0.0,
+                                                                "delta_markov":  0.18,
+                                                                "delta_month":  0.0,
+                                                                "p_veto_eff":  0.217
+                                                            }
+                                 },
+    "qimen_matrix":  {
+                         "method":  "CHAI_BU_TURN_PAN",
+                         "qimen_reference_only":  true,
+                         "qimen_polarity":  "HIGHER_IS_SAFER",
+                         "w_qimen_weights":  {
+                                                 "q_heaven":  0.25,
+                                                 "q_earth":  0.3,
+                                                 "q_human":  0.25,
+                                                 "q_deity":  0.2
+                                             },
+                         "qimen_ganzhi":  {
+                                              "year":  "丙午",
+                                              "month":  "庚子",
+                                              "day":  "辛未",
+                                              "hour":  "丙申"
+                                          },
+                         "qimen_summary":  "陽遁7局・冬至中元｜北岸驚門｜六合協同",
+                         "summary":  "陽遁7局・冬至中元｜北岸驚門｜六合協同",
+                         "qimen_heaven":  "陽遁7局・冬至中元｜丙申時｜月齡 13.9 日 (引潮係數 0.99)",
+                         "heaven":  "陽遁7局・冬至中元｜丙申時｜月齡 13.9 日 (引潮係數 0.99)",
+                         "qimen_earth":  "北岸坎1(天輔, 丁/辛, UKC 2.88m, #1389脈衝≤50/54人)｜南岸離9(天心)",
+                         "earth":  "北岸坎1(天輔, 丁/辛, UKC 2.88m, #1389脈衝≤50/54人)｜南岸離9(天心)",
+                         "qimen_gate":  "北岸驚門・南岸傷門（值使：休門(落3宮)｜純水理 P=0.22）",
+                         "qimen_human":  "北岸驚門・南岸傷門（值使：休門(落3宮)｜純水理 P=0.22）",
+                         "human":  "北岸驚門・南岸傷門（值使：休門(落3宮)｜純水理 P=0.22）",
+                         "qimen_deity":  "北岸六合協同・南岸九天遠揚｜湧浪 Tp=5.9s (6h=1.05x)",
+                         "deity":  "北岸六合協同・南岸九天遠揚｜湧浪 Tp=5.9s (6h=1.05x)",
+                         "qimen_vector":  [
+                                              0.72,
+                                              0.701,
+                                              0.527,
+                                              0.95
+                                          ],
+                         "w_qimen":  0.712,
+                         "qimen_vector_named":  {
+                                                    "q_heaven_tide":  0.72,
+                                                    "q_earth_berth":  0.701,
+                                                    "q_human_gate":  0.527,
+                                                    "q_deity_anomaly":  0.95
+                                                }
+                     },
+    "hydro_state":  "🟢 純乾穩態",
+    "official_announcement":  {
+                                  "source":  "official_web",
+                                  "status":  "OK",
+                                  "official_veto":  1,
+                                  "matched_title":  "龜山島登島申請(另開視窗)",
+                                  "checked_at":  "2026-12-23 15:41:36 CST",
+                                  "crawler_diag":  "HTTP 200 (1480ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜15:41:36",
+                                  "display_text":  "[official_web] HTTP 200 (1480ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜15:41:36"
+                              },
+    "crawler_audit":  {
+                          "official_web":  "HTTP 200 (1480ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜15:41:36",
+                          "display_text":  "[official_web] HTTP 200 (1480ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜15:41:36"
+                      },
+    "v67_tactical_verdict":  {
+                                 "updated_at":  "2026-12-23 15:41:36 CST",
+                                 "decision_code":  "Action 0-INST",
+                                 "sudden_event_mode":  "INSTITUTIONAL_CLOSED",
+                                 "verdict_badge":  "🔴 0.0% 制度性例行封島 (冬令休園/週三生態休養日)",
+                                 "time_window":  "一般客船禁登｜五福號巡航 ≤ 13.5 kts",
+                                 "evac_minutes":  30,
+                                 "pier_config":  "北岸雙沉箱 (#1389橋\u003c=54人/停機坪=READY) ｜ 南岸保護鎖定",
+                                 "evolution_log":  "[Iter 62 | R=+5 穩態蒸餾] Kd_base=0.462, E_crit=1.395, tau=3.95 | CCTV-RL bias=-0.0805-\u003e-0.05 (res=-0.276m)",
+                                 "guard_log":  "ℹ️ 盲測待 2027/01 以單一 V70.4 核心重跑（已停用預設 96.8%）"
+                             },
+    "vessel_dispatch_unified":  {
+                                    "summary_counts":  {
+                                                           "north_berth_vessels":  14,
+                                                           "south_berth_vessels":  0,
+                                                           "standby_vessels":  0,
+                                                           "total_roster_vessels":  14,
+                                                           "institutional_lock_active":  true,
+                                                           "berth_counts_basis":  "PHYSICAL_SUITABILITY_ONLY"
+                                                       },
+                                    "eticket_evacuation":  {
+                                                               "drill_pax_basis":  360,
+                                                               "qualified_fleet_seats":  1090,
+                                                               "evac_waves_required":  1,
+                                                               "bridge_1389_max_persons_limit":  54,
+                                                               "bridge_1389_max_load_tons":  3.78,
+                                                               "bridge_1389_pulse_directive":  "強制每批 \u003c= 50 人 (共 8 批，間隔 90s，嚴禁 \u003e54 人同時上橋)",
+                                                               "estimated_clear_minutes":  30
+                                                           },
+                                    "vessel_roster":  [
+                                                          {
+                                                              "name":  "東北角五福號",
+                                                              "role":  "公務先遣戒護艇",
+                                                              "loa_m":  16.0,
+                                                              "gt":  19.86,
+                                                              "pax_max":  16,
+                                                              "draft_actual_m":  1.5,
+                                                              "hs_limit_m":  1.13,
+                                                              "vmax_south_kts":  8.0,
+                                                              "ukc_m":  2.95,
+                                                              "t_roll_s":  2.49,
+                                                              "daf":  1.21,
+                                                              "roll_north_deg":  1.05,
+                                                              "roll_south_deg":  1.89,
+                                                              "roll_limit_deg":  12.69,
+                                                              "assignment":  "🟢 北岸雙沉箱主泊位",
+                                                              "speed_rule":  "巡航 ≤ 13.5 kts (進港 ≤ 12.0 kts)"
+                                                          },
+                                                          {
+                                                              "name":  "東洋銘珠號",
+                                                              "role":  "Tier-1 穿浪雙體",
+                                                              "loa_m":  26.5,
+                                                              "gt":  82.0,
+                                                              "pax_max":  94,
+                                                              "draft_actual_m":  1.45,
+                                                              "hs_limit_m":  1.08,
+                                                              "vmax_south_kts":  8.0,
+                                                              "ukc_m":  3.0,
+                                                              "t_roll_s":  2.5,
+                                                              "daf":  1.2,
+                                                              "roll_north_deg":  1.04,
+                                                              "roll_south_deg":  1.87,
+                                                              "roll_limit_deg":  10.0,
+                                                              "assignment":  "🟢 北岸雙沉箱主泊位",
+                                                              "speed_rule":  "常規 ≤ 12.0 kts"
+                                                          },
+                                                          {
+                                                              "name":  "超級星3號",
+                                                              "role":  "Tier-1 大型抗浪",
+                                                              "loa_m":  25.8,
+                                                              "gt":  78.0,
+                                                              "pax_max":  90,
+                                                              "draft_actual_m":  1.92,
+                                                              "hs_limit_m":  0.92,
+                                                              "vmax_south_kts":  0.0,
+                                                              "ukc_m":  2.46,
+                                                              "t_roll_s":  4.88,
+                                                              "daf":  2.8,
+                                                              "roll_north_deg":  2.43,
+                                                              "roll_south_deg":  4.37,
+                                                              "roll_limit_deg":  10.0,
+                                                              "assignment":  "🟢 北岸雙沉箱主泊位",
+                                                              "speed_rule":  "常規 ≤ 12.0 kts"
+                                                          },
+                                                          {
+                                                              "name":  "凱鯨號",
+                                                              "role":  "Tier-1 大型抗浪",
+                                                              "loa_m":  25.5,
+                                                              "gt":  72.0,
+                                                              "pax_max":  94,
+                                                              "draft_actual_m":  1.87,
+                                                              "hs_limit_m":  0.88,
+                                                              "vmax_south_kts":  1.8,
+                                                              "ukc_m":  2.51,
+                                                              "t_roll_s":  4.86,
+                                                              "daf":  2.77,
+                                                              "roll_north_deg":  2.41,
+                                                              "roll_south_deg":  4.32,
+                                                              "roll_limit_deg":  10.0,
+                                                              "assignment":  "🟢 北岸雙沉箱主泊位",
+                                                              "speed_rule":  "常規 ≤ 12.0 kts"
+                                                          },
+                                                          {
+                                                              "name":  "華棋168號",
+                                                              "role":  "Tier-1 中大型船",
+                                                              "loa_m":  25.2,
+                                                              "gt":  68.0,
+                                                              "pax_max":  90,
+                                                              "draft_actual_m":  1.83,
+                                                              "hs_limit_m":  0.85,
+                                                              "vmax_south_kts":  3.1,
+                                                              "ukc_m":  2.56,
+                                                              "t_roll_s":  4.97,
+                                                              "daf":  3.05,
+                                                              "roll_north_deg":  2.65,
+                                                              "roll_south_deg":  4.76,
+                                                              "roll_limit_deg":  9.5,
+                                                              "assignment":  "🟢 北岸雙沉箱主泊位",
+                                                              "speed_rule":  "常規 ≤ 12.0 kts"
+                                                          },
+                                                          {
+                                                              "name":  "蘭鯨號",
+                                                              "role":  "Tier-1 中大型船",
+                                                              "loa_m":  25.0,
+                                                              "gt":  65.0,
+                                                              "pax_max":  94,
+                                                              "draft_actual_m":  1.79,
+                                                              "hs_limit_m":  0.84,
+                                                              "vmax_south_kts":  4.0,
+                                                              "ukc_m":  2.6,
+                                                              "t_roll_s":  4.93,
+                                                              "daf":  2.97,
+                                                              "roll_north_deg":  2.58,
+                                                              "roll_south_deg":  4.64,
+                                                              "roll_limit_deg":  9.5,
+                                                              "assignment":  "🟢 北岸雙沉箱主泊位",
+                                                              "speed_rule":  "常規 ≤ 12.0 kts"
+                                                          },
+                                                          {
+                                                              "name":  "北極星號",
+                                                              "role":  "Tier-2 計畫標準船",
+                                                              "loa_m":  25.0,
+                                                              "gt":  49.5,
+                                                              "pax_max":  94,
+                                                              "draft_actual_m":  1.59,
+                                                              "hs_limit_m":  0.75,
+                                                              "vmax_south_kts":  7.1,
+                                                              "ukc_m":  2.81,
+                                                              "t_roll_s":  4.67,
+                                                              "daf":  2.54,
+                                                              "roll_north_deg":  2.21,
+                                                              "roll_south_deg":  3.96,
+                                                              "roll_limit_deg":  9.0,
+                                                              "assignment":  "🟢 北岸雙沉箱主泊位",
+                                                              "speed_rule":  "常規 ≤ 12.0 kts"
+                                                          },
+                                                          {
+                                                              "name":  "宏棋號",
+                                                              "role":  "Tier-2 計畫標準船",
+                                                              "loa_m":  24.8,
+                                                              "gt":  49.0,
+                                                              "pax_max":  94,
+                                                              "draft_actual_m":  1.58,
+                                                              "hs_limit_m":  0.74,
+                                                              "vmax_south_kts":  7.2,
+                                                              "ukc_m":  2.82,
+                                                              "t_roll_s":  4.66,
+                                                              "daf":  2.52,
+                                                              "roll_north_deg":  2.19,
+                                                              "roll_south_deg":  3.93,
+                                                              "roll_limit_deg":  9.0,
+                                                              "assignment":  "🟢 北岸雙沉箱主泊位",
+                                                              "speed_rule":  "常規 ≤ 12.0 kts"
+                                                          },
+                                                          {
+                                                              "name":  "龜山朝日號",
+                                                              "role":  "Tier-2 計畫標準船",
+                                                              "loa_m":  24.6,
+                                                              "gt":  48.0,
+                                                              "pax_max":  87,
+                                                              "draft_actual_m":  1.56,
+                                                              "hs_limit_m":  0.74,
+                                                              "vmax_south_kts":  7.5,
+                                                              "ukc_m":  2.85,
+                                                              "t_roll_s":  4.69,
+                                                              "daf":  2.57,
+                                                              "roll_north_deg":  2.23,
+                                                              "roll_south_deg":  4.01,
+                                                              "roll_limit_deg":  9.0,
+                                                              "assignment":  "🟢 北岸雙沉箱主泊位",
+                                                              "speed_rule":  "常規 ≤ 12.0 kts"
+                                                          },
+                                                          {
+                                                              "name":  "朝日2號",
+                                                              "role":  "Tier-2 計畫標準船(暫估)",
+                                                              "loa_m":  24.6,
+                                                              "gt":  48.0,
+                                                              "pax_max":  84,
+                                                              "draft_actual_m":  1.56,
+                                                              "hs_limit_m":  0.74,
+                                                              "vmax_south_kts":  7.5,
+                                                              "ukc_m":  2.85,
+                                                              "t_roll_s":  4.69,
+                                                              "daf":  2.57,
+                                                              "roll_north_deg":  2.23,
+                                                              "roll_south_deg":  4.01,
+                                                              "roll_limit_deg":  9.0,
+                                                              "assignment":  "🟢 北岸雙沉箱主泊位",
+                                                              "speed_rule":  "常規 ≤ 12.0 kts"
+                                                          },
+                                                          {
+                                                              "name":  "新福豐168號",
+                                                              "role":  "Tier-2 計畫標準船",
+                                                              "loa_m":  24.8,
+                                                              "gt":  48.5,
+                                                              "pax_max":  90,
+                                                              "draft_actual_m":  1.57,
+                                                              "hs_limit_m":  0.74,
+                                                              "vmax_south_kts":  7.4,
+                                                              "ukc_m":  2.84,
+                                                              "t_roll_s":  4.69,
+                                                              "daf":  2.57,
+                                                              "roll_north_deg":  2.23,
+                                                              "roll_south_deg":  4.01,
+                                                              "roll_limit_deg":  9.0,
+                                                              "assignment":  "🟢 北岸雙沉箱主泊位",
+                                                              "speed_rule":  "常規 ≤ 12.0 kts"
+                                                          },
+                                                          {
+                                                              "name":  "新福豐36號",
+                                                              "role":  "Tier-2 淺吃水組",
+                                                              "loa_m":  24.2,
+                                                              "gt":  46.5,
+                                                              "pax_max":  90,
+                                                              "draft_actual_m":  1.54,
+                                                              "hs_limit_m":  0.72,
+                                                              "vmax_south_kts":  7.8,
+                                                              "ukc_m":  2.87,
+                                                              "t_roll_s":  4.72,
+                                                              "daf":  2.62,
+                                                              "roll_north_deg":  2.28,
+                                                              "roll_south_deg":  4.09,
+                                                              "roll_limit_deg":  9.0,
+                                                              "assignment":  "🟢 北岸雙沉箱主泊位",
+                                                              "speed_rule":  "常規 ≤ 12.0 kts"
+                                                          },
+                                                          {
+                                                              "name":  "噶瑪蘭號",
+                                                              "role":  "Tier-3 輕巧淺水",
+                                                              "loa_m":  19.5,
+                                                              "gt":  28.0,
+                                                              "pax_max":  46,
+                                                              "draft_actual_m":  1.29,
+                                                              "hs_limit_m":  0.68,
+                                                              "vmax_south_kts":  8.0,
+                                                              "ukc_m":  3.13,
+                                                              "t_roll_s":  4.22,
+                                                              "daf":  1.99,
+                                                              "roll_north_deg":  1.73,
+                                                              "roll_south_deg":  3.11,
+                                                              "roll_limit_deg":  8.5,
+                                                              "assignment":  "🟢 北岸雙沉箱主泊位",
+                                                              "speed_rule":  "常規 ≤ 12.0 kts"
+                                                          },
+                                                          {
+                                                              "name":  "烏石傳奇號",
+                                                              "role":  "Tier-3 輕巧淺水",
+                                                              "loa_m":  18.8,
+                                                              "gt":  26.5,
+                                                              "pax_max":  43,
+                                                              "draft_actual_m":  1.25,
+                                                              "hs_limit_m":  0.66,
+                                                              "vmax_south_kts":  8.0,
+                                                              "ukc_m":  3.18,
+                                                              "t_roll_s":  4.15,
+                                                              "daf":  1.93,
+                                                              "roll_north_deg":  1.68,
+                                                              "roll_south_deg":  3.01,
+                                                              "roll_limit_deg":  8.5,
+                                                              "assignment":  "🟢 北岸雙沉箱主泊位",
+                                                              "speed_rule":  "常規 ≤ 12.0 kts"
+                                                          }
+                                                      ]
+                                },
+    "predictive_foresight":  {
+                                 "engine_version":  "GEM-V70.4-COASTAL-TWIN",
+                                 "data_source":  "LIVE_OPEN_METEO_MARINE_GRID",
+                                 "atmos_source":  "LIVE_OPEN_METEO_FORECAST_ATMOS",
+                                 "updated_at":  "2026-12-23 15:41:36 CST",
+                                 "upstream_sentinels":  {
+                                                            "pengjiayu_95km":  {
+                                                                                   "hs_m":  1.4,
+                                                                                   "tp_s":  5.2,
+                                                                                   "arrival_lag_hr":  6.44,
+                                                                                   "eta_cst":  "22:08"
+                                                                               },
+                                                            "longdong_32km":  {
+                                                                                  "hs_m":  1.26,
+                                                                                  "tp_s":  4.8,
+                                                                                  "arrival_lag_hr":  2.37,
+                                                                                  "eta_cst":  "18:03"
+                                                                              }
+                                                        },
+                                 "forecast_72h_30min_scan":  [
+                                                                 {
+                                                                     "day_tag":  "D0 (今日)",
+                                                                     "date":  "12/23 (Wed)",
+                                                                     "gov_institutional":  "🔴 冬令+週三休島",
+                                                                     "max_hs_m":  1.4,
+                                                                     "max_tp_s":  6.0,
+                                                                     "max_hs_pier_m":  0.58,
+                                                                     "sato_max_ds_m":  0.53,
+                                                                     "max_gust_ms":  5.1,
+                                                                     "rain_day_mm":  1.5,
+                                                                     "long_wave_low_hs_watch":  false,
+                                                                     "am_window":  {
+                                                                                       "status":  "CAUTION",
+                                                                                       "hs_max_m":  1.34,
+                                                                                       "tp_max_s":  5.6,
+                                                                                       "hsp_max_m":  0.55,
+                                                                                       "fb_min_m":  0.21,
+                                                                                       "gust_max_ms":  3.8,
+                                                                                       "rain_sum_mm":  1.1,
+                                                                                       "sw_ang_max_deg":  176.0,
+                                                                                       "low_hs_tp12_watch":  false,
+                                                                                       "veto_tags":  [
+
+                                                                                                     ],
+                                                                                       "advisories":  [
+                                                                                                          "低乾舷(FB=0.21m)"
+                                                                                                      ]
+                                                                                   },
+                                                                     "pm_window":  {
+                                                                                       "status":  "OK",
+                                                                                       "hs_max_m":  1.4,
+                                                                                       "tp_max_s":  6.0,
+                                                                                       "hsp_max_m":  0.58,
+                                                                                       "fb_min_m":  0.9,
+                                                                                       "gust_max_ms":  5.1,
+                                                                                       "rain_sum_mm":  0.4,
+                                                                                       "sw_ang_max_deg":  121.0,
+                                                                                       "low_hs_tp12_watch":  false,
+                                                                                       "veto_tags":  [
+
+                                                                                                     ],
+                                                                                       "advisories":  [
+
+                                                                                                      ]
+                                                                                   },
+                                                                     "high_tide":  "08:30 (+1.76m)",
+                                                                     "high_tide_cd":  "08:30 (+1.76m)",
+                                                                     "milk_sea_peak":  "12:00",
+                                                                     "milk_sea_acid_peak":  "12:00",
+                                                                     "min_fb_north_m":  0.21,
+                                                                     "min_ukc_south_m":  1.66,
+                                                                     "gem_physics_verdict":  "⏱️ Q3 晨間延後開窗",
+                                                                     "window_directive":  "清晨高潮低乾舷 (08:30)，延至 11:00 復檢後開放"
+                                                                 },
+                                                                 {
+                                                                     "day_tag":  "D+1",
+                                                                     "date":  "12/24 (Thu)",
+                                                                     "gov_institutional":  "🔴 冬令休島期",
+                                                                     "max_hs_m":  1.5,
+                                                                     "max_tp_s":  6.3,
+                                                                     "max_hs_pier_m":  0.62,
+                                                                     "sato_max_ds_m":  0.59,
+                                                                     "max_gust_ms":  7.3,
+                                                                     "rain_day_mm":  4.8,
+                                                                     "long_wave_low_hs_watch":  false,
+                                                                     "am_window":  {
+                                                                                       "status":  "CAUTION",
+                                                                                       "hs_max_m":  1.5,
+                                                                                       "tp_max_s":  6.3,
+                                                                                       "hsp_max_m":  0.62,
+                                                                                       "fb_min_m":  0.08,
+                                                                                       "gust_max_ms":  5.0,
+                                                                                       "rain_sum_mm":  2.9,
+                                                                                       "sw_ang_max_deg":  52.0,
+                                                                                       "low_hs_tp12_watch":  false,
+                                                                                       "veto_tags":  [
+
+                                                                                                     ],
+                                                                                       "advisories":  [
+                                                                                                          "低乾舷(FB=0.08m)"
+                                                                                                      ]
+                                                                                   },
+                                                                     "pm_window":  {
+                                                                                       "status":  "OK",
+                                                                                       "hs_max_m":  1.5,
+                                                                                       "tp_max_s":  6.2,
+                                                                                       "hsp_max_m":  0.62,
+                                                                                       "fb_min_m":  0.6,
+                                                                                       "gust_max_ms":  7.3,
+                                                                                       "rain_sum_mm":  1.9,
+                                                                                       "sw_ang_max_deg":  49.0,
+                                                                                       "low_hs_tp12_watch":  false,
+                                                                                       "veto_tags":  [
+
+                                                                                                     ],
+                                                                                       "advisories":  [
+
+                                                                                                      ]
+                                                                                   },
+                                                                     "high_tide":  "09:30 (+1.75m)",
+                                                                     "high_tide_cd":  "09:30 (+1.75m)",
+                                                                     "milk_sea_peak":  "13:00",
+                                                                     "milk_sea_acid_peak":  "13:00",
+                                                                     "min_fb_north_m":  0.08,
+                                                                     "min_ukc_south_m":  1.67,
+                                                                     "gem_physics_verdict":  "⏱️ Q3 晨間延後開窗",
+                                                                     "window_directive":  "清晨高潮低乾舷 (09:30)，延至 11:00 復檢後開放"
+                                                                 },
+                                                                 {
+                                                                     "day_tag":  "D+2",
+                                                                     "date":  "12/25 (Fri)",
+                                                                     "gov_institutional":  "🔴 冬令休島期",
+                                                                     "max_hs_m":  1.96,
+                                                                     "max_tp_s":  7.0,
+                                                                     "max_hs_pier_m":  0.81,
+                                                                     "sato_max_ds_m":  0.86,
+                                                                     "max_gust_ms":  14.1,
+                                                                     "rain_day_mm":  2.1,
+                                                                     "long_wave_low_hs_watch":  false,
+                                                                     "am_window":  {
+                                                                                       "status":  "CAUTION",
+                                                                                       "hs_max_m":  1.78,
+                                                                                       "tp_max_s":  7.0,
+                                                                                       "hsp_max_m":  0.73,
+                                                                                       "fb_min_m":  0.05,
+                                                                                       "gust_max_ms":  8.6,
+                                                                                       "rain_sum_mm":  1.2,
+                                                                                       "sw_ang_max_deg":  137.0,
+                                                                                       "low_hs_tp12_watch":  false,
+                                                                                       "veto_tags":  [
+
+                                                                                                     ],
+                                                                                       "advisories":  [
+                                                                                                          "風湧交叉湧",
+                                                                                                          "低乾舷(FB=0.05m)"
+                                                                                                      ]
+                                                                                   },
+                                                                     "pm_window":  {
+                                                                                       "status":  "VETO",
+                                                                                       "hs_max_m":  1.96,
+                                                                                       "tp_max_s":  6.2,
+                                                                                       "hsp_max_m":  0.81,
+                                                                                       "fb_min_m":  0.36,
+                                                                                       "gust_max_ms":  14.1,
+                                                                                       "rain_sum_mm":  0.9,
+                                                                                       "sw_ang_max_deg":  103.0,
+                                                                                       "low_hs_tp12_watch":  false,
+                                                                                       "veto_tags":  [
+                                                                                                         "強陣風超標"
+                                                                                                     ],
+                                                                                       "advisories":  [
+                                                                                                          "風湧交叉湧",
+                                                                                                          "低乾舷(FB=0.36m)"
+                                                                                                      ]
+                                                                                   },
+                                                                     "high_tide":  "10:00 (+1.70m)",
+                                                                     "high_tide_cd":  "10:00 (+1.70m)",
+                                                                     "milk_sea_peak":  "13:30",
+                                                                     "milk_sea_acid_peak":  "13:30",
+                                                                     "min_fb_north_m":  0.05,
+                                                                     "min_ukc_south_m":  1.69,
+                                                                     "gem_physics_verdict":  "⏱️ Q3 午前可開／午後提早封島",
+                                                                     "window_directive":  "07:00–11:30 可開窗（11:20 止登）；午後[強陣風超標]"
+                                                                 },
+                                                                 {
+                                                                     "day_tag":  "D+3",
+                                                                     "date":  "12/26 (Sat)",
+                                                                     "gov_institutional":  "🔴 冬令休島期",
+                                                                     "max_hs_m":  2.2,
+                                                                     "max_tp_s":  7.6,
+                                                                     "max_hs_pier_m":  0.91,
+                                                                     "sato_max_ds_m":  1.03,
+                                                                     "max_gust_ms":  15.1,
+                                                                     "rain_day_mm":  1.1,
+                                                                     "long_wave_low_hs_watch":  false,
+                                                                     "am_window":  {
+                                                                                       "status":  "VETO",
+                                                                                       "hs_max_m":  2.2,
+                                                                                       "tp_max_s":  7.2,
+                                                                                       "hsp_max_m":  0.91,
+                                                                                       "fb_min_m":  -0.35,
+                                                                                       "gust_max_ms":  12.9,
+                                                                                       "rain_sum_mm":  0.4,
+                                                                                       "sw_ang_max_deg":  72.0,
+                                                                                       "low_hs_tp12_watch":  false,
+                                                                                       "veto_tags":  [
+                                                                                                         "預估漫頂(FB=-0.13m)",
+                                                                                                         "預估漫頂(FB=-0.24m)",
+                                                                                                         "預估漫頂(FB=-0.31m)",
+                                                                                                         "強陣風超標",
+                                                                                                         "預估漫頂(FB=-0.35m)",
+                                                                                                         "預估漫頂(FB=-0.32m)"
+                                                                                                     ],
+                                                                                       "advisories":  [
+                                                                                                          "風湧交叉湧"
+                                                                                                      ]
+                                                                                   },
+                                                                     "pm_window":  {
+                                                                                       "status":  "VETO",
+                                                                                       "hs_max_m":  2.14,
+                                                                                       "tp_max_s":  7.6,
+                                                                                       "hsp_max_m":  0.88,
+                                                                                       "fb_min_m":  -0.27,
+                                                                                       "gust_max_ms":  15.1,
+                                                                                       "rain_sum_mm":  0.7,
+                                                                                       "sw_ang_max_deg":  59.0,
+                                                                                       "low_hs_tp12_watch":  false,
+                                                                                       "veto_tags":  [
+                                                                                                         "預估漫頂(FB=-0.27m)",
+                                                                                                         "強陣風超標",
+                                                                                                         "預估漫頂(FB=-0.18m)",
+                                                                                                         "預估漫頂(FB=-0.09m)"
+                                                                                                     ],
+                                                                                       "advisories":  [
+
+                                                                                                      ]
+                                                                                   },
+                                                                     "high_tide":  "10:30 (+1.61m)",
+                                                                     "high_tide_cd":  "10:30 (+1.61m)",
+                                                                     "milk_sea_peak":  "14:00",
+                                                                     "milk_sea_acid_peak":  "14:00",
+                                                                     "min_fb_north_m":  -0.35,
+                                                                     "min_ukc_south_m":  1.72,
+                                                                     "gem_physics_verdict":  "🔴 0.0% 物理 VETO 熔斷",
+                                                                     "window_directive":  "全日時段警戒：AM[預估漫頂(FB=-0.13m),預估漫頂(FB=-0.24m)] / PM[預估漫頂(FB=-0.27m),強陣風超標]"
+                                                                 },
+                                                                 {
+                                                                     "day_tag":  "D+4",
+                                                                     "date":  "12/27 (Sun)",
+                                                                     "gov_institutional":  "🔴 冬令休島期",
+                                                                     "max_hs_m":  1.8,
+                                                                     "max_tp_s":  7.2,
+                                                                     "max_hs_pier_m":  0.74,
+                                                                     "sato_max_ds_m":  0.77,
+                                                                     "max_gust_ms":  11.0,
+                                                                     "rain_day_mm":  0.0,
+                                                                     "long_wave_low_hs_watch":  false,
+                                                                     "am_window":  {
+                                                                                       "status":  "VETO",
+                                                                                       "hs_max_m":  1.8,
+                                                                                       "tp_max_s":  7.2,
+                                                                                       "hsp_max_m":  0.74,
+                                                                                       "fb_min_m":  -0.09,
+                                                                                       "gust_max_ms":  11.0,
+                                                                                       "rain_sum_mm":  0.0,
+                                                                                       "sw_ang_max_deg":  65.0,
+                                                                                       "low_hs_tp12_watch":  false,
+                                                                                       "veto_tags":  [
+                                                                                                         "預估漫頂(FB=-0.02m)",
+                                                                                                         "預估漫頂(FB=-0.07m)",
+                                                                                                         "預估漫頂(FB=-0.09m)"
+                                                                                                     ],
+                                                                                       "advisories":  [
+                                                                                                          "風湧交叉湧"
+                                                                                                      ]
+                                                                                   },
+                                                                     "pm_window":  {
+                                                                                       "status":  "VETO",
+                                                                                       "hs_max_m":  1.62,
+                                                                                       "tp_max_s":  6.9,
+                                                                                       "hsp_max_m":  0.67,
+                                                                                       "fb_min_m":  -0.07,
+                                                                                       "gust_max_ms":  9.8,
+                                                                                       "rain_sum_mm":  0.0,
+                                                                                       "sw_ang_max_deg":  57.0,
+                                                                                       "low_hs_tp12_watch":  false,
+                                                                                       "veto_tags":  [
+                                                                                                         "預估漫頂(FB=-0.07m)",
+                                                                                                         "預估漫頂(FB=-0.03m)"
+                                                                                                     ],
+                                                                                       "advisories":  [
+
+                                                                                                      ]
+                                                                                   },
+                                                                     "high_tide":  "11:30 (+1.52m)",
+                                                                     "high_tide_cd":  "11:30 (+1.52m)",
+                                                                     "milk_sea_peak":  "15:00",
+                                                                     "milk_sea_acid_peak":  "15:00",
+                                                                     "min_fb_north_m":  -0.09,
+                                                                     "min_ukc_south_m":  1.67,
+                                                                     "gem_physics_verdict":  "🔴 0.0% 物理 VETO 熔斷",
+                                                                     "window_directive":  "全日時段警戒：AM[預估漫頂(FB=-0.02m),預估漫頂(FB=-0.07m)] / PM[預估漫頂(FB=-0.07m),預估漫頂(FB=-0.03m)]"
+                                                                 },
+                                                                 {
+                                                                     "day_tag":  "D+5",
+                                                                     "date":  "12/28 (Mon)",
+                                                                     "gov_institutional":  "🔴 冬令休島期",
+                                                                     "max_hs_m":  1.02,
+                                                                     "max_tp_s":  6.5,
+                                                                     "max_hs_pier_m":  0.42,
+                                                                     "sato_max_ds_m":  0.05,
+                                                                     "max_gust_ms":  11.7,
+                                                                     "rain_day_mm":  0.0,
+                                                                     "long_wave_low_hs_watch":  false,
+                                                                     "am_window":  {
+                                                                                       "status":  "OK",
+                                                                                       "hs_max_m":  1.02,
+                                                                                       "tp_max_s":  5.7,
+                                                                                       "hsp_max_m":  0.42,
+                                                                                       "fb_min_m":  0.56,
+                                                                                       "gust_max_ms":  7.6,
+                                                                                       "rain_sum_mm":  0.0,
+                                                                                       "sw_ang_max_deg":  178.0,
+                                                                                       "low_hs_tp12_watch":  false,
+                                                                                       "veto_tags":  [
+
+                                                                                                     ],
+                                                                                       "advisories":  [
+
+                                                                                                      ]
+                                                                                   },
+                                                                     "pm_window":  {
+                                                                                       "status":  "CAUTION",
+                                                                                       "hs_max_m":  0.88,
+                                                                                       "tp_max_s":  6.5,
+                                                                                       "hsp_max_m":  0.36,
+                                                                                       "fb_min_m":  0.51,
+                                                                                       "gust_max_ms":  11.7,
+                                                                                       "rain_sum_mm":  0.0,
+                                                                                       "sw_ang_max_deg":  110.0,
+                                                                                       "low_hs_tp12_watch":  false,
+                                                                                       "veto_tags":  [
+
+                                                                                                     ],
+                                                                                       "advisories":  [
+                                                                                                          "風湧交叉湧"
+                                                                                                      ]
+                                                                                   },
+                                                                     "high_tide":  "12:30 (+1.43m)",
+                                                                     "high_tide_cd":  "12:30 (+1.43m)",
+                                                                     "milk_sea_peak":  "16:00",
+                                                                     "milk_sea_acid_peak":  "16:00",
+                                                                     "min_fb_north_m":  0.51,
+                                                                     "min_ukc_south_m":  1.61,
+                                                                     "gem_physics_verdict":  "🟢 100.0% Q1 物理穩態",
+                                                                     "window_directive":  "07:00–17:00 安全 (滿潮 12:30 η=+1.43m)｜留意：風湧交叉湧"
+                                                                 },
+                                                                 {
+                                                                     "day_tag":  "D+6",
+                                                                     "date":  "12/29 (Tue)",
+                                                                     "gov_institutional":  "🔴 冬令休島期",
+                                                                     "max_hs_m":  0.66,
+                                                                     "max_tp_s":  7.4,
+                                                                     "max_hs_pier_m":  0.27,
+                                                                     "sato_max_ds_m":  0.05,
+                                                                     "max_gust_ms":  5.9,
+                                                                     "rain_day_mm":  0.0,
+                                                                     "long_wave_low_hs_watch":  false,
+                                                                     "am_window":  {
+                                                                                       "status":  "OK",
+                                                                                       "hs_max_m":  0.66,
+                                                                                       "tp_max_s":  7.4,
+                                                                                       "hsp_max_m":  0.27,
+                                                                                       "fb_min_m":  0.85,
+                                                                                       "gust_max_ms":  4.8,
+                                                                                       "rain_sum_mm":  0.0,
+                                                                                       "sw_ang_max_deg":  120.0,
+                                                                                       "low_hs_tp12_watch":  false,
+                                                                                       "veto_tags":  [
+
+                                                                                                     ],
+                                                                                       "advisories":  [
+
+                                                                                                      ]
+                                                                                   },
+                                                                     "pm_window":  {
+                                                                                       "status":  "OK",
+                                                                                       "hs_max_m":  0.66,
+                                                                                       "tp_max_s":  6.8,
+                                                                                       "hsp_max_m":  0.27,
+                                                                                       "fb_min_m":  0.66,
+                                                                                       "gust_max_ms":  5.9,
+                                                                                       "rain_sum_mm":  0.0,
+                                                                                       "sw_ang_max_deg":  56.0,
+                                                                                       "low_hs_tp12_watch":  false,
+                                                                                       "veto_tags":  [
+
+                                                                                                     ],
+                                                                                       "advisories":  [
+
+                                                                                                      ]
+                                                                                   },
+                                                                     "high_tide":  "13:30 (+1.36m)",
+                                                                     "high_tide_cd":  "13:30 (+1.36m)",
+                                                                     "milk_sea_peak":  "17:00",
+                                                                     "milk_sea_acid_peak":  "17:00",
+                                                                     "min_fb_north_m":  0.66,
+                                                                     "min_ukc_south_m":  1.69,
+                                                                     "gem_physics_verdict":  "🟢 100.0% Q1 物理穩態",
+                                                                     "window_directive":  "07:00–17:00 安全 (滿潮 13:30 η=+1.36m)"
+                                                                 }
+                                                             ]
+                             },
+    "spec_self_audit":  {
+                            "audited_at":  "2026-12-23 15:41:36 CST",
+                            "spec_version":  "GEM-V70.4-COASTAL-TWIN × v9.0",
+                            "score":  "10/10",
+                            "all_passed":  true,
+                            "items":  [
+                                          {
+                                              "check":  "1. 五福號契約參數與螺槳吃水鎖定",
+                                              "status":  "✅ PASS",
+                                              "detail":  "GT=19.86, 吃水=1.5m, 限速\u003c=13.5kts"
+                                          },
+                                          {
+                                              "check":  "2. 北岸#1389鋼桁架引橋脈衝聯鎖",
+                                              "status":  "✅ PASS",
+                                              "detail":  "強制每批 \u003c= 50 人 (共 8 批，間隔 90s，嚴禁 \u003e54 人同時上橋)"
+                                          },
+                                          {
+                                              "check":  "3. 四層物理 Hard VETO 與長浪雙門檻",
+                                              "status":  "✅ PASS",
+                                              "detail":  "Hs\u003c=1.13 / Tp\u003c12s / 46708A(1.5m\u00268s) / Weff\u003c=10.17 / UKC\u003e=1.5 / FB\u003e=0.5"
+                                          },
+                                          {
+                                              "check":  "4. 蔡氏6小時瘋狗浪監測啟動",
+                                              "status":  "✅ PASS",
+                                              "detail":  "6h成長倍率=1.05x"
+                                          },
+                                          {
+                                              "check":  "5. 佐藤昭二(Dm=70mm)礫石漂砂解算",
+                                              "status":  "✅ PASS",
+                                              "detail":  "ds=0.52m / dg=0.05m"
+                                          },
+                                          {
+                                              "check":  "6. 南岸災損鎖與14船分派零洩漏",
+                                              "status":  "✅ PASS",
+                                              "detail":  "總船數=14 / 南岸鎖=True -\u003e 南岸分派=0"
+                                          },
+                                          {
+                                              "check":  "7. 郭氏熱泉滿潮+3.5h強酸戒護圈",
+                                              "status":  "✅ PASS",
+                                              "detail":  "戒護外推=200m"
+                                          },
+                                          {
+                                              "check":  "8. TDX探針錨定與SSOT九大模組",
+                                              "status":  "✅ PASS",
+                                              "detail":  "全數齊備"
+                                          },
+                                          {
+                                              "check":  "9. 舊版標籤淨化檢核",
+                                              "status":  "✅ PASS",
+                                              "detail":  "零舊版殘留"
+                                          },
+                                          {
+                                              "check":  "10. 14D YZ-RL 參數邊界與校準標記",
+                                              "status":  "✅ PASS",
+                                              "detail":  "參數合法｜盲測待重跑(停用預設96.8%)｜Kd_base=0.462, E_crit=1.395"
+                                          }
+                                      ]
+                        },
+    "cctv_vision_assimilation":  {
+                                     "buffer_count":  30,
+                                     "push_trigger":  "DISTILLED_LAW_CONF_85_PLUS",
+                                     "updated_at":  "2026-12-23 16:06:00 CST",
+                                     "distilled_law_summary":  {
+                                                                   "hs_north_mean_m":  0.25,
+                                                                   "hs_south_mean_m":  0.25,
+                                                                   "sample_count":  30,
+                                                                   "law_confidence_pct":  99.2,
+                                                                   "hs_north_max_m":  0.25
+                                                               },
+                                     "buffer_progress":  "30 / 30",
+                                     "last_push_time":  "2026-12-23 15:35:39 CST",
+                                     "north":  {
+                                                   "status":  "ONLINE_NATIVE_PS1",
+                                                   "hs_vision_m":  0.25,
+                                                   "whitecap_pct":  0,
+                                                   "active_channel":  "R0-C0"
+                                               },
+                                     "law_confidence_pct":  99.2,
+                                     "window_count":  4,
+                                     "engine":  "Windows-Native-PowerShell-OptV2",
+                                     "sync_state":  "PUSHING_TO_GITHUB",
+                                     "total_samples":  7253,
+                                     "south":  {
+                                                   "status":  "ONLINE_NATIVE_PS1",
+                                                   "hs_vision_m":  0.25,
+                                                   "whitecap_pct":  0,
+                                                   "active_channel":  "R-C"
+                                               }
+                                 }
 }
