@@ -24,7 +24,7 @@
 1. 維持既有 5 條硬紅線橫尺不隱藏，新增複合海氣象膠囊（陣風、時窗雨量、風湧夾角、低波高長湧觀察、航港局 MPB 通阻）與 7 日 `AM`/`PM` 半日開窗速覽條。
 2. MarineTraffic HUD 上方橫幅明標「TDX `v3/Ship` 航港局通阻 · 水文推演備援（即時 AIS 船位請看下方 MarineTraffic `416017708` / `DUNG BEI JIAU WU FU`）」。
 
-- **自動稽核閘門**：`PASS` | errors=`0` warns=`0` | engine_sha256=`6651908d7947`
+- **自動稽核閘門**：`PASS` | errors=`0` warns=`0` | engine_sha256=`60001eed93ae`
 
 ## 5. v9.2 灰區海陸生命線與結構健康聯鎖
 1. **113 年退縮率蒸餾**：剔除 `MASK_NON_PHYSICAL`，以連續退縮率 $1 - (\text{實登}/\text{預約})$ 與半日封島樣本執行 $3\times/2\times$ PER 校準。
