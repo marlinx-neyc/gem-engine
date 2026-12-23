@@ -2819,3 +2819,39 @@ def apply_hs_slope_and_cross_prealert(
         "adjusted_kd_eff": adj_kd,
         "active": total_boost > 0.0,
     }
+
+
+# 三大報班群組核定載客數基準（來源：龜山島營運聯絡表）
+FLEET_CAPACITY_MAP: Dict[str, int] = {
+    # 頭城區漁會彙整群
+    "龜山朝日": 87, "朝日2號": 84, "宏棋號": 94, "超級星": 90, "北極星號": 94, "新福豐168號": 90,
+    # 蘭鯨/凱鯨/華棋群
+    "蘭鯨號": 94, "華棋號": 90, "凱鯨號": 94,
+    # 自主報班群（含 2 艘耐浪較低小船）
+    "新福豐36號": 90, "東洋銘珠": 94, "噶瑪蘭": 46, "烏石傳奇": 43,
+}
+
+
+def compute_weighted_fleet_suspension_ratio(
+    suspended_vessels: List[str],
+    capacity_map: Dict[str, int] = FLEET_CAPACITY_MAP,
+) -> Dict[str, Any]:
+    """
+    依核定載客數加權計算烏石港船隊共識停航率，
+    避免小型船（如噶瑪蘭 46 人、烏石傳奇 43 人）先行停航時誤觸 70% 熔斷。
+    """
+    total_cap = sum(capacity_map.values())
+    if total_cap <= 0:
+        return {"weighted_ratio": 0.0, "count_ratio": 0.0, "suspended_cap": 0, "total_cap": 0, "veto_triggered": False}
+    seen = {str(v).strip() for v in (suspended_vessels or []) if str(v).strip() in capacity_map}
+    suspended_cap = sum(capacity_map[v] for v in seen)
+    w_ratio = round(suspended_cap / total_cap, 4)
+    c_ratio = round(len(seen) / len(capacity_map), 4)
+    return {
+        "weighted_ratio": w_ratio,
+        "count_ratio": c_ratio,
+        "suspended_cap": suspended_cap,
+        "total_cap": total_cap,
+        "suspended_vessels": sorted(seen),
+        "veto_triggered": w_ratio >= 0.70,
+    }
