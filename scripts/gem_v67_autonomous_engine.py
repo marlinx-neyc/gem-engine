@@ -2947,3 +2947,13 @@ def evaluate_401_heat_tier(
     if t >= 30.0 and rh >= 65.0:
         return {"tier": "LEVEL_1_MODERATE", "advisory": f"中度熱負荷提示(T={t:.1f}°C, RH={rh:.0f}%)：提醒補水並量力而行"}
     return {"tier": "LEVEL_0_NORMAL", "advisory": "溫濕度正常"}
+
+
+# === v9.2.9 Addon ===
+NORTH_PIER_COORD = (24.843727, 121.943732)
+SOUTH_PIER_COORD = (24.840441, 121.939794)
+PATROL_VESSEL_ALIASES = ['東北角五福號', 'DUNG BEI JIAU WU FU', '東北角龜山號', '龜山號']
+GUST_FACTOR_TRIGGER = 1.45
+PRESSURE_DROP_3H_TRIGGER_HPA = -1.5
+WAVE_DIR_SHIFT_3H_TRIGGER_DEG = 35.0
+TIDE_RATE_STRONG_MPH = 0.35
