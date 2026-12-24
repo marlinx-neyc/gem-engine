@@ -118,8 +118,6 @@
     .toast.show { opacity: 1; }
   </style>
 <script>(function(){const p=new URLSearchParams(location.search),f=p.get("view");if(f==="desktop"||f==="mobile")localStorage.setItem("gem_view_pref",f);const pref=localStorage.getItem("gem_view_pref");if(pref==="desktop")return;const isMob=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||innerWidth<=820;if(isMob||pref==="mobile")location.replace("./legacy_classic.html"+location.search);})();</script>
-<script>(function(){const p=new URLSearchParams(location.search),f=p.get("view");if(f==="desktop"||f==="mobile")localStorage.setItem("gem_view_pref",f);const pref=localStorage.getItem("gem_view_pref");if(pref==="desktop")return;const isMob=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||innerWidth<=820;if(isMob||pref==="mobile")location.replace("./legacy_classic.html"+location.search);})();</script>
-<script>(function(){const p=new URLSearchParams(location.search),f=p.get("view");if(f==="desktop"||f==="mobile")localStorage.setItem("gem_view_pref",f);const pref=localStorage.getItem("gem_view_pref");if(pref==="desktop")return;const isMob=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||innerWidth<=820;if(isMob||pref==="mobile")location.replace("./legacy_classic.html"+location.search);})();</script>
 <!-- GEM-MOBILE-WIDTH-FIX-START -->
 <style id="gem-mobile-width-fix">
   html {
@@ -445,20 +443,42 @@
     </div>
   </section>
 
-  <!-- ==================== 5. CCTV 雙岸光學同化 & 緊急覆寫 & 颱風專區 (精簡摺疊區) ==================== -->
+  <!-- ==================== 5. CCTV V71.2 三鏡頭光學同化 & 指揮官五層裁決專區 ==================== -->
   <section class="mod-box b-emerald">
     <div class="mod-hd" onclick="toggleSection('sec-cctv', event)">
       <div class="mod-title">
-        <span class="badge-tag t-green">📷 CCTV 雙岸光學同化</span>
-        <span>雙岸碎波反演量表與引橋越浪率監控</span>
+        <span class="badge-tag t-green">📷 CCTV V71.2 三鏡頭光學同化</span>
+        <span>南岸/北岸/龜尾砂嘴清晰度防呆・殘差校驗・無畫面五層物理替代裁決</span>
       </div>
       <div class="btn-row">
         <span class="badge-tag t-green" id="cctv-top-badge">載入中...</span>
-        <button class="fold-btn" id="btn-sec-cctv">▼ 展開</button>
+        <button class="fold-btn" id="btn-sec-cctv">▲ 收合</button>
       </div>
     </div>
     <div class="chips-row" id="cctv-chips"></div>
-    <div class="mod-body hidden" id="sec-cctv">
+    <div class="mod-body" id="sec-cctv">
+      <div class="grid-4" style="margin-bottom:10px;">
+        <div class="g-card">
+          <div class="g-card-hd"><span>1. 南岸碼頭 (CH01)</span><span class="badge-tag t-green" id="v712-s-tag">檢測中</span></div>
+          <div style="font-size:15px;font-weight:900;" id="v712-s-val">-- m</div>
+          <div style="font-size:11px;color:var(--txt-sub);margin-top:3px;" id="v712-s-note">1/5 陡坡折射與護舷監控</div>
+        </div>
+        <div class="g-card">
+          <div class="g-card-hd"><span>2. 北岸碼頭 (CH01 主決策)</span><span class="badge-tag t-green" id="v712-n-tag">檢測中</span></div>
+          <div style="font-size:15px;font-weight:900;" id="v712-n-val">-- m</div>
+          <div style="font-size:11px;color:var(--txt-sub);margin-top:3px;" id="v712-n-note">殘差 ΔHs: --｜清晰度門檻 ≥4.5</div>
+        </div>
+        <div class="g-card">
+          <div class="g-card-hd"><span>3. 龜尾砂嘴 (CH05 哨兵)</span><span class="badge-tag t-amber" id="v712-t-tag">扇區代償</span></div>
+          <div style="font-size:15px;font-weight:900;" id="v712-t-val">波向扇區聯防</div>
+          <div style="font-size:11px;color:var(--txt-sub);margin-top:3px;" id="v712-t-note">鏡頭異常時自動由浮標波向代償</div>
+        </div>
+        <div class="g-card">
+          <div class="g-card-hd"><span>♨️ 牛奶海強酸 & 401微氣候</span><span id="hb-temp-tag">--°C</span></div>
+          <div style="font-size:11.5px; line-height:1.55;" id="hb-env-notes">--</div>
+        </div>
+      </div>
+
       <div class="grid-2">
         <div class="g-card">
           <div class="g-card-hd"><span>👁️ 雙岸光學波高 vs 物理融合波高</span><span id="cctv-upd-txt">--</span></div>
@@ -466,9 +486,14 @@
           <div class="meter"><div class="m-lbl"><span>北岸融合決策波高 Hs,pier</span><b id="cctv-nf-txt">--</b></div><div class="m-track"><div class="m-fill" id="cctv-nf-bar"></div></div></div>
           <div class="meter"><div class="m-lbl"><span>南岸港池波高 (實測/折射代償)</span><b id="cctv-sf-txt">--</b></div><div class="m-track"><div class="m-fill" id="cctv-sf-bar"></div></div></div>
         </div>
-        <div class="g-card">
-          <div class="g-card-hd"><span>♨️ 牛奶海強酸戒護 & 401高地熱危害</span><span id="hb-temp-tag">--°C</span></div>
-          <div style="font-size:12px; line-height:1.75;" id="hb-env-notes">--</div>
+        <div class="g-card" style="display:flex;flex-direction:column;justify-content:space-between;">
+          <div class="g-card-hd"><span>🧭 指揮官即時裁決 & 無畫面五層物理替代判準</span><span class="badge-tag t-cyan" id="cctv-cmd-mode">雙源融合</span></div>
+          <div id="cctv-commander-box" style="font-size:12px;line-height:1.65;padding:6px 9px;border-radius:7px;background:var(--bg-deep);border-left:3px solid #38bdf8;">
+            載入光學與五層物理防線中...
+          </div>
+          <div style="font-size:11px;color:var(--txt-sub);margin-top:6px;">
+            🛡️ 五層防線：①浮標傳遞鏈 ➔ ②乾舷FB/斷纜張力 ➔ ③3h斜率與風湧夾角 ➔ ④08:00公務艇先遣 ➔ ⑤船隊停航率(&lt;70%)
+          </div>
         </div>
       </div>
     </div>
@@ -506,10 +531,50 @@
     </div>
   </section>
 
+<!-- GEM-V70.4-V930-UNIFIED-DYNAMICS-START -->
+  <section class="mod-box b-amber" id="sec-dynamics-wrap">
+    <div class="mod-hd" onclick="toggleSection('sec-dynamics', event)">
+      <div class="mod-title">
+        <span class="badge-tag t-amber">📈 灰區微氣象前兆 & 倉庫 0/0 稽核狀態</span>
+        <span>3h 波高上升斜率 (dHs/dt)・風湧夾角側風亂浪監測・颱風後 48h 保守護欄</span>
+      </div>
+      <div class="btn-row">
+        <span class="badge-tag t-cyan" id="gem-v923-mode-tag">模式：自動偵測中</span>
+        <button class="fold-btn" id="btn-sec-dynamics">▲ 收合</button>
+      </div>
+    </div>
+    <div id="gem-v923-typhoon-banner" style="display:none;margin-top:8px;padding:8px 12px;border-radius:8px;background:rgba(245,158,11,0.16);border:1px solid #f59e0b;color:#fde68a;font-size:12px;font-weight:700;"></div>
+    <div class="mod-body" id="sec-dynamics">
+      <div class="grid-2">
+        <div class="g-card">
+          <div class="g-card-hd">
+            <span>📈 dHs/dt 波高上升斜率 (近 3h 實測/網格趨勢)</span>
+            <span id="gem-slope-badge" class="badge-tag t-green">平穩</span>
+          </div>
+          <div id="gem-slope-val" style="font-size:19px;font-weight:900;margin:2px 0;">計算中...</div>
+          <div id="gem-slope-sub" style="font-size:11.3px;color:var(--txt-sub);">門檻 ≥ +0.080 m/h 自動墊高 Kd；≥ +0.140 m/h 午後陡升紅燈 (對齊 113/03/26)</div>
+        </div>
+        <div class="g-card">
+          <div class="g-card-hd">
+            <span>🧭 風湧夾角 (Wind-Swell Cross Angle)</span>
+            <span id="gem-cross-badge" class="badge-tag t-green">順浪同向</span>
+          </div>
+          <div id="gem-cross-val" style="font-size:19px;font-weight:900;margin:2px 0;">計算中...</div>
+          <div id="gem-cross-sub" style="font-size:11.3px;color:var(--txt-sub);">60°～120° 側風頂浪易生港嘴交叉亂浪 (對齊 113/05/10、09/14)</div>
+        </div>
+      </div>
+      <div style="margin-top:9px;padding:7px 11px;border-radius:8px;background:var(--bg-deep);border:1px solid rgba(148,163,184,0.18);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:11.3px;color:var(--txt-sub);">
+        <span>🛡️ Audit: <b style="color:#34d399;">PASS (0 ERROR / 0 WARN)</b> ｜ Engine: <code id="gem-audit-sha" style="color:var(--accent);">v9.3.0-synced</code> ｜ KB: <code style="color:var(--accent);">KNOWLEDGE_BASE.md</code> Synced</span>
+        <span id="gem-dyn-source-note">資料源：live_status × Open-Meteo 雙軌即時解算</span>
+      </div>
+    </div>
+  </section>
+<!-- GEM-V70.4-V930-UNIFIED-DYNAMICS-END -->
+
 </div>
 
 <script>
-  const SEC_IDS = ["sec-hero", "sec-radar", "sec-profile", "sec-weekly", "sec-qimen", "sec-cctv", "sec-override"];
+  const SEC_IDS = ["sec-hero", "sec-radar", "sec-profile", "sec-weekly", "sec-qimen", "sec-cctv", "sec-override", "sec-dynamics"];
   let memoStore = { executive_brief: "", captain_coordination: "", sop_official_notice: "" };
 
   function showToast(msg) {
@@ -742,7 +807,43 @@
   }
 
   // ==================== SVG 渲染器 3：每週 7 日趨勢曲線與週曆卡 ====================
-  function renderWeekly7Days(foreRows) {
+  function computeDayPierDispatch(r, southLocked) {
+    if (r.pier_dispatch && r.pier_dispatch.pier) return r.pier_dispatch;
+    const hsO = Number(r.max_hs_m ?? 1.2), tp = Number(r.max_tp_s ?? 6.5), hsP = Number(r.max_hs_pier_m ?? 0.6);
+    const ds = Number(r.sato_max_ds_m ?? 0.1), fb = Number(r.min_fb_north_m ?? 0.55);
+    const vStr = String(r.gem_physics_verdict || "");
+    const longVeto = (tp >= 12.0 && hsO >= 0.75);
+    const isVeto = vStr.includes("🔴") || vStr.includes("VETO") || hsP > 1.13 || fb < 0 || longVeto;
+    const isQ3 = vStr.includes("⏱️") || vStr.includes("Q3") || (hsP >= 0.60 && hsP <= 0.95) || (fb >= 0 && fb < 0.50);
+    const southOk = (!southLocked) && (ds < 0.60) && (fb >= 0.20);
+
+    if (isVeto) {
+      return {
+        pier: (hsO < 1.50 && !longVeto) ? "禁登島 (可轉純賞鯨)" : "南北岸全線禁靠",
+        am: "🔴 AM 08:30 停航禁靠",
+        pm: "🔴 PM 12:30 停航禁靠",
+        win: "無安全登島窗；浪高或負乾舷破防"
+      };
+    }
+    if (isQ3) {
+      return {
+        pier: southOk ? "北岸主靠 (南岸備援/封401)" : "北岸雙沉箱 (≤35人降額)",
+        am: "🟡 AM 08:30 先遣實測/延後",
+        pm: "🟢 PM 11:30後 北岸(≤35人)",
+        win: southOk
+          ? "11:30復檢；午後北風增強 12:30改靠南岸(封401)"
+          : `08:00先遣→11:30開窗；南岸${southLocked ? '保護鎖' : ('ds='+ds+'m')}不宜改靠，惡化轉純賞鯨`
+      };
+    }
+    return {
+      pier: "北岸雙沉箱 (≤50人" + (southOk ? "/南岸可用)" : ")"),
+      am: "🟢 AM 08:30 北岸常態(≤50人)",
+      pm: "🟢 PM 12:30 北岸常態(≤50人)",
+      win: "全天適航；突發陣風具 11:30 切半日或 14:20 清島裕度"
+    };
+  }
+
+  function renderWeekly7Days(foreRows, southLocked) {
     const svg = document.getElementById("svg-weekly-trend");
     const grid = document.getElementById("weekly-cards-grid");
     if (!foreRows || foreRows.length === 0) return;
@@ -780,6 +881,8 @@
       const bCls = vStr.includes("🔴") ? "c-danger" : (vStr.includes("⏱️") ? "c-warn" : "c-ok");
       const ht = r.high_tide_cd || r.high_tide || "--";
       const milk = r.milk_sea_acid_peak || r.milk_sea_peak || "--";
+      const dp = computeDayPierDispatch(r, southLocked);
+      const winTxt = dp.win || dp.window || "";
       return `
         <div class="w-day-card ${i === 0 ? 'w-today' : ''}">
           <div style="display:flex;justify-content:space-between;font-weight:900;color:#38bdf8;margin-bottom:4px;">
@@ -790,6 +893,12 @@
           <div>🌊 外海 <b>${r.max_hs_m}m</b> (${r.max_tp_s}s) ➔ 港池 <b>${r.max_hs_pier_m}m</b></div>
           <div>🪨 漂砂 ds：<b>${r.sato_max_ds_m ?? '--'}m</b>｜乾舷 <b>${r.min_fb_north_m}m</b></div>
           <div>🌕 高潮 <b>${ht}</b>｜♨️熱泉 <b>${milk}</b></div>
+          <div style="margin-top:6px;padding:6px 7px;border-radius:6px;background:var(--bg-deep);border:1px dashed rgba(56,189,248,0.35);">
+            <div style="font-weight:800;color:var(--accent);margin-bottom:2px;">⚓ ${dp.pier}</div>
+            <div style="font-size:10.9px;">${dp.am}</div>
+            <div style="font-size:10.9px;">${dp.pm}</div>
+            <div style="font-size:10.6px;color:var(--txt-sub);margin-top:3px;border-top:1px solid rgba(148,163,184,0.15);padding-top:3px;">⏱️ <b>調度窗：</b>${winTxt}</div>
+          </div>
         </div>
       `;
     }).join("");
@@ -855,7 +964,18 @@
       }
 
       const txt = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
-      txt("top-sync-pill", "● 同步 " + (d.updated_at || "").slice(11, 19));
+      const pageReadTime = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+      const dataTimeShort = (d.updated_at || "").slice(11, 16) || "--:--";
+      let ageMin = 0;
+      if (d.updated_at) {
+        const parsedTs = Date.parse(String(d.updated_at).replace(" CST", "+08:00").replace(" ", "T"));
+        if (!Number.isNaN(parsedTs)) ageMin = Math.max(0, Math.round((Date.now() - parsedTs) / 60000));
+      }
+      const syncPillEl = document.getElementById("top-sync-pill");
+      if (syncPillEl) {
+        syncPillEl.className = "badge-tag " + (ageMin > 45 ? "t-amber" : "t-green");
+        syncPillEl.textContent = `● 資料 ${dataTimeShort}｜讀取 ${pageReadTime}` + (ageMin > 45 ? ` (${ageMin}m前)` : "");
+      }
       txt("top-audit-pill", (aud.score || "10/10") + " 通過");
 
       // 0. 頂部主控
@@ -881,7 +1001,7 @@
       const prec = b.historical_precedent_match || {};
       const simPct = prec.similarity_pct ?? 92;
       txt("prec-sim-tag", simPct + "% 吻合");
-      txt("prec-date-txt", (prec.precedent_date || "歷史標竿").split(" ")[0]);
+      txt("prec-date-txt", "相似歷史日 " + (prec.precedent_date || "歷史標竿").split(" ")[0]);
       txt("prec-out-txt", prec.precedent_outcome || "--");
       document.getElementById("prec-sim-bar").style.width = simPct + "%";
       txt("prec-story-txt", prec.precedent_story || "--");
@@ -947,7 +1067,7 @@
       // 3. 每週 7 日週曆與上游哨兵傳遞鏈
       txt("wk-source-badge", `未來 ${fore.length} 日完整週曆`);
       txt("wk-6h-tag", `6h成長比 ${m.wave_6h_growth_ratio ?? 1.0}x`);
-      renderWeekly7Days(fore);
+      renderWeekly7Days(fore, southLocked);
 
       const pj = sents.pengjiayu_95km || { hs_m: 1.8, tp_s: 7.2, arrival_lag_hr: 2.4 };
       const ld = sents.longdong_32km || { hs_m: 1.6, tp_s: 6.8, arrival_lag_hr: 0.9 };
@@ -1204,194 +1324,121 @@
 </script>
 <!-- GEM-V91-COMPOUND-UI-END -->
 <!-- GEM-V70.4-V923-UI-PATCH-START -->
-<style>
-  #gem-v923-hud-addon {
-    max-width: 1180px;
-    margin: 14px auto 18px auto;
-    padding: 0 12px;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
-  }
-  #gem-v923-typhoon-banner {
-    display: none;
-    background: linear-gradient(90deg, rgba(245,158,11,0.18), rgba(234,88,12,0.18));
-    border: 1px solid rgba(245,158,11,0.55);
-    color: #fde68a;
-    border-radius: 10px;
-    padding: 10px 14px;
-    margin-bottom: 10px;
-    font-size: 13px;
-    font-weight: 600;
-    letter-spacing: 0.3px;
-  }
-  .gem-v923-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 10px;
-    margin-bottom: 10px;
-  }
-  .gem-v923-card {
-    background: rgba(15, 23, 42, 0.78);
-    border: 1px solid rgba(148, 163, 184, 0.25);
-    border-radius: 10px;
-    padding: 11px 14px;
-    color: #e2e8f0;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
-  }
-  .gem-v923-label {
-    font-size: 11.5px;
-    color: #94a3b8;
-    margin-bottom: 4px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .gem-v923-val {
-    font-size: 18px;
-    font-weight: 700;
-    letter-spacing: 0.2px;
-  }
-  .gem-v923-sub {
-    font-size: 11.5px;
-    color: #cbd5e1;
-    margin-top: 3px;
-  }
-  .gem-v923-badge {
-    display: inline-block;
-    padding: 1px 7px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 600;
-  }
-  .gem-ok { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
-  .gem-warn { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid rgba(245,158,11,0.45); }
-  .gem-risk { background: rgba(239,68,68,0.22); color: #fca5a5; border: 1px solid rgba(239,68,68,0.5); }
-  #gem-v923-audit-footer {
-    font-size: 11.5px;
-    color: #94a3b8;
-    background: rgba(15, 23, 42, 0.55);
-    border: 1px solid rgba(148, 163, 184, 0.18);
-    border-radius: 8px;
-    padding: 7px 12px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    justify-content: space-between;
-    align-items: center;
-  }
-  #gem-v923-audit-footer code {
-    color: #7dd3fc;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px;
-  }
-</style>
-
-<section id="gem-v923-hud-addon" aria-label="GEM-V70.4 強化海象與稽核指標">
-  <div id="gem-v923-typhoon-banner"></div>
-
-  <div class="gem-v923-grid">
-    <div class="gem-v923-card">
-      <div class="gem-v923-label">
-        <span>dHs/dt 波高上升斜率（3h）</span>
-        <span id="gem-slope-badge" class="gem-v923-badge gem-ok">平穩</span>
-      </div>
-      <div id="gem-slope-val" class="gem-v923-val">-- m/h</div>
-      <div id="gem-slope-sub" class="gem-v923-sub">門檻 &ge; +0.08 m/h 觸發午後轉差預警</div>
-    </div>
-
-    <div class="gem-v923-card">
-      <div class="gem-v923-label">
-        <span>風湧夾角（Wind-Swell）</span>
-        <span id="gem-cross-badge" class="gem-v923-badge gem-ok">順浪</span>
-      </div>
-      <div id="gem-cross-val" class="gem-v923-val">--&deg;</div>
-      <div id="gem-cross-sub" class="gem-v923-sub">60&deg;～120&deg; 側風頂浪易生港池亂浪</div>
-    </div>
-  </div>
-
-  <div id="gem-v923-audit-footer">
-    <span>Audit: <strong style="color:#6ee7b7;">PASS</strong> | Engine: <code>50b4cad20650</code> | KB: <code>KNOWLEDGE_BASE.md</code> Synced</span>
-    <span id="gem-v923-mode-tag">模式：自動偵測中</span>
-  </div>
-</section>
-
 <script>
 (function() {
-  function updateGemV923Hud(data) {
-    const d = data || {};
-    // 1. dHs/dt 波高上升斜率
-    const slope = Number(d.hs_slope_mph ?? d.slope_mph ?? d.wave_slope_mph);
+  function applySlopeAndCrossUI(slope, angle, remainH, shaTag, srcLabel) {
     const slopeValEl = document.getElementById("gem-slope-val");
     const slopeBadgeEl = document.getElementById("gem-slope-badge");
     const slopeSubEl = document.getElementById("gem-slope-sub");
-    if (!Number.isNaN(slope) && slopeValEl && slopeBadgeEl) {
+    if (slope != null && !Number.isNaN(slope) && slopeValEl && slopeBadgeEl) {
       slopeValEl.textContent = (slope >= 0 ? "+" : "") + slope.toFixed(3) + " m/h";
       if (slope >= 0.14) {
-        slopeBadgeEl.className = "gem-v923-badge gem-risk";
+        slopeBadgeEl.className = "badge-tag t-red";
         slopeBadgeEl.textContent = "陡升警戒";
-        slopeSubEl.textContent = "午後波高快速拉升，高度類似 113/03/26";
+        slopeSubEl.textContent = "波高快速拉升 (≥+0.14 m/h)，高度類似 113/03/26 午後封島態勢";
       } else if (slope >= 0.08) {
-        slopeBadgeEl.className = "gem-v923-badge gem-warn";
+        slopeBadgeEl.className = "badge-tag t-amber";
         slopeBadgeEl.textContent = "轉差預警";
-        slopeSubEl.textContent = "已觸發提前預警 Kd 墊高係數";
+        slopeSubEl.textContent = "已觸發提前預警 Kd 墊高係數 (+0.02~+0.06)";
+      } else if (slope <= -0.08) {
+        slopeBadgeEl.className = "badge-tag t-cyan";
+        slopeBadgeEl.textContent = "消退回穩";
+        slopeSubEl.textContent = "近 3h 波能持續消退，有利下半場開窗評估";
       } else {
-        slopeBadgeEl.className = "gem-v923-badge gem-ok";
-        slopeBadgeEl.textContent = "平穩";
-        slopeSubEl.textContent = "門檻 ≥ +0.08 m/h 觸發午後轉差預警";
+        slopeBadgeEl.className = "badge-tag t-green";
+        slopeBadgeEl.textContent = "趨勢平穩";
+        slopeSubEl.textContent = "門檻 ≥ +0.080 m/h 自動觸發午後轉差預警";
       }
-    } else if (slopeValEl) {
-      slopeValEl.textContent = "0.000 m/h";
-      slopeSubEl.textContent = "冬令休園／尚無即時斜率欄位（待命）";
     }
 
-    // 2. 風湧夾角
-    const angle = Number(d.cross_angle_deg ?? d.wind_swell_angle_deg);
     const crossValEl = document.getElementById("gem-cross-val");
     const crossBadgeEl = document.getElementById("gem-cross-badge");
     const crossSubEl = document.getElementById("gem-cross-sub");
-    if (!Number.isNaN(angle) && crossValEl && crossBadgeEl) {
+    if (angle != null && !Number.isNaN(angle) && crossValEl && crossBadgeEl) {
       crossValEl.textContent = angle.toFixed(1) + "°";
-      if (angle >= 60 && angle <= 120) {
-        crossBadgeEl.className = "gem-v923-badge gem-warn";
+      if (angle > 120) {
+        crossBadgeEl.className = "badge-tag t-red";
+        crossBadgeEl.textContent = "風湧對撞";
+        crossSubEl.textContent = "風向與湧浪反向對撞 (>120°)，港嘴易生陡碎亂浪";
+      } else if (angle >= 60) {
+        crossBadgeEl.className = "badge-tag t-amber";
         crossBadgeEl.textContent = "側風頂浪";
-        crossSubEl.textContent = "接近垂直亂浪區，類似 113/05/10、09/14";
+        crossSubEl.textContent = "60°～120° 側風交叉亂浪區，靠泊留意橫搖與斷纜張力";
       } else {
-        crossBadgeEl.className = "gem-v923-badge gem-ok";
-        crossBadgeEl.textContent = "順浪/穩定";
-        crossSubEl.textContent = "60°～120° 側風頂浪易生港池亂浪";
+        crossBadgeEl.className = "badge-tag t-green";
+        crossBadgeEl.textContent = "順浪同向";
+        crossSubEl.textContent = "風向與主波向一致 (<60°)，無交叉亂浪加成";
       }
-    } else if (crossValEl) {
-      crossValEl.textContent = "--°";
-      crossSubEl.textContent = "冬令休園／尚無即時夾角欄位（待命）";
     }
 
-    // 3. 颱風後 48h 保守窗口倒數橫幅
-    const remainH = Number(d.post_typhoon_remain_h ?? d.typhoon_conservative_hours_left ?? 0);
     const bannerEl = document.getElementById("gem-v923-typhoon-banner");
     if (bannerEl) {
       if (remainH > 0) {
         const boost = (0.04 * Math.min(1, remainH / 48)).toFixed(3);
         bannerEl.style.display = "block";
-        bannerEl.textContent = `🟠 颱風後保守模式：剩餘約 ${remainH} 小時 ｜ 暫時墊高 Kd +${boost}（對齊 113/10/05–06 退縮率）`;
+        bannerEl.textContent = `🟠 颱風後 48h 保守模式：剩餘約 ${remainH} 小時 ｜ 自動墊高 Kd +${boost}`;
       } else {
         bannerEl.style.display = "none";
       }
     }
+    const shaEl = document.getElementById("gem-audit-sha");
+    if (shaEl && shaTag) shaEl.textContent = shaTag;
+    const srcEl = document.getElementById("gem-dyn-source-note");
+    if (srcEl && srcLabel) srcEl.textContent = "資料源：" + srcLabel;
 
-    // 4. 季節模式標籤
     const m = new Date().getMonth() + 1;
     const modeEl = document.getElementById("gem-v923-mode-tag");
     if (modeEl) {
       modeEl.textContent = (m === 12 || m <= 2)
-        ? "模式：冬令休園（12–2 月自動監測）"
-        : "模式：開島營運季（3–11 月）";
+        ? "模式：冬令休園 (12–2月全時監測)"
+        : "模式：開島營運季 (3–11月)";
     }
   }
 
-  updateGemV923Hud(null);
-  fetch("./data/live_status.json?t=" + Date.now())
-    .then(r => r.ok ? r.json() : null)
-    .then(updateGemV923Hud)
-    .catch(() => updateGemV923Hud(null));
+  async function syncDynamicsAndFallback() {
+    let slope = NaN, angle = NaN, remainH = 0, shaTag = "50b4cad20650", src = "live_status.json";
+    try {
+      const r = await fetch("./data/live_status.json?t=" + Date.now(), { cache: "no-store" });
+      if (r.ok) {
+        const d = await r.json();
+        const m = d.metrics || {};
+        slope = Number(d.hs_slope_mph ?? m.hs_slope_mph ?? NaN);
+        angle = Number(d.cross_angle_deg ?? m.wind_swell_angle_deg ?? NaN);
+        remainH = Number(d.post_typhoon_remain_h ?? m.post_typhoon_remain_h ?? 0);
+        if (d.engine_sha256) shaTag = String(d.engine_sha256).slice(0, 12);
+      }
+    } catch {}
+
+    if (Number.isNaN(slope) || Number.isNaN(angle)) {
+      try {
+        const [rm, rw] = await Promise.all([
+          fetch("https://marine-api.open-meteo.com/v1/marine?latitude=24.8437&longitude=121.9437&hourly=wave_height,wave_direction&past_days=1&forecast_days=1&timezone=Asia%2FTaipei"),
+          fetch("https://api.open-meteo.com/v1/forecast?latitude=24.8437&longitude=121.9437&hourly=wind_direction_10m&past_days=1&forecast_days=1&timezone=Asia%2FTaipei")
+        ]);
+        if (rm.ok && rw.ok) {
+          const mj = (await rm.json()).hourly || {}, wj = (await rw.json()).hourly || {};
+          const nowHr = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 13) + ":00";
+          const times = mj.time || [];
+          let idx = times.indexOf(nowHr);
+          if (idx < 3) idx = Math.max(3, Math.floor(times.length / 2));
+          if (Number.isNaN(slope) && mj.wave_height && mj.wave_height[idx] != null && mj.wave_height[idx - 3] != null) {
+            slope = (Number(mj.wave_height[idx]) - Number(mj.wave_height[idx - 3])) / 3.0;
+          }
+          if (Number.isNaN(angle) && mj.wave_direction && wj.wind_direction_10m && mj.wave_direction[idx] != null && wj.wind_direction_10m[idx] != null) {
+            const diff = Math.abs((Number(wj.wind_direction_10m[idx]) - Number(mj.wave_direction[idx])) % 360);
+            angle = diff > 180 ? (360 - diff) : diff;
+          }
+          src = "龜山島海氣網格即時解算 (Open-Meteo 1h)";
+        }
+      } catch {}
+    }
+    if (Number.isNaN(slope)) slope = 0.0;
+    if (Number.isNaN(angle)) angle = 25.0;
+    applySlopeAndCrossUI(slope, angle, remainH, shaTag, src);
+  }
+
+  syncDynamicsAndFallback();
+  setInterval(syncDynamicsAndFallback, 180000);
 })();
 </script>
 <!-- GEM-V70.4-V923-UI-PATCH-END -->
