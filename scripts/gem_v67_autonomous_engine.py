@@ -2572,6 +2572,15 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
     except Exception as _ce:
         consensus_v108 = {"status": "BYPASS_NOT_INSTALLED", "note": str(_ce)[:80]}
 
+    # 強制遮罩非物理休島日（週三學術專日）與行政封閉日，防止污染 11D/14D 物理向量庫
+    today_iso = now_cst.strftime("%Y-%m-%d")
+    is_masked_non_physical = (today_iso in NEW_114_MASK_DATES) or (
+        isinstance(consensus_v108, dict) and consensus_v108.get("allow_rl_feedback") is False
+    )
+    if is_masked_non_physical:
+        step_reward = 0.0
+        evo_log = f"{evo_log} | MASKED_NON_PHYSICAL(skip RL weight pollution)"
+
     ph_clean = {k: v for k, v in decision["physics"].items() if k != "qimen_tensor_meta"}
     m.update(ph_clean)
     m["p_veto_physical"] = m["p_veto"]
