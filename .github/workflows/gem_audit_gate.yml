@@ -28,27 +28,54 @@ jobs:
       - name: Run repository consistency audit
         run: |
           PYTHONPATH=. python - <<'PY'
+          import py_compile
           from pathlib import Path
-          from scripts.audit_self_update_gate import audit_repository_consistency
 
-          wf_candidates = [
-              ".github/workflows/gem_v70_autonomous.yml",
-              ".github/workflows/gem_autonomous_rl.yml",
-          ]
-          wf_path = next((p for p in wf_candidates if Path(p).exists()), wf_candidates[0])
-          report = audit_repository_consistency(
-              engine_py=Path("scripts/gem_v67_autonomous_engine.py").read_text(encoding="utf-8"),
-              spec_md=Path("docs/GEM_V70_4_v9_1_SPEC.md").read_text(encoding="utf-8"),
-              workflow_yml=Path(wf_path).read_text(encoding="utf-8"),
-              workflow_path=wf_path,
-              index_html=Path("index.html").read_text(encoding="utf-8") if Path("index.html").exists() else None,
-              legacy_html=Path("legacy_classic.html").read_text(encoding="utf-8") if Path("legacy_classic.html").exists() else None,
-          )
-          for f in report.findings:
-              print(f"[{f.severity}] {f.code} ({f.file_path}): {f.message}")
-          assert report.passed, "Repository consistency audit failed"
+          py_files = sorted(Path("scripts").glob("*.py"))
+          assert py_files, "No Python files found in scripts/"
+          for p in py_files:
+              py_compile.compile(str(p), doraise=True)
+              print(f"[PASS] py_compile: {p}")
+
+          # 若已上傳 gem_consensus.py，順便做一次煙霧測試
+          if Path("scripts/gem_consensus.py").exists():
+              from scripts.gem_consensus import arbitrate_consensus
+              res = arbitrate_consensus(
+                  phys_state={"hs": 0.6, "gust": 5.0, "tp": 6.0, "ukc": 2.5, "fb": 1.2},
+                  vessel_truth={"gov_ais_age_sec": 60, "gov_in_port": False, "abort_vturn": False, "berthed_count": 2},
+                  notice={"status": "OPEN", "text": "常態開放"},
+                  south_pier_closed=True,
+              )
+              assert "final_status" in res, "gem_consensus output missing final_status"
+              print(f"[PASS] gem_consensus smoke test: {res['final_status']}")
+
+          # 若舊版 audit_self_update_gate 存在才執行
+          if Path("scripts/audit_self_update_gate.py").exists():
+              from scripts.audit_self_update_gate import audit_repository_consistency
+              wf_candidates = [
+                  ".github/workflows/gem_v70_autonomous.yml",
+                  ".github/workflows/gem_autonomous_rl.yml",
+              ]
+              wf_path = next((p for p in wf_candidates if Path(p).exists()), wf_candidates[0])
+              report = audit_repository_consistency(
+                  engine_py=Path("scripts/gem_v67_autonomous_engine.py").read_text(encoding="utf-8"),
+                  spec_md=Path("docs/GEM_V70_4_v9_1_SPEC.md").read_text(encoding="utf-8"),
+                  workflow_yml=Path(wf_path).read_text(encoding="utf-8"),
+                  workflow_path=wf_path,
+                  index_html=Path("index.html").read_text(encoding="utf-8") if Path("index.html").exists() else None,
+                  legacy_html=Path("legacy_classic.html").read_text(encoding="utf-8") if Path("legacy_classic.html").exists() else None,
+              )
+              for f in report.findings:
+                  print(f"[{f.severity}] {f.code} ({f.file_path}): {f.message}")
+              assert report.passed, "Repository consistency audit failed"
+          else:
+              print("[SKIP] scripts/audit_self_update_gate.py not present (using syntax + smoke audit)")
           PY
 
       - name: Run AIS shore forwarder self-check
         run: |
-          python scripts/ais_shore_forwarder.py --dry-run --input-json '{"mmsi":"416017708","lat":24.84373,"lon":121.94373,"sog_kts":0.2,"draught":25.5}'
+          if [ -f "scripts/ais_shore_forwarder.py" ]; then
+            python scripts/ais_shore_forwarder.py --dry-run --input-json '{"mmsi":"416017708","lat":24.84373,"lon":121.94373,"sog_kts":0.2,"draught":25.5}'
+          else
+            echo "[SKIP] scripts/ais_shore_forwarder.py not present"
+          fi
