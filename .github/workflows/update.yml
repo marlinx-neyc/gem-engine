@@ -30,8 +30,9 @@ jobs:
       - name: Install dependencies
         run: pip install --no-cache-dir requests beautifulsoup4 numpy paho-mqtt
 
-      - name: Run main orchestrator
+      - name: Run GEM autonomous engine
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CWA_API_KEY: ${{ secrets.CWA_API_KEY }}
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
@@ -41,18 +42,22 @@ jobs:
           TDX_MMID: ${{ secrets.TDX_MMID }}
           TDX_MMUsername: ${{ secrets.TDX_MMUsername }}
           TDX_MMPW: ${{ secrets.TDX_MMPW }}
-        run: python main_orchestrator.py
+          GAS_GROUND_TRUTH_URL: ${{ secrets.GAS_GROUND_TRUTH_URL }}
+          GAS_READ_TOKEN: ${{ secrets.GAS_READ_TOKEN }}
+          LINE_NOTIFY_TOKEN: ${{ secrets.LINE_NOTIFY_TOKEN }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: PYTHONPATH=. python scripts/gem_v67_autonomous_engine.py
 
       - name: Auto Push updates to GitHub (Only on State Hash Change)
         run: |
           git config --global user.name "GEM Engine Bot"
           git config --global user.email "bot@gem-engine.local"
-          TARGETS="data/live_status.json latest_decision.json data/wufu_track.json data/calibrated_intel_db.json index.html web/index.html mobile.html desktop.html DASHBOARD_SPEC.md"
+          TARGETS="data/live_status.json latest_decision.json data/li01_daily_1630_briefing.json data/rl_evolution_memory.jsonl data/wufu_track.json data/calibrated_intel_db.json index.html web/index.html mobile.html desktop.html DASHBOARD_SPEC.md"
           for f in $TARGETS; do
             [ -e "$f" ] && git add "$f"
           done
           if ! git diff --cached --quiet; then
-            git commit -m "🤖 [Auto Cron v116] 14D工程奇門RL與即時海氣象同步"
+            git commit -m "🤖 [Auto Cron v70.4×v108.3] 14D工程奇門RL與即時海氣象同步"
             git pull --rebase --autostash origin main || true
             git push origin main
           fi
