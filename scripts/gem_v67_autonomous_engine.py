@@ -2539,6 +2539,39 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
     m["p_veto_physical"] = None
     decision = engine.evaluate_tactical_collapse(now_cst, obs_packet, cctv_eff, probe, grid)
 
+    # --- v108.3 雙層漏斗仲裁與 401 三級熱負荷接線 ---
+    heat_tier_401 = evaluate_401_heat_tier(
+        obs_packet.get("temperature_c"),
+        obs_packet.get("humidity_pct"),
+        obs_packet.get("wind_speed", 0.0),
+    )
+    consensus_v108 = None
+    try:
+        from scripts.gem_consensus import arbitrate_consensus
+        consensus_v108 = arbitrate_consensus(
+            phys_state={
+                "hs": decision["physics"]["hs"],
+                "gust": decision["physics"].get("wind_gust_ms") or decision["physics"]["weff"],
+                "tp": decision["physics"]["tp"],
+                "ukc": decision["physics"]["ukc_north"],
+                "fb": decision["physics"]["fb_north"],
+            },
+            vessel_truth={
+                "gov_ais_age_sec": (probe.get("ais_age_min") or 0.0) * 60.0 if probe.get("is_real_ais") else 9999.0,
+                "gov_in_port": probe.get("spatial_zone_state") == "AT_WUSHI_PORT",
+                "abort_vturn": bool(probe.get("aborted_approach_flag", False)),
+                "berthed_count": 1 if probe.get("spatial_zone_state") in ("BERTHED_NORTH", "BERTHED_SOUTH") else 0,
+            },
+            notice={
+                "status": "CLOSED" if crawler_res.get("official_veto") == 1 else "OPEN",
+                "text": crawler_res.get("matched_title", ""),
+            },
+            now_cst=now_cst,
+            south_pier_closed=engine.damage_lock_south_pier,
+        )
+    except Exception as _ce:
+        consensus_v108 = {"status": "BYPASS_NOT_INSTALLED", "note": str(_ce)[:80]}
+
     ph_clean = {k: v for k, v in decision["physics"].items() if k != "qimen_tensor_meta"}
     m.update(ph_clean)
     m["p_veto_physical"] = m["p_veto"]
@@ -2603,6 +2636,8 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
         "vessel_dispatch_unified": decision["fleet_dispatch"],
         "predictive_foresight": build_7d_weekly_foresight(grid, float(m["hs"]), float(m["tp"]), float(m["delta_theta"]), now_cst, float(engine.params.get("ewma_kd_bias", 0.0))),
         "field_management_assessment": fma,
+        "consensus_v108": consensus_v108,
+        "heat_tier_401": heat_tier_401,
     })
 
     # 強制 10/10 實測自檢閘門（未過即中斷推送）
@@ -2653,6 +2688,7 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
             "bridge_1389_rule": decision["fleet_dispatch"]["eticket_evacuation"]["bridge_1389_pulse_directive"],
             "fleet_summary": cnt, "cctv_shield": cctv_shield["shield_state"],
             "audit_score": audit_report["score"], "alert_hook": alert_status,
+            "consensus_v108": consensus_v108, "heat_tier_401": heat_tier_401,
         }
         st0 = github_cas_put_json(gh_tok, DECISION_REL_PATH, snap, None, f"decision-snap(v70.4-iter-{engine.iteration}): {decision['decision_code']} [{now_cst.strftime('%H:%M CST')}]")
         st1 = github_cas_put_json(gh_tok, JSON_REL_PATH, ls, ssot_sha, f"rl-unified(v70.4-iter-{engine.iteration}): {audit_report['score']} full sync [{now_cst.strftime('%Y-%m-%d %H:%M CST')}]")
@@ -2662,204 +2698,27 @@ def run_autonomous_cycle(push_to_github: bool = True) -> Dict[str, Any]:
 
     return decision
 
-
-if __name__ == "__main__":
-    run_autonomous_cycle(push_to_github=True)
-
-
-# 颱風／風災後 48 小時保守係數（源自 113 年 10/5~10/6 退縮率 56%~71% 實證）
+# ==================== 7.5 v9.2.9 強化特徵與 114 灰區錨點 (單一收斂版) ====================
 POST_TYPHOON_WINDOW_HOURS = 48.0
 POST_TYPHOON_MAX_BIAS_BOOST = 0.04
-
-
-def compute_post_typhoon_bias_boost(
-    hours_since_typhoon_lifted: float,
-    window_hours: float = POST_TYPHOON_WINDOW_HOURS,
-    max_boost: float = POST_TYPHOON_MAX_BIAS_BOOST,
-) -> float:
-    """
-    依距離颱風／風災封島解除的小時數，回傳線性衰減的保守 Kd 偏移量：
-      - 0 小時 (首開當下)：+0.04
-      - 24 小時 (次日)：+0.02
-      - >= 48 小時：0.0 (回歸常態)
-    """
-    try:
-        hrs = float(hours_since_typhoon_lifted)
-    except Exception:
-        return 0.0
-    if hrs < 0.0 or hrs >= window_hours:
-        return 0.0
-    return round(max_boost * (1.0 - (hrs / window_hours)), 5)
-
-
-def apply_post_typhoon_conservative_bias(
-    base_kd_eff: float,
-    hours_since_typhoon_lifted: float = 999.0,
-) -> Dict[str, Any]:
-    """將颱風後 48 小時保守係數疊加至有效 Kd，並限制於合理物理區間 [0.25, 1.0]。"""
-    boost = compute_post_typhoon_bias_boost(hours_since_typhoon_lifted)
-    adj_kd = round(min(1.0, max(0.25, float(base_kd_eff) + boost)), 5)
-    return {
-        "base_kd_eff": round(float(base_kd_eff), 5),
-        "hours_since_typhoon_lifted": hours_since_typhoon_lifted,
-        "post_typhoon_boost": boost,
-        "adjusted_kd_eff": adj_kd,
-        "active": boost > 0.0,
-    }
-
-
-# 波高上升斜率 (dHs/dt) 趨勢預警模組（針對 3/26、5/10 午後快速轉差封島）
-HS_SLOPE_TRIGGER_MPH = 0.08   # 3 小時平均上升速率達 >= +0.08 m/hr 觸發
-HS_SLOPE_MAX_BOOST = 0.06     # 最大提前預警 Kd 墊高量
-
-
-def compute_hs_slope_boost(
-    hs_series_m: List[float],
-    dt_hours: float = 1.0,
-    trigger_mph: float = HS_SLOPE_TRIGGER_MPH,
-    max_boost: float = HS_SLOPE_MAX_BOOST,
-) -> Dict[str, Any]:
-    """
-    計算近期波高上升斜率 (m/hr)。
-    當 Hs 尚在安全區但 dHs/dt >= +0.08 m/hr（例如上午轉下午浪快速拉升），
-    回傳提前預警的 Kd 偏移量（最高 +0.06）。
-    """
-    vals = [float(x) for x in (hs_series_m or []) if x is not None]
-    if len(vals) < 2 or dt_hours <= 0:
-        return {"slope_mph": 0.0, "boost": 0.0, "active": False}
-    # 取最近最多 4 筆（跨度 3 個間隔）計算淨斜率
-    window = vals[-4:]
-    slope = (window[-1] - window[0]) / ((len(window) - 1) * float(dt_hours))
-    if slope < trigger_mph:
-        return {"slope_mph": round(slope, 4), "boost": 0.0, "active": False}
-    # 超過門檻後線性放大至 max_boost（在 +0.20 m/hr 達到上限）
-    ratio = min(1.0, (slope - trigger_mph) / 0.12)
-    boost = round(0.02 + (max_boost - 0.02) * ratio, 5)
-    return {"slope_mph": round(slope, 4), "boost": boost, "active": True}
-
-
-def apply_hs_slope_prealert(
-    base_kd_eff: float,
-    hs_series_m: List[float],
-    dt_hours: float = 1.0,
-) -> Dict[str, Any]:
-    """將波高上升斜率預警係數疊加至有效 Kd，並限制於 [0.25, 1.0]。"""
-    res = compute_hs_slope_boost(hs_series_m, dt_hours=dt_hours)
-    adj_kd = round(min(1.0, max(0.25, float(base_kd_eff) + res["boost"])), 5)
-    return {
-        "base_kd_eff": round(float(base_kd_eff), 5),
-        "slope_mph": res["slope_mph"],
-        "slope_boost": res["boost"],
-        "adjusted_kd_eff": adj_kd,
-        "active": res["active"],
-    }
-
-
-# === GEM-V70.4 強化特徵：dHs/dt 波高上升斜率 + 風湧夾角風險係數 ===
 HS_SLOPE_TRIGGER_MPH = 0.08
 HS_SLOPE_MAX_BOOST = 0.06
 CROSS_ANGLE_MAX_BOOST = 0.03
 
+NORTH_PIER_COORD = (PIER_AS_BUILT["north"]["lat"], PIER_AS_BUILT["north"]["lon"])
+SOUTH_PIER_COORD = (PIER_AS_BUILT["south"]["lat"], PIER_AS_BUILT["south"]["lon"])
+PATROL_VESSEL_ALIASES = ["東北角五福號", "DUNG BEI JIAU WU FU", "東北角龜山號", "龜山號"]
+GUST_FACTOR_TRIGGER = 1.45
+PRESSURE_DROP_3H_TRIGGER_HPA = -1.5
+WAVE_DIR_SHIFT_3H_TRIGGER_DEG = 35.0
+TIDE_RATE_STRONG_MPH = 0.35
 
-def compute_hs_slope_boost(
-    hs_series_m: List[float],
-    dt_hours: float = 1.0,
-    trigger_mph: float = HS_SLOPE_TRIGGER_MPH,
-    max_boost: float = HS_SLOPE_MAX_BOOST,
-) -> Dict[str, Any]:
-    """計算近期波高上升斜率 (m/hr)；>= +0.08 m/hr 時給出最高 +0.06 提前預警 Kd 墊高。"""
-    vals = [float(x) for x in (hs_series_m or []) if x is not None]
-    if len(vals) < 2 or dt_hours <= 0:
-        return {"slope_mph": 0.0, "boost": 0.0, "active": False}
-    window = vals[-4:]
-    slope = (window[-1] - window[0]) / ((len(window) - 1) * float(dt_hours))
-    if slope < trigger_mph:
-        return {"slope_mph": round(slope, 4), "boost": 0.0, "active": False}
-    ratio = min(1.0, (slope - trigger_mph) / 0.12)
-    boost = round(0.02 + (max_boost - 0.02) * ratio, 5)
-    return {"slope_mph": round(slope, 4), "boost": boost, "active": True}
-
-
-def compute_wind_swell_cross_boost(
-    wind_dir_deg: float,
-    wave_dir_deg: float,
-    max_boost: float = CROSS_ANGLE_MAX_BOOST,
-) -> Dict[str, Any]:
-    """
-    計算風向與主波向最小夾角；當接近 60°~120°（側風頂浪、港池亂浪）時，
-    給出最高 +0.03 的靠泊風險 Kd 墊高。
-    """
-    diff = abs((float(wind_dir_deg) - float(wave_dir_deg)) % 360.0)
-    angle = 360.0 - diff if diff > 180.0 else diff
-    if 60.0 <= angle <= 120.0:
-        # 90° 時風險最高
-        closeness = 1.0 - (abs(angle - 90.0) / 30.0)
-        boost = round(max_boost * (0.4 + 0.6 * closeness), 5)
-        return {"cross_angle_deg": round(angle, 1), "boost": boost, "active": True}
-    return {"cross_angle_deg": round(angle, 1), "boost": 0.0, "active": False}
-
-
-def apply_hs_slope_and_cross_prealert(
-    base_kd_eff: float,
-    hs_series_m: List[float],
-    wind_dir_deg: float = 0.0,
-    wave_dir_deg: float = 0.0,
-    dt_hours: float = 1.0,
-) -> Dict[str, Any]:
-    """整合波高上升斜率與風湧夾角預警係數，並限制有效 Kd 於 [0.25, 1.0]。"""
-    s_res = compute_hs_slope_boost(hs_series_m, dt_hours=dt_hours)
-    c_res = compute_wind_swell_cross_boost(wind_dir_deg, wave_dir_deg)
-    total_boost = round(s_res["boost"] + c_res["boost"], 5)
-    adj_kd = round(min(1.0, max(0.25, float(base_kd_eff) + total_boost)), 5)
-    return {
-        "base_kd_eff": round(float(base_kd_eff), 5),
-        "slope_mph": s_res["slope_mph"],
-        "slope_boost": s_res["boost"],
-        "cross_angle_deg": c_res["cross_angle_deg"],
-        "cross_boost": c_res["boost"],
-        "total_boost": total_boost,
-        "adjusted_kd_eff": adj_kd,
-        "active": total_boost > 0.0,
-    }
-
-
-# 三大報班群組核定載客數基準（來源：龜山島營運聯絡表）
 FLEET_CAPACITY_MAP: Dict[str, int] = {
-    # 頭城區漁會彙整群
     "龜山朝日": 87, "朝日2號": 84, "宏棋號": 94, "超級星": 90, "北極星號": 94, "新福豐168號": 90,
-    # 蘭鯨/凱鯨/華棋群
     "蘭鯨號": 94, "華棋號": 90, "凱鯨號": 94,
-    # 自主報班群（含 2 艘耐浪較低小船）
     "新福豐36號": 90, "東洋銘珠": 94, "噶瑪蘭": 46, "烏石傳奇": 43,
 }
 
-
-def compute_weighted_fleet_suspension_ratio(
-    suspended_vessels: List[str],
-    capacity_map: Dict[str, int] = FLEET_CAPACITY_MAP,
-) -> Dict[str, Any]:
-    """
-    依核定載客數加權計算烏石港船隊共識停航率，
-    避免小型船（如噶瑪蘭 46 人、烏石傳奇 43 人）先行停航時誤觸 70% 熔斷。
-    """
-    total_cap = sum(capacity_map.values())
-    if total_cap <= 0:
-        return {"weighted_ratio": 0.0, "count_ratio": 0.0, "suspended_cap": 0, "total_cap": 0, "veto_triggered": False}
-    seen = {str(v).strip() for v in (suspended_vessels or []) if str(v).strip() in capacity_map}
-    suspended_cap = sum(capacity_map[v] for v in seen)
-    w_ratio = round(suspended_cap / total_cap, 4)
-    c_ratio = round(len(seen) / len(capacity_map), 4)
-    return {
-        "weighted_ratio": w_ratio,
-        "count_ratio": c_ratio,
-        "suspended_cap": suspended_cap,
-        "total_cap": total_cap,
-        "suspended_vessels": sorted(seen),
-        "veto_triggered": w_ratio >= 0.70,
-    }
-
-
-# ==================== v9.2.6 獨立自主閉環與 SOP 通報模組 ====================
 SOP_NOTIFY_NODES: List[str] = [
     "大里管理站服務台 (03-9780727#101)",
     "福隆遊客中心網頁公告 (02-24991115#221)",
@@ -2870,61 +2729,90 @@ SOP_NOTIFY_NODES: List[str] = [
     "龜山島安檢站與救生員×2",
 ]
 
+# 114 年實證灰區錨點（僅保留單一份，供 RL 記憶與相似度校核）
+NEW_114_GREY_ANCHORS: List[Dict[str, Any]] = [
+    {"date": "2025-03-04", "disposition": "PM_CLOSURE", "booked": 313, "actual": 147, "retreat_rate": 0.5304, "per_weight": 2.0, "source": "verified_114_xlsx"},
+    {"date": "2025-03-29", "disposition": "PM_CLOSURE", "booked": 497, "actual": 154, "retreat_rate": 0.6901, "per_weight": 3.0, "source": "verified_114_xlsx"},
+    {"date": "2025-05-26", "disposition": "PM_CLOSURE", "booked": 522, "actual": 313, "retreat_rate": 0.4004, "per_weight": 2.0, "source": "verified_114_xlsx"},
+    {"date": "2025-09-21", "disposition": "PM_CLOSURE", "booked": 1534, "actual": 537, "retreat_rate": 0.6499, "per_weight": 3.0, "source": "verified_114_xlsx"},
+    {"date": "2025-10-28", "disposition": "PM_CLOSURE", "booked": 435, "actual": 261, "retreat_rate": 0.4000, "per_weight": 2.0, "source": "verified_114_xlsx"},
+    {"date": "2025-03-28", "disposition": "OPEN_HIGH_RETREAT", "booked": 200, "actual": 66, "retreat_rate": 0.6700, "per_weight": 2.5, "source": "verified_114_xlsx"},
+    {"date": "2025-04-28", "disposition": "OPEN_EXTREME_RETREAT", "booked": 707, "actual": 118, "retreat_rate": 0.8331, "per_weight": 3.0, "source": "verified_114_xlsx"},
+    {"date": "2025-05-24", "disposition": "OPEN_HIGH_RETREAT", "booked": 1800, "actual": 630, "retreat_rate": 0.6500, "per_weight": 2.5, "source": "verified_114_xlsx"},
+    {"date": "2025-05-25", "disposition": "OPEN_EXTREME_RETREAT", "booked": 1800, "actual": 372, "retreat_rate": 0.7933, "per_weight": 3.0, "source": "verified_114_xlsx"},
+    {"date": "2025-10-26", "disposition": "OPEN_HIGH_RETREAT", "booked": 1080, "actual": 401, "retreat_rate": 0.6287, "per_weight": 2.0, "source": "verified_114_xlsx"},
+    {"date": "2025-11-20", "disposition": "OPEN_HIGH_RETREAT", "booked": 90, "actual": 32, "retreat_rate": 0.6444, "per_weight": 2.0, "source": "verified_114_xlsx"},
+    {"date": "2025-11-21", "disposition": "OPEN_EXTREME_RETREAT", "booked": 211, "actual": 32, "retreat_rate": 0.8483, "per_weight": 3.0, "source": "verified_114_xlsx"},
+]
 
-def evaluate_autonomous_proxy_veto(
-    p_veto_model: float,
-    wufu_aborted_approach: bool = False,
-    cctv_overtopping_pct: Optional[float] = None,
-    historical_retreat_rate: Optional[float] = None,
-    fleet_weighted_suspension: Optional[float] = None,
+# 114 年非物理休島遮罩（週三學術專日，嚴禁進入物理向量庫）
+NEW_114_MASK_DATES: set = {
+    "2025-04-09", "2025-04-16", "2025-04-23", "2025-05-07", "2025-05-21", "2025-05-28",
+    "2025-06-11", "2025-06-25", "2025-07-02", "2025-08-06", "2025-08-20", "2025-09-17", "2025-10-15",
+}
+
+
+def compute_post_typhoon_bias_boost(
+    hours_since_typhoon_lifted: float,
+    window_hours: float = POST_TYPHOON_WINDOW_HOURS,
+    max_boost: float = POST_TYPHOON_MAX_BIAS_BOOST,
+) -> float:
+    try:
+        hrs = float(hours_since_typhoon_lifted)
+    except Exception:
+        return 0.0
+    if hrs < 0.0 or hrs >= window_hours:
+        return 0.0
+    return round(max_boost * (1.0 - (hrs / window_hours)), 5)
+
+
+def compute_hs_slope_boost(
+    hs_series_m: List[float],
+    dt_hours: float = 1.0,
+    trigger_mph: float = HS_SLOPE_TRIGGER_MPH,
+    max_boost: float = HS_SLOPE_MAX_BOOST,
 ) -> Dict[str, Any]:
-    """
-    獨立自主代理真值裁決器（補齊最後 10–15% 港嘴體感差）：
-    不依賴人工經驗，改以「五福號折返 + CCTV 漫頂 + 載客加權停航率 + 歷史退縮率」客觀收斂。
-    """
-    signals: List[str] = []
-    boost = 0.0
-    hard_veto = False
+    vals = [float(x) for x in (hs_series_m or []) if x is not None]
+    if len(vals) < 2 or dt_hours <= 0:
+        return {"slope_mph": 0.0, "boost": 0.0, "active": False}
+    window = vals[-4:]
+    slope = (window[-1] - window[0]) / ((len(window) - 1) * float(dt_hours))
+    if slope < trigger_mph:
+        return {"slope_mph": round(slope, 4), "boost": 0.0, "active": False}
+    ratio = min(1.0, (slope - trigger_mph) / 0.12)
+    return {"slope_mph": round(slope, 4), "boost": round(0.02 + (max_boost - 0.02) * ratio, 5), "active": True}
 
-    if wufu_aborted_approach:
-        hard_veto = True
-        signals.append("五福號08:00先遣接近折返(最高權重代理真值)")
 
-    if cctv_overtopping_pct is not None and float(cctv_overtopping_pct) >= 15.0:
-        hard_veto = True
-        signals.append(f"CCTV漫頂率破防({float(cctv_overtopping_pct):.1f}%>=15%)")
+def compute_wind_swell_cross_boost(
+    wind_dir_deg: float,
+    wave_dir_deg: float,
+    max_boost: float = CROSS_ANGLE_MAX_BOOST,
+) -> Dict[str, Any]:
+    diff = abs((float(wind_dir_deg) - float(wave_dir_deg)) % 360.0)
+    angle = 360.0 - diff if diff > 180.0 else diff
+    if 60.0 <= angle <= 120.0:
+        closeness = 1.0 - (abs(angle - 90.0) / 30.0)
+        return {"cross_angle_deg": round(angle, 1), "boost": round(max_boost * (0.4 + 0.6 * closeness), 5), "active": True}
+    return {"cross_angle_deg": round(angle, 1), "boost": 0.0, "active": False}
 
-    if fleet_weighted_suspension is not None and float(fleet_weighted_suspension) >= 0.70:
-        hard_veto = True
-        signals.append(f"船隊載客加權停航率達標({float(fleet_weighted_suspension):.1%}>=70%)")
 
-    if historical_retreat_rate is not None and float(historical_retreat_rate) >= 0.65:
-        boost += 0.12
-        signals.append(f"相似日高退縮率警戒({float(historical_retreat_rate):.1%}>=65%，墊高+0.12)")
-
-    eff_p = 1.0 if hard_veto else round(min(0.99, max(0.01, float(p_veto_model) + boost)), 3)
-    action = "VETO_CLOSE" if (hard_veto or eff_p >= 0.78) else ("GREY_HALF_DAY_OR_DERATE" if eff_p >= 0.22 else "OPEN_NORMAL")
-
+def compute_weighted_fleet_suspension_ratio(
+    suspended_vessels: List[str],
+    capacity_map: Dict[str, int] = FLEET_CAPACITY_MAP,
+) -> Dict[str, Any]:
+    total_cap = sum(capacity_map.values())
+    if total_cap <= 0:
+        return {"weighted_ratio": 0.0, "count_ratio": 0.0, "suspended_cap": 0, "total_cap": 0, "veto_triggered": False}
+    seen = {str(v).strip() for v in (suspended_vessels or []) if str(v).strip() in capacity_map}
+    suspended_cap = sum(capacity_map[v] for v in seen)
+    w_ratio = round(suspended_cap / total_cap, 4)
     return {
-        "effective_p_veto_auto": eff_p,
-        "proxy_boost": round(boost, 3),
-        "hard_veto_triggered": hard_veto,
-        "autonomous_action": action,
-        "proxy_signals": signals,
-        "rl_sample_weight": 3.0 if (hard_veto or boost > 0.0) else 1.0,
-    }
-
-
-def evaluate_notification_trigger(decision_code: str) -> Dict[str, Any]:
-    """
-    對齊現場 SOP：正常開島不通知（低摩擦免打擾），僅於封島/半日異動時展開 7 大節點清單。
-    """
-    dc = str(decision_code or "").upper()
-    is_normal = dc in ("OPEN_NORMAL", "Q1_OPEN", "NORMAL")
-    return {
-        "should_notify": not is_normal,
-        "trigger_reason": "NORMAL_SILENT" if is_normal else f"DISRUPTION_ALERT({dc})",
-        "notify_nodes": [] if is_normal else list(SOP_NOTIFY_NODES),
+        "weighted_ratio": w_ratio,
+        "count_ratio": round(len(seen) / len(capacity_map), 4),
+        "suspended_cap": suspended_cap,
+        "total_cap": total_cap,
+        "suspended_vessels": sorted(seen),
+        "veto_triggered": w_ratio >= 0.70,
     }
 
 
@@ -2933,12 +2821,6 @@ def evaluate_401_heat_tier(
     rh_pct: Optional[float],
     wind_speed_ms: float = 0.0,
 ) -> Dict[str, Any]:
-    """
-    401 高地三級熱負荷燈號（結合 104/05/29 實證）：
-      - LEVEL_2_HEAT_SHOCK : T>=32°C 且 RH>=61% 且 W<3.8 m/s
-      - LEVEL_1_MODERATE   : T>=30°C 且 RH>=65%
-      - LEVEL_0_NORMAL     : 其餘
-    """
     if temp_c is None or rh_pct is None:
         return {"tier": "LEVEL_0_NORMAL", "advisory": "無溫濕度資料"}
     t, rh, w = float(temp_c), float(rh_pct), float(wind_speed_ms)
@@ -2949,29 +2831,5 @@ def evaluate_401_heat_tier(
     return {"tier": "LEVEL_0_NORMAL", "advisory": "溫濕度正常"}
 
 
-# === v9.2.9 Addon ===
-NORTH_PIER_COORD = (24.843727, 121.943732)
-SOUTH_PIER_COORD = (24.840441, 121.939794)
-PATROL_VESSEL_ALIASES = ['東北角五福號', 'DUNG BEI JIAU WU FU', '東北角龜山號', '龜山號']
-GUST_FACTOR_TRIGGER = 1.45
-PRESSURE_DROP_3H_TRIGGER_HPA = -1.5
-WAVE_DIR_SHIFT_3H_TRIGGER_DEG = 35.0
-TIDE_RATE_STRONG_MPH = 0.35
-
-
-# === v9.2.9 Addon ===
-NORTH_PIER_COORD = (24.843727, 121.943732)
-SOUTH_PIER_COORD = (24.840441, 121.939794)
-PATROL_VESSEL_ALIASES = ['東北角五福號', 'DUNG BEI JIAU WU FU', '東北角龜山號', '龜山號']
-GUST_FACTOR_TRIGGER = 1.45
-PRESSURE_DROP_3H_TRIGGER_HPA = -1.5
-WAVE_DIR_SHIFT_3H_TRIGGER_DEG = 35.0
-TIDE_RATE_STRONG_MPH = 0.35
-
-
-# === v9.2.9 + 114 Anchors Addon ===
-NORTH_PIER_COORD = (24.843727, 121.943732)
-SOUTH_PIER_COORD = (24.840441, 121.939794)
-PATROL_VESSEL_ALIASES = ['東北角五福號', 'DUNG BEI JIAU WU FU', '東北角龜山號', '龜山號']
-NEW_114_GREY_ANCHORS = [{'date': '2025-03-04', 'disposition': 'PM_CLOSURE', 'booked': 313, 'actual': 147, 'retreat_rate': 0.5304, 'per_weight': 2.0, 'source': 'verified_114_xlsx'}, {'date': '2025-03-29', 'disposition': 'PM_CLOSURE', 'booked': 497, 'actual': 154, 'retreat_rate': 0.6901, 'per_weight': 3.0, 'source': 'verified_114_xlsx'}, {'date': '2025-05-26', 'disposition': 'PM_CLOSURE', 'booked': 522, 'actual': 313, 'retreat_rate': 0.4004, 'per_weight': 2.0, 'source': 'verified_114_xlsx'}, {'date': '2025-09-21', 'disposition': 'PM_CLOSURE', 'booked': 1534, 'actual': 537, 'retreat_rate': 0.6499, 'per_weight': 3.0, 'source': 'verified_114_xlsx'}, {'date': '2025-10-28', 'disposition': 'PM_CLOSURE', 'booked': 435, 'actual': 261, 'retreat_rate': 0.4, 'per_weight': 2.0, 'source': 'verified_114_xlsx'}, {'date': '2025-03-28', 'disposition': 'OPEN_HIGH_RETREAT', 'booked': 200, 'actual': 66, 'retreat_rate': 0.67, 'per_weight': 2.5, 'source': 'verified_114_xlsx'}, {'date': '2025-04-28', 'disposition': 'OPEN_EXTREME_RETREAT', 'booked': 707, 'actual': 118, 'retreat_rate': 0.8331, 'per_weight': 3.0, 'source': 'verified_114_xlsx'}, {'date': '2025-05-24', 'disposition': 'OPEN_HIGH_RETREAT', 'booked': 1800, 'actual': 630, 'retreat_rate': 0.65, 'per_weight': 2.5, 'source': 'verified_114_xlsx'}, {'date': '2025-05-25', 'disposition': 'OPEN_EXTREME_RETREAT', 'booked': 1800, 'actual': 372, 'retreat_rate': 0.7933, 'per_weight': 3.0, 'source': 'verified_114_xlsx'}, {'date': '2025-10-26', 'disposition': 'OPEN_HIGH_RETREAT', 'booked': 1080, 'actual': 401, 'retreat_rate': 0.6287, 'per_weight': 2.0, 'source': 'verified_114_xlsx'}, {'date': '2025-11-20', 'disposition': 'OPEN_HIGH_RETREAT', 'booked': 90, 'actual': 32, 'retreat_rate': 0.6444, 'per_weight': 2.0, 'source': 'verified_114_xlsx'}, {'date': '2025-11-21', 'disposition': 'OPEN_EXTREME_RETREAT', 'booked': 211, 'actual': 32, 'retreat_rate': 0.8483, 'per_weight': 3.0, 'source': 'verified_114_xlsx'}]
-NEW_114_MASK_RECORDS = [{'date': '2025-04-09', 'label': 'MASK_NON_PHYSICAL', 'per_weight': 0.0, 'source': 'verified_114_xlsx', 'note': '開島但actual=0（疑似漏標無學術團體）'}, {'date': '2025-04-16', 'label': 'MASK_NON_PHYSICAL', 'per_weight': 0.0, 'source': 'verified_114_xlsx', 'note': '開島但actual=0（疑似漏標無學術團體）'}, {'date': '2025-04-23', 'label': 'MASK_NON_PHYSICAL', 'per_weight': 0.0, 'source': 'verified_114_xlsx', 'note': '開島但actual=0（疑似漏標無學術團體）'}, {'date': '2025-05-07', 'label': 'MASK_NON_PHYSICAL', 'per_weight': 0.0, 'source': 'verified_114_xlsx', 'note': '開島但actual=0（疑似漏標無學術團體）'}, {'date': '2025-05-21', 'label': 'MASK_NON_PHYSICAL', 'per_weight': 0.0, 'source': 'verified_114_xlsx', 'note': '開島但actual=0（疑似漏標無學術團體）'}, {'date': '2025-05-28', 'label': 'MASK_NON_PHYSICAL', 'per_weight': 0.0, 'source': 'verified_114_xlsx', 'note': '開島但actual=0（疑似漏標無學術團體）'}, {'date': '2025-06-11', 'label': 'MASK_NON_PHYSICAL', 'per_weight': 0.0, 'source': 'verified_114_xlsx', 'note': '開島但actual=0（疑似漏標無學術團體）'}, {'date': '2025-06-25', 'label': 'MASK_NON_PHYSICAL', 'per_weight': 0.0, 'source': 'verified_114_xlsx', 'note': '開島但actual=0（疑似漏標無學術團體）'}, {'date': '2025-07-02', 'label': 'MASK_NON_PHYSICAL', 'per_weight': 0.0, 'source': 'verified_114_xlsx', 'note': '開島但actual=0（疑似漏標無學術團體）'}, {'date': '2025-08-06', 'label': 'MASK_NON_PHYSICAL', 'per_weight': 0.0, 'source': 'verified_114_xlsx', 'note': '開島但actual=0（疑似漏標無學術團體）'}, {'date': '2025-08-20', 'label': 'MASK_NON_PHYSICAL', 'per_weight': 0.0, 'source': 'verified_114_xlsx', 'note': '開島但actual=0（疑似漏標無學術團體）'}, {'date': '2025-09-17', 'label': 'MASK_NON_PHYSICAL', 'per_weight': 0.0, 'source': 'verified_114_xlsx', 'note': '開島但actual=0（疑似漏標無學術團體）'}, {'date': '2025-10-15', 'label': 'MASK_NON_PHYSICAL', 'per_weight': 0.0, 'source': 'verified_114_xlsx', 'note': '開島但actual=0（疑似漏標無學術團體）'}]
+if __name__ == "__main__":
+    run_autonomous_cycle(push_to_github=True)
