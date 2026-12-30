@@ -37,12 +37,12 @@
     "prev_day_decision": "Q4",
     "same_day_state": "Q4",
     "last_eval_date": "2026-12-31",
-    "last_hs_offshore": 1.36,
-    "last_tp_offshore": 6.4,
+    "last_hs_offshore": 1.26,
+    "last_tp_offshore": 6.6,
     "is_locked_closed": false,
     "stable_minutes": 0,
-    "iteration": 127,
-    "cumulative_rl_reward": 560.0,
+    "iteration": 128,
+    "cumulative_rl_reward": 565.0,
     "super_human_corrections": 0,
     "historical_match_pct": 96.8
   },
@@ -107,10 +107,10 @@
       "historical_ais_files_ingested": [],
       "historical_patrol_points_matched": 0
     },
-    "evaluated_at": "2026-12-31 01:21:47 CST",
+    "evaluated_at": "2026-12-31 05:37:11 CST",
     "architecture_pipeline": "GEM-V70.4: TDX五福號探針 -> CWA/46708A/Open-Meteo/CCTV/官網 -> Padé/Weggel/Sato水理 -> 14D YZ-RL -> 三軌說帖與10/10自檢",
     "opening_verdict": "🔴 0.0% 制度性例行封島 (冬令休園/週三生態休養日)",
-    "trail_401_advisory": "ℹ️ 401高地提醒：1,706階後送約40分鐘（氣溫 20.8°C / HI 20.8°C）。",
+    "trail_401_advisory": "ℹ️ 401高地提醒：1,706階後送約40分鐘（氣溫 17.5°C / HI 17.5°C）。",
     "engineering_digital_twin_specs": {
       "wufu_patrol_boat": {
         "name": "東北角五福號",
@@ -183,8 +183,8 @@
       }
     },
     "production_shields": {
-      "cctv_optical_ttl_shield": "NIGHT_OPTICAL_LOCK (01:21 CST 入夜防噪鎖)",
-      "cctv_age_min": 459.2,
+      "cctv_optical_ttl_shield": "NIGHT_OPTICAL_LOCK (05:37 CST 入夜防噪鎖)",
+      "cctv_age_min": 714.6,
       "cctv_sharpness_summary": "BYPASSED_BY_TIME_OR_TTL",
       "cwa_buoy_46708a": {
         "status": "BUOY_46708A_OFFLINE_LONGDONG_46694A_ONLINE",
@@ -196,10 +196,10 @@
         "upstream_longdong_46694a": {
           "station_id": "46694A",
           "status": "ONLINE",
-          "hs_m": 1.4,
-          "tp_s": 6.5,
-          "wave_dir_deg": 90.0,
-          "observed_at": "2026-12-31T00:00:00+08:00"
+          "hs_m": 1.1,
+          "tp_s": 7.1,
+          "wave_dir_deg": 78.0,
+          "observed_at": "2026-12-31T05:00:00+08:00"
         },
         "dataset_fields": [
           "StationID",
@@ -221,9 +221,9 @@
         ],
         "dataset_has_wave_fields": true,
         "tide_station_matched": "C4U02",
-        "tide_raw_value": 0.35,
+        "tide_raw_value": -0.23,
         "tide_field_name": "TideHeight",
-        "tide_observed_at": "2026-12-31T00:00:00+08:00",
+        "tide_observed_at": "2026-12-31T05:00:00+08:00",
         "wave_primary_source": "OPEN_METEO_MARINE_PRIMARY"
       },
       "alert_hook": "STEADY_NO_ALERT (Action 0-INST)"
@@ -238,13 +238,12 @@
           "TDX_CLIENT_ID",
           "TDX_CLIENT_SECRET",
           "TDX_MMID",
-          "TDX_MMPW",
-          "TDX_MMUsername"
+          "TDX_MMPW"
         ],
         "mpb_alerts_summary": {
           "status": "HTTP_200",
           "count": 1,
-          "updated_at": "2026-12-31T01:21:08+08:00",
+          "updated_at": "2026-12-31T05:37:07+08:00",
           "top_titles": [
             "全線營運正常"
           ],
@@ -253,7 +252,7 @@
         "mpb_news_summary": {
           "status": "HTTP_200",
           "count": 2,
-          "updated_at": "2026-12-31T01:21:41+08:00",
+          "updated_at": "2026-12-31T05:36:41+08:00",
           "top_titles": [
             "115年12月28日起琉興有限公司所屬「琉興」停航期間，平日早班(週一至週五，例假日及國定假日除外)",
             "淡季期間(11月至3月)，「綠島到蘭嶼」及「蘭嶼到綠島」均無固定航班航行"
@@ -292,107 +291,108 @@
           "wind_dir_deg",
           "wind_speed"
         ],
-        "checked_at": "2026-12-31 01:21:47 CST"
+        "checked_at": "2026-12-31 05:37:11 CST"
       },
       "detected_secret_names": [
         "CWA_API_KEY",
         "TDX_CLIENT_ID",
         "TDX_CLIENT_SECRET",
         "TDX_MMID",
-        "TDX_MMPW",
-        "TDX_MMUsername"
+        "TDX_MMPW"
       ]
     }
   },
   "metrics": {
     "cwa_station": "宜蘭",
-    "temperature_c": 20.8,
-    "humidity_pct": 79.0,
-    "wind_speed": 1.6,
-    "wind_dir_deg": 190.0,
-    "delta_theta": 172.0,
-    "pressure_hpa": 1012.4,
+    "temperature_c": 17.5,
+    "humidity_pct": 89.0,
+    "wind_speed": 1.9,
+    "wind_dir_deg": 290.0,
+    "delta_theta": 88.0,
+    "pressure_hpa": 1012.7,
     "rain_24h_mm": 0.0,
-    "hs": 1.36,
-    "tp": 6.4,
-    "h_wind": 0.18,
-    "h_swell": 1.35,
-    "wave_dir_deg": 86.0,
-    "swell_dir_deg": 104.0,
-    "p_veto_physical": 0.234,
-    "hmax_nonlinear_offshore_m": 2.72,
-    "hmax_15min_north": 1.37,
-    "wind_gust_ms": 4.3,
+    "hs": 1.26,
+    "tp": 6.6,
+    "h_wind": 0.31,
+    "h_swell": 1.22,
+    "wave_dir_deg": 89.0,
+    "swell_dir_deg": 133.0,
+    "p_veto_physical": 1.0,
+    "hmax_nonlinear_offshore_m": 2.52,
+    "hmax_15min_north": 1.25,
+    "wind_gust_ms": 6.1,
     "precip_hr_mm": 0.0,
     "rain_win_mm": 0.0,
     "rain_window_tag": "AM",
-    "wind_swell_angle_deg": 86.0,
+    "wind_swell_angle_deg": 157.0,
     "wind_swell_hazard": "ALIGNED_OR_CALM",
     "long_wave_low_hs_watch": false,
     "delta_compound": 0.0,
     "compound_advisories": [],
-    "wave_6h_growth_ratio": 0.93,
+    "wave_6h_growth_ratio": 0.91,
     "rogue_6h_veto": false,
     "tp_longdong": 6.5,
-    "wave_energy_retention_raw": 0.446,
+    "wave_energy_retention_raw": 0.496,
     "wave_energy_rescaled": true,
-    "kd": 0.64,
-    "d_hs_dt": 0.0,
-    "d_tp_dt": 0.1,
-    "delta_surge": 0.01,
-    "sigma_unc": 0.046,
-    "pade_wavelength_n_m": 41.78,
-    "shoaling_ks_n": 0.953,
-    "weggel_breaker_n_m": 3.06,
-    "hs_pier_model_north": 0.87,
-    "hs_pier": 0.87,
-    "hs_pier_north": 0.87,
-    "hs_pier_south": 0.56,
-    "kw_eff": 0.68,
+    "kd": 0.635,
+    "d_hs_dt": -0.1,
+    "d_tp_dt": 0.2,
+    "delta_surge": 0.02,
+    "sigma_unc": 0.06,
+    "pade_wavelength_n_m": 43.94,
+    "shoaling_ks_n": 0.956,
+    "weggel_breaker_n_m": 3.19,
+    "hs_pier_model_north": 0.8,
+    "hs_pier": 0.8,
+    "hs_pier_north": 0.8,
+    "hs_pier_south": 0.57,
+    "kw_eff": 0.742,
     "wave_dir_source": "SWELL_DIR",
-    "wave_ang_n": 104.0,
-    "wave_ang_s": 53.5,
+    "wave_ang_n": 133.0,
+    "wave_ang_s": 24.5,
     "setup_n": 1.0,
     "setup_s": 1.35,
     "roll_inc_n_deg": 25.0,
-    "roll_inc_s_deg": 48.8,
-    "weff": 1.09,
-    "weff_south": 1.42,
+    "roll_inc_s_deg": 61.4,
+    "weff": 1.41,
+    "weff_south": 1.34,
     "w_thermal_boost": 0.0,
-    "heat_index_c": 20.8,
-    "tide_eta": 1.04,
-    "tidal_phase": "漲潮 (Flood)",
-    "depth_north_cd_total_m": 5.19,
-    "depth_south_cd_total_m": 3.8,
+    "heat_index_c": 17.5,
+    "tide_eta": 1.22,
+    "tidal_phase": "退潮 (Ebb)",
+    "depth_north_cd_total_m": 5.37,
+    "depth_south_cd_total_m": 3.98,
     "fender_submerged_south": false,
     "vessel_speed_kts": 2.8,
     "squat": 0.05,
-    "ukc_patrol_north": 3.64,
-    "ukc_north": 3.29,
-    "ukc_south": 2.15,
+    "ukc_patrol_north": 3.82,
+    "ukc_north": 3.47,
+    "ukc_south": 2.33,
     "cv_rate": 0.0,
-    "fb_north": 0.64,
+    "fb_north": 0.47,
     "fb_south": 0.15,
     "north_runup_tan_beta": 0.1,
-    "sato_ds_m": 0.52,
+    "sato_ds_m": 0.05,
     "sato_dg_m": 0.05,
     "sato_regime": "🟢 海床礫石靜止穩定態",
-    "mooring_snap_index": 0.5,
+    "mooring_snap_index": 0.41,
     "wufu_curve_vmax_kts": 13.5,
     "wufu_curve_note": "大浪限速抗浪巡航",
-    "north_helipad_ready": true,
+    "north_helipad_ready": false,
     "hydrothermal_acid_buffer_m": 120,
     "pga": 12.0,
     "fd": 42.0,
     "delta_captain_boost": 0.0,
-    "delta_markov": 0.18,
+    "delta_markov": 0.04,
     "delta_month": 0.0,
-    "k_yang": 1.274,
-    "v_yin": 1.965,
-    "e_net": 0.579,
-    "p_veto": 0.234,
-    "hard_veto": false,
-    "veto_reasons": [],
+    "k_yang": 1.246,
+    "v_yin": 1.97,
+    "e_net": 0.561,
+    "p_veto": 1.0,
+    "hard_veto": true,
+    "veto_reasons": [
+      "頂阻越浪/乾舷不足(FB=0.47m < 0.50m)"
+    ],
     "climatology_anomaly": {
       "month": 12,
       "baseline_source": "CWA_46708A_Table_3_3_2002_2013",
@@ -400,13 +400,13 @@
       "monthly_mean_tp_s": 5.9,
       "monthly_hist_max_hs_m": 3.78,
       "monthly_hist_max_tp_s": 11.3,
-      "hs_vs_mean_ratio": 1.09,
-      "tp_vs_mean_diff_s": 0.5,
+      "hs_vs_mean_ratio": 1.01,
+      "tp_vs_mean_diff_s": 0.7,
       "regime_tag": "WITHIN_MONTHLY_NORMAL"
     },
     "official_veto": 1,
-    "crawler_diag": "HTTP 200 (2050ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜01:21:47",
-    "hydro_state": "🟡 坎蹇過渡態"
+    "crawler_diag": "HTTP 200 (2156ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜05:37:11",
+    "hydro_state": "🔴 坤卦熔斷態"
   },
   "rl_intel_match": {
     "match_score": null,
@@ -429,43 +429,43 @@
         "year": "丙午",
         "month": "庚子",
         "day": "己卯",
-        "hour": "乙丑"
+        "hour": "丁卯"
       },
-      "qimen_summary": "陽遁1局・冬至上元｜北岸杜門｜白虎警戒",
-      "summary": "陽遁1局・冬至上元｜北岸杜門｜白虎警戒",
-      "qimen_heaven": "陽遁1局・冬至上元｜乙丑時｜月齡 21.3 日 (引潮係數 0.47)",
-      "heaven": "陽遁1局・冬至上元｜乙丑時｜月齡 21.3 日 (引潮係數 0.47)",
-      "qimen_earth": "北岸坎1(天英, 乙/戊, UKC 3.29m, #1389脈衝≤50/54人)｜南岸離9(天蓬)",
-      "earth": "北岸坎1(天英, 乙/戊, UKC 3.29m, #1389脈衝≤50/54人)｜南岸離9(天蓬)",
-      "qimen_gate": "北岸杜門・南岸開門（值使：休門(落2宮)｜純水理 P=0.23）",
-      "qimen_human": "北岸杜門・南岸開門（值使：休門(落2宮)｜純水理 P=0.23）",
-      "human": "北岸杜門・南岸開門（值使：休門(落2宮)｜純水理 P=0.23）",
-      "qimen_deity": "北岸白虎警戒・南岸值符鎮守｜湧浪 Tp=6.4s (6h=0.93x)",
-      "deity": "北岸白虎警戒・南岸值符鎮守｜湧浪 Tp=6.4s (6h=0.93x)",
+      "qimen_summary": "陽遁1局・冬至上元｜北岸死門｜太陰蔭護",
+      "summary": "陽遁1局・冬至上元｜北岸死門｜太陰蔭護",
+      "qimen_heaven": "陽遁1局・冬至上元｜丁卯時｜月齡 21.5 日 (引潮係數 0.45)",
+      "heaven": "陽遁1局・冬至上元｜丁卯時｜月齡 21.5 日 (引潮係數 0.45)",
+      "qimen_earth": "北岸坎1(天沖, 庚/戊, UKC 3.47m, #1389脈衝≤50/54人)｜南岸離9(天柱)",
+      "earth": "北岸坎1(天沖, 庚/戊, UKC 3.47m, #1389脈衝≤50/54人)｜南岸離9(天柱)",
+      "qimen_gate": "北岸死門・南岸生門（值使：休門(落4宮)｜純水理 P=1.00）",
+      "qimen_human": "北岸死門・南岸生門（值使：休門(落4宮)｜純水理 P=1.00）",
+      "human": "北岸死門・南岸生門（值使：休門(落4宮)｜純水理 P=1.00）",
+      "qimen_deity": "北岸太陰蔭護・南岸九地固守｜湧浪 Tp=6.6s (6h=0.91x)",
+      "deity": "北岸太陰蔭護・南岸九地固守｜湧浪 Tp=6.6s (6h=0.91x)",
       "qimen_vector": [
-        0.85,
-        0.72,
-        0.355,
-        0.906
+        0.855,
+        0.723,
+        0.384,
+        0.884
       ],
-      "w_qimen": 0.698,
+      "w_qimen": 0.703,
       "qimen_vector_named": {
-        "q_heaven_tide": 0.85,
-        "q_earth_berth": 0.72,
-        "q_human_gate": 0.355,
-        "q_deity_anomaly": 0.906
+        "q_heaven_tide": 0.855,
+        "q_earth_berth": 0.723,
+        "q_human_gate": 0.384,
+        "q_deity_anomaly": 0.884
       }
     },
-    "decade_calibration": "📊 14D YZ-RL 參考層（待盲測重校）｜R=+560.0｜W_qimen=0.698"
+    "decade_calibration": "📊 14D YZ-RL 參考層（待盲測重校）｜R=+565.0｜W_qimen=0.703"
   },
-  "updated_at": "2026-12-31 01:21:47 CST",
+  "updated_at": "2026-12-31 05:37:11 CST",
   "_headless_model_features": {
     "decision_code": "Action 0-INST",
     "quadrant_state": "Q4",
     "prev_day_decision": "Q4",
     "sudden_event_mode": "INSTITUTIONAL_CLOSED",
     "tactical_directive": "一般客船禁登｜五福號巡航 ≤ 13.5 kts",
-    "north_helipad_ready": true,
+    "north_helipad_ready": false,
     "wufu_operation_curve": {
       "vmax_kts": 13.5,
       "rule": "大浪限速抗浪巡航"
@@ -473,11 +473,11 @@
     "bridge_1389_crowd_shield": "強制每批 <= 50 人 (共 8 批，間隔 90s，嚴禁 >54 人同時上橋)",
     "hydrothermal_milk_sea_buffer_m": 120,
     "risk_decomposition": {
-      "e_net": 0.579,
+      "e_net": 0.561,
       "delta_captain": 0.0,
-      "delta_markov": 0.18,
+      "delta_markov": 0.04,
       "delta_month": 0.0,
-      "p_veto_eff": 0.234
+      "p_veto_eff": 1.0
     }
   },
   "qimen_matrix": {
@@ -494,75 +494,75 @@
       "year": "丙午",
       "month": "庚子",
       "day": "己卯",
-      "hour": "乙丑"
+      "hour": "丁卯"
     },
-    "qimen_summary": "陽遁1局・冬至上元｜北岸杜門｜白虎警戒",
-    "summary": "陽遁1局・冬至上元｜北岸杜門｜白虎警戒",
-    "qimen_heaven": "陽遁1局・冬至上元｜乙丑時｜月齡 21.3 日 (引潮係數 0.47)",
-    "heaven": "陽遁1局・冬至上元｜乙丑時｜月齡 21.3 日 (引潮係數 0.47)",
-    "qimen_earth": "北岸坎1(天英, 乙/戊, UKC 3.29m, #1389脈衝≤50/54人)｜南岸離9(天蓬)",
-    "earth": "北岸坎1(天英, 乙/戊, UKC 3.29m, #1389脈衝≤50/54人)｜南岸離9(天蓬)",
-    "qimen_gate": "北岸杜門・南岸開門（值使：休門(落2宮)｜純水理 P=0.23）",
-    "qimen_human": "北岸杜門・南岸開門（值使：休門(落2宮)｜純水理 P=0.23）",
-    "human": "北岸杜門・南岸開門（值使：休門(落2宮)｜純水理 P=0.23）",
-    "qimen_deity": "北岸白虎警戒・南岸值符鎮守｜湧浪 Tp=6.4s (6h=0.93x)",
-    "deity": "北岸白虎警戒・南岸值符鎮守｜湧浪 Tp=6.4s (6h=0.93x)",
+    "qimen_summary": "陽遁1局・冬至上元｜北岸死門｜太陰蔭護",
+    "summary": "陽遁1局・冬至上元｜北岸死門｜太陰蔭護",
+    "qimen_heaven": "陽遁1局・冬至上元｜丁卯時｜月齡 21.5 日 (引潮係數 0.45)",
+    "heaven": "陽遁1局・冬至上元｜丁卯時｜月齡 21.5 日 (引潮係數 0.45)",
+    "qimen_earth": "北岸坎1(天沖, 庚/戊, UKC 3.47m, #1389脈衝≤50/54人)｜南岸離9(天柱)",
+    "earth": "北岸坎1(天沖, 庚/戊, UKC 3.47m, #1389脈衝≤50/54人)｜南岸離9(天柱)",
+    "qimen_gate": "北岸死門・南岸生門（值使：休門(落4宮)｜純水理 P=1.00）",
+    "qimen_human": "北岸死門・南岸生門（值使：休門(落4宮)｜純水理 P=1.00）",
+    "human": "北岸死門・南岸生門（值使：休門(落4宮)｜純水理 P=1.00）",
+    "qimen_deity": "北岸太陰蔭護・南岸九地固守｜湧浪 Tp=6.6s (6h=0.91x)",
+    "deity": "北岸太陰蔭護・南岸九地固守｜湧浪 Tp=6.6s (6h=0.91x)",
     "qimen_vector": [
-      0.85,
-      0.72,
-      0.355,
-      0.906
+      0.855,
+      0.723,
+      0.384,
+      0.884
     ],
-    "w_qimen": 0.698,
+    "w_qimen": 0.703,
     "qimen_vector_named": {
-      "q_heaven_tide": 0.85,
-      "q_earth_berth": 0.72,
-      "q_human_gate": 0.355,
-      "q_deity_anomaly": 0.906
+      "q_heaven_tide": 0.855,
+      "q_earth_berth": 0.723,
+      "q_human_gate": 0.384,
+      "q_deity_anomaly": 0.884
     }
   },
-  "hydro_state": "🟡 坎蹇過渡態",
+  "hydro_state": "🔴 坤卦熔斷態",
   "official_announcement": {
     "source": "official_web",
     "status": "OK",
     "official_veto": 1,
     "matched_title": "龜山島登島申請(另開視窗)",
-    "checked_at": "2026-12-31 01:21:47 CST",
-    "crawler_diag": "HTTP 200 (2050ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜01:21:47",
-    "display_text": "[official_web] HTTP 200 (2050ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜01:21:47"
+    "checked_at": "2026-12-31 05:37:11 CST",
+    "crawler_diag": "HTTP 200 (2156ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜05:37:11",
+    "display_text": "[official_web] HTTP 200 (2156ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜05:37:11"
   },
   "crawler_audit": {
-    "official_web": "HTTP 200 (2050ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜01:21:47",
-    "display_text": "[official_web] HTTP 200 (2050ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜01:21:47"
+    "official_web": "HTTP 200 (2156ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜05:37:11",
+    "display_text": "[official_web] HTTP 200 (2156ms)｜冬令封島期 (12/01–02/28) 制度管制生效｜05:37:11"
   },
   "v67_tactical_verdict": {
-    "updated_at": "2026-12-31 01:21:47 CST",
+    "updated_at": "2026-12-31 05:37:11 CST",
     "decision_code": "Action 0-INST",
     "sudden_event_mode": "INSTITUTIONAL_CLOSED",
     "verdict_badge": "🔴 0.0% 制度性例行封島 (冬令休園/週三生態休養日)",
     "time_window": "一般客船禁登｜五福號巡航 ≤ 13.5 kts",
-    "evac_minutes": 76,
-    "pier_config": "北岸雙沉箱 (#1389橋<=54人/停機坪=READY) ｜ 南岸保護鎖定",
-    "evolution_log": "[Iter 127 | R=+5 穩態蒸餾] Kd_base=0.462, E_crit=1.395, tau=3.95",
+    "evac_minutes": null,
+    "pier_config": "北岸雙沉箱 (#1389橋<=54人/停機坪=LIMIT) ｜ 南岸保護鎖定",
+    "evolution_log": "[Iter 128 | R=+5 穩態蒸餾] Kd_base=0.462, E_crit=1.395, tau=3.95",
     "guard_log": "ℹ️ 盲測待 2027/01 以單一 V70.4 核心重跑（已停用預設 96.8%）"
   },
   "vessel_dispatch_unified": {
     "summary_counts": {
-      "north_berth_vessels": 4,
+      "north_berth_vessels": 0,
       "south_berth_vessels": 0,
-      "standby_vessels": 10,
+      "standby_vessels": 14,
       "total_roster_vessels": 14,
       "institutional_lock_active": true,
       "berth_counts_basis": "PHYSICAL_SUITABILITY_ONLY"
     },
     "eticket_evacuation": {
       "drill_pax_basis": 360,
-      "qualified_fleet_seats": 278,
-      "evac_waves_required": 2,
+      "qualified_fleet_seats": 0,
+      "evac_waves_required": 0,
       "bridge_1389_max_persons_limit": 54,
       "bridge_1389_max_load_tons": 3.78,
       "bridge_1389_pulse_directive": "強制每批 <= 50 人 (共 8 批，間隔 90s，嚴禁 >54 人同時上橋)",
-      "estimated_clear_minutes": 76
+      "estimated_clear_minutes": null
     },
     "vessel_roster": [
       {
@@ -574,14 +574,14 @@
         "draft_actual_m": 1.5,
         "hs_limit_m": 1.13,
         "vmax_south_kts": 8.0,
-        "ukc_m": 3.36,
+        "ukc_m": 3.87,
         "t_roll_s": 2.49,
-        "daf": 1.17,
-        "roll_north_deg": 1.63,
-        "roll_south_deg": 1.87,
+        "daf": 1.16,
+        "roll_north_deg": 1.4,
+        "roll_south_deg": 2.07,
         "roll_limit_deg": 12.69,
-        "assignment": "🟢 北岸雙沉箱主泊位",
-        "speed_rule": "巡航 ≤ 13.5 kts (進港 ≤ 12.0 kts)"
+        "assignment": "🔴 港內待命 (北岸超限・南岸災損禁靠)",
+        "speed_rule": "0.0 kts"
       },
       {
         "name": "東洋銘珠號",
@@ -592,14 +592,14 @@
         "draft_actual_m": 1.45,
         "hs_limit_m": 1.08,
         "vmax_south_kts": 8.0,
-        "ukc_m": 3.41,
+        "ukc_m": 3.92,
         "t_roll_s": 2.5,
-        "daf": 1.17,
-        "roll_north_deg": 1.63,
-        "roll_south_deg": 1.87,
+        "daf": 1.16,
+        "roll_north_deg": 1.4,
+        "roll_south_deg": 2.07,
         "roll_limit_deg": 10.0,
-        "assignment": "🟢 北岸雙沉箱主泊位",
-        "speed_rule": "常規 ≤ 12.0 kts"
+        "assignment": "🔴 港內待命 (北岸超限・南岸災損禁靠)",
+        "speed_rule": "0.0 kts"
       },
       {
         "name": "超級星3號",
@@ -609,15 +609,15 @@
         "pax_max": 90,
         "draft_actual_m": 1.92,
         "hs_limit_m": 0.92,
-        "vmax_south_kts": 7.8,
-        "ukc_m": 2.87,
+        "vmax_south_kts": 8.0,
+        "ukc_m": 3.45,
         "t_roll_s": 4.88,
-        "daf": 2.24,
-        "roll_north_deg": 3.13,
-        "roll_south_deg": 3.59,
+        "daf": 2.1,
+        "roll_north_deg": 2.54,
+        "roll_south_deg": 3.75,
         "roll_limit_deg": 10.0,
-        "assignment": "🟢 北岸雙沉箱主泊位",
-        "speed_rule": "常規 ≤ 12.0 kts"
+        "assignment": "🔴 港內待命 (北岸超限・南岸災損禁靠)",
+        "speed_rule": "0.0 kts"
       },
       {
         "name": "凱鯨號",
@@ -628,14 +628,14 @@
         "draft_actual_m": 1.87,
         "hs_limit_m": 0.88,
         "vmax_south_kts": 8.0,
-        "ukc_m": 2.92,
+        "ukc_m": 3.5,
         "t_roll_s": 4.86,
-        "daf": 2.22,
-        "roll_north_deg": 3.1,
-        "roll_south_deg": 3.55,
+        "daf": 2.08,
+        "roll_north_deg": 2.51,
+        "roll_south_deg": 3.72,
         "roll_limit_deg": 10.0,
-        "assignment": "🟢 北岸雙沉箱主泊位",
-        "speed_rule": "常規 ≤ 12.0 kts"
+        "assignment": "🔴 港內待命 (北岸超限・南岸災損禁靠)",
+        "speed_rule": "0.0 kts"
       },
       {
         "name": "華棋168號",
@@ -646,11 +646,11 @@
         "draft_actual_m": 1.83,
         "hs_limit_m": 0.85,
         "vmax_south_kts": 8.0,
-        "ukc_m": 3.36,
+        "ukc_m": 3.54,
         "t_roll_s": 4.97,
-        "daf": 2.38,
-        "roll_north_deg": 3.33,
-        "roll_south_deg": 3.81,
+        "daf": 2.2,
+        "roll_north_deg": 2.66,
+        "roll_south_deg": 3.93,
         "roll_limit_deg": 9.5,
         "assignment": "🔴 港內待命 (北岸超限・南岸災損禁靠)",
         "speed_rule": "0.0 kts"
@@ -664,11 +664,11 @@
         "draft_actual_m": 1.79,
         "hs_limit_m": 0.84,
         "vmax_south_kts": 8.0,
-        "ukc_m": 3.4,
+        "ukc_m": 3.58,
         "t_roll_s": 4.93,
-        "daf": 2.33,
-        "roll_north_deg": 3.26,
-        "roll_south_deg": 3.73,
+        "daf": 2.16,
+        "roll_north_deg": 2.61,
+        "roll_south_deg": 3.86,
         "roll_limit_deg": 9.5,
         "assignment": "🔴 港內待命 (北岸超限・南岸災損禁靠)",
         "speed_rule": "0.0 kts"
@@ -682,11 +682,11 @@
         "draft_actual_m": 1.59,
         "hs_limit_m": 0.75,
         "vmax_south_kts": 8.0,
-        "ukc_m": 3.6,
+        "ukc_m": 3.78,
         "t_roll_s": 4.67,
-        "daf": 2.08,
-        "roll_north_deg": 2.91,
-        "roll_south_deg": 3.33,
+        "daf": 1.95,
+        "roll_north_deg": 2.36,
+        "roll_south_deg": 3.49,
         "roll_limit_deg": 9.0,
         "assignment": "🔴 港內待命 (北岸超限・南岸災損禁靠)",
         "speed_rule": "0.0 kts"
@@ -700,11 +700,11 @@
         "draft_actual_m": 1.58,
         "hs_limit_m": 0.74,
         "vmax_south_kts": 8.0,
-        "ukc_m": 3.61,
+        "ukc_m": 3.79,
         "t_roll_s": 4.66,
-        "daf": 2.07,
-        "roll_north_deg": 2.89,
-        "roll_south_deg": 3.31,
+        "daf": 1.95,
+        "roll_north_deg": 2.36,
+        "roll_south_deg": 3.49,
         "roll_limit_deg": 9.0,
         "assignment": "🔴 港內待命 (北岸超限・南岸災損禁靠)",
         "speed_rule": "0.0 kts"
@@ -718,11 +718,11 @@
         "draft_actual_m": 1.56,
         "hs_limit_m": 0.74,
         "vmax_south_kts": 8.0,
-        "ukc_m": 3.63,
+        "ukc_m": 3.81,
         "t_roll_s": 4.69,
-        "daf": 2.09,
-        "roll_north_deg": 2.92,
-        "roll_south_deg": 3.35,
+        "daf": 1.97,
+        "roll_north_deg": 2.38,
+        "roll_south_deg": 3.52,
         "roll_limit_deg": 9.0,
         "assignment": "🔴 港內待命 (北岸超限・南岸災損禁靠)",
         "speed_rule": "0.0 kts"
@@ -736,11 +736,11 @@
         "draft_actual_m": 1.56,
         "hs_limit_m": 0.74,
         "vmax_south_kts": 8.0,
-        "ukc_m": 3.63,
+        "ukc_m": 3.81,
         "t_roll_s": 4.69,
-        "daf": 2.09,
-        "roll_north_deg": 2.92,
-        "roll_south_deg": 3.35,
+        "daf": 1.97,
+        "roll_north_deg": 2.38,
+        "roll_south_deg": 3.52,
         "roll_limit_deg": 9.0,
         "assignment": "🔴 港內待命 (北岸超限・南岸災損禁靠)",
         "speed_rule": "0.0 kts"
@@ -754,11 +754,11 @@
         "draft_actual_m": 1.57,
         "hs_limit_m": 0.74,
         "vmax_south_kts": 8.0,
-        "ukc_m": 3.62,
+        "ukc_m": 3.8,
         "t_roll_s": 4.69,
-        "daf": 2.09,
-        "roll_north_deg": 2.92,
-        "roll_south_deg": 3.35,
+        "daf": 1.97,
+        "roll_north_deg": 2.38,
+        "roll_south_deg": 3.52,
         "roll_limit_deg": 9.0,
         "assignment": "🔴 港內待命 (北岸超限・南岸災損禁靠)",
         "speed_rule": "0.0 kts"
@@ -772,11 +772,11 @@
         "draft_actual_m": 1.54,
         "hs_limit_m": 0.72,
         "vmax_south_kts": 8.0,
-        "ukc_m": 3.65,
+        "ukc_m": 3.83,
         "t_roll_s": 4.72,
-        "daf": 2.12,
-        "roll_north_deg": 2.96,
-        "roll_south_deg": 3.39,
+        "daf": 1.99,
+        "roll_north_deg": 2.4,
+        "roll_south_deg": 3.56,
         "roll_limit_deg": 9.0,
         "assignment": "🔴 港內待命 (北岸超限・南岸災損禁靠)",
         "speed_rule": "0.0 kts"
@@ -790,11 +790,11 @@
         "draft_actual_m": 1.29,
         "hs_limit_m": 0.68,
         "vmax_south_kts": 8.0,
-        "ukc_m": 3.9,
+        "ukc_m": 4.08,
         "t_roll_s": 4.22,
-        "daf": 1.74,
-        "roll_north_deg": 2.43,
-        "roll_south_deg": 2.79,
+        "daf": 1.67,
+        "roll_north_deg": 2.02,
+        "roll_south_deg": 2.99,
         "roll_limit_deg": 8.5,
         "assignment": "🔴 港內待命 (北岸超限・南岸災損禁靠)",
         "speed_rule": "0.0 kts"
@@ -808,11 +808,11 @@
         "draft_actual_m": 1.25,
         "hs_limit_m": 0.66,
         "vmax_south_kts": 8.0,
-        "ukc_m": 3.94,
+        "ukc_m": 4.12,
         "t_roll_s": 4.15,
-        "daf": 1.7,
-        "roll_north_deg": 2.38,
-        "roll_south_deg": 2.72,
+        "daf": 1.63,
+        "roll_north_deg": 1.97,
+        "roll_south_deg": 2.91,
         "roll_limit_deg": 8.5,
         "assignment": "🔴 港內待命 (北岸超限・南岸災損禁靠)",
         "speed_rule": "0.0 kts"
@@ -823,19 +823,19 @@
     "engine_version": "GEM-V70.4-COASTAL-TWIN",
     "data_source": "LIVE_OPEN_METEO_MARINE_GRID",
     "atmos_source": "LIVE_OPEN_METEO_FORECAST_ATMOS",
-    "updated_at": "2026-12-31 01:21:47 CST",
+    "updated_at": "2026-12-31 05:37:11 CST",
     "upstream_sentinels": {
       "pengjiayu_95km": {
-        "hs_m": 1.5,
+        "hs_m": 1.34,
         "tp_s": 6.7,
         "arrival_lag_hr": 5.05,
-        "eta_cst": "06:24"
+        "eta_cst": "10:40"
       },
       "longdong_32km": {
-        "hs_m": 1.36,
+        "hs_m": 1.18,
         "tp_s": 6.5,
-        "arrival_lag_hr": 1.75,
-        "eta_cst": "03:06"
+        "arrival_lag_hr": 1.74,
+        "eta_cst": "07:21"
       }
     },
     "forecast_72h_30min_scan": [
@@ -847,7 +847,7 @@
         "max_tp_s": 6.6,
         "max_hs_pier_m": 0.72,
         "sato_max_ds_m": 0.05,
-        "max_gust_ms": 15.1,
+        "max_gust_ms": 14.2,
         "rain_day_mm": 0.0,
         "long_wave_low_hs_watch": false,
         "am_window": {
@@ -856,9 +856,9 @@
           "tp_max_s": 6.6,
           "hsp_max_m": 0.72,
           "fb_min_m": 0.72,
-          "gust_max_ms": 6.8,
+          "gust_max_ms": 7.1,
           "rain_sum_mm": 0.0,
-          "sw_ang_max_deg": 178.0,
+          "sw_ang_max_deg": 179.0,
           "low_hs_tp12_watch": false,
           "veto_tags": [],
           "advisories": []
@@ -869,7 +869,7 @@
           "tp_max_s": 6.6,
           "hsp_max_m": 0.66,
           "fb_min_m": 0.46,
-          "gust_max_ms": 15.1,
+          "gust_max_ms": 14.2,
           "rain_sum_mm": 0.0,
           "sw_ang_max_deg": 175.0,
           "low_hs_tp12_watch": false,
@@ -898,8 +898,8 @@
         "max_tp_s": 7.2,
         "max_hs_pier_m": 1.27,
         "sato_max_ds_m": 0.95,
-        "max_gust_ms": 15.1,
-        "rain_day_mm": 0.5,
+        "max_gust_ms": 14.9,
+        "rain_day_mm": 0.3,
         "long_wave_low_hs_watch": false,
         "am_window": {
           "status": "VETO",
@@ -907,9 +907,9 @@
           "tp_max_s": 7.2,
           "hsp_max_m": 1.27,
           "fb_min_m": -0.09,
-          "gust_max_ms": 15.1,
-          "rain_sum_mm": 0.5,
-          "sw_ang_max_deg": 66.0,
+          "gust_max_ms": 14.9,
+          "rain_sum_mm": 0.3,
+          "sw_ang_max_deg": 67.0,
           "low_hs_tp12_watch": false,
           "veto_tags": [
             "港池波高>1.13m",
@@ -926,9 +926,9 @@
           "tp_max_s": 7.2,
           "hsp_max_m": 1.24,
           "fb_min_m": -0.23,
-          "gust_max_ms": 14.2,
+          "gust_max_ms": 14.8,
           "rain_sum_mm": 0.0,
-          "sw_ang_max_deg": 51.0,
+          "sw_ang_max_deg": 62.0,
           "low_hs_tp12_watch": false,
           "veto_tags": [
             "港池波高>1.13m",
@@ -940,7 +940,9 @@
             "預估漫頂(FB=-0.23m)",
             "預估漫頂(FB=-0.21m)"
           ],
-          "advisories": []
+          "advisories": [
+            "風湧交叉湧"
+          ]
         },
         "high_tide": "17:00 (+1.34m)",
         "high_tide_cd": "17:00 (+1.34m)",
@@ -959,7 +961,7 @@
         "max_tp_s": 6.3,
         "max_hs_pier_m": 0.88,
         "sato_max_ds_m": 0.57,
-        "max_gust_ms": 8.0,
+        "max_gust_ms": 8.8,
         "rain_day_mm": 0.0,
         "long_wave_low_hs_watch": false,
         "am_window": {
@@ -968,9 +970,9 @@
           "tp_max_s": 5.8,
           "hsp_max_m": 0.88,
           "fb_min_m": 0.01,
-          "gust_max_ms": 6.2,
+          "gust_max_ms": 6.6,
           "rain_sum_mm": 0.0,
-          "sw_ang_max_deg": 81.0,
+          "sw_ang_max_deg": 85.0,
           "low_hs_tp12_watch": false,
           "veto_tags": [],
           "advisories": [
@@ -983,9 +985,9 @@
           "tp_max_s": 6.3,
           "hsp_max_m": 0.86,
           "fb_min_m": 0.19,
-          "gust_max_ms": 8.0,
+          "gust_max_ms": 8.8,
           "rain_sum_mm": 0.0,
-          "sw_ang_max_deg": 71.0,
+          "sw_ang_max_deg": 61.0,
           "low_hs_tp12_watch": false,
           "veto_tags": [],
           "advisories": [
@@ -1009,7 +1011,7 @@
         "max_tp_s": 5.5,
         "max_hs_pier_m": 0.74,
         "sato_max_ds_m": 0.05,
-        "max_gust_ms": 6.0,
+        "max_gust_ms": 5.9,
         "rain_day_mm": 0.0,
         "long_wave_low_hs_watch": false,
         "am_window": {
@@ -1018,9 +1020,9 @@
           "tp_max_s": 5.5,
           "hsp_max_m": 0.74,
           "fb_min_m": 0.0,
-          "gust_max_ms": 5.7,
+          "gust_max_ms": 5.5,
           "rain_sum_mm": 0.0,
-          "sw_ang_max_deg": 56.0,
+          "sw_ang_max_deg": 67.0,
           "low_hs_tp12_watch": false,
           "veto_tags": [],
           "advisories": [
@@ -1033,9 +1035,9 @@
           "tp_max_s": 5.5,
           "hsp_max_m": 0.71,
           "fb_min_m": 0.38,
-          "gust_max_ms": 6.0,
+          "gust_max_ms": 5.9,
           "rain_sum_mm": 0.0,
-          "sw_ang_max_deg": 48.0,
+          "sw_ang_max_deg": 51.0,
           "low_hs_tp12_watch": false,
           "veto_tags": [],
           "advisories": [
@@ -1059,8 +1061,8 @@
         "max_tp_s": 5.2,
         "max_hs_pier_m": 0.56,
         "sato_max_ds_m": 0.05,
-        "max_gust_ms": 7.3,
-        "rain_day_mm": 0.6,
+        "max_gust_ms": 7.1,
+        "rain_day_mm": 2.4,
         "long_wave_low_hs_watch": false,
         "am_window": {
           "status": "CAUTION",
@@ -1068,9 +1070,9 @@
           "tp_max_s": 5.2,
           "hsp_max_m": 0.56,
           "fb_min_m": 0.1,
-          "gust_max_ms": 6.3,
+          "gust_max_ms": 6.4,
           "rain_sum_mm": 0.0,
-          "sw_ang_max_deg": 85.0,
+          "sw_ang_max_deg": 140.0,
           "low_hs_tp12_watch": false,
           "veto_tags": [],
           "advisories": [
@@ -1083,9 +1085,9 @@
           "tp_max_s": 5.0,
           "hsp_max_m": 0.52,
           "fb_min_m": 0.67,
-          "gust_max_ms": 7.3,
-          "rain_sum_mm": 0.6,
-          "sw_ang_max_deg": 123.0,
+          "gust_max_ms": 7.1,
+          "rain_sum_mm": 2.4,
+          "sw_ang_max_deg": 113.0,
           "low_hs_tp12_watch": false,
           "veto_tags": [],
           "advisories": []
@@ -1107,8 +1109,8 @@
         "max_tp_s": 5.8,
         "max_hs_pier_m": 0.95,
         "sato_max_ds_m": 0.62,
-        "max_gust_ms": 13.8,
-        "rain_day_mm": 11.8,
+        "max_gust_ms": 12.2,
+        "rain_day_mm": 7.5,
         "long_wave_low_hs_watch": false,
         "am_window": {
           "status": "CAUTION",
@@ -1116,9 +1118,9 @@
           "tp_max_s": 5.0,
           "hsp_max_m": 0.86,
           "fb_min_m": 0.0,
-          "gust_max_ms": 9.8,
-          "rain_sum_mm": 8.8,
-          "sw_ang_max_deg": 15.0,
+          "gust_max_ms": 5.7,
+          "rain_sum_mm": 0.6,
+          "sw_ang_max_deg": 84.0,
           "low_hs_tp12_watch": false,
           "veto_tags": [],
           "advisories": [
@@ -1131,9 +1133,9 @@
           "tp_max_s": 5.8,
           "hsp_max_m": 0.95,
           "fb_min_m": 0.66,
-          "gust_max_ms": 13.8,
-          "rain_sum_mm": 3.0,
-          "sw_ang_max_deg": 58.0,
+          "gust_max_ms": 12.2,
+          "rain_sum_mm": 6.9,
+          "sw_ang_max_deg": 51.0,
           "low_hs_tp12_watch": false,
           "veto_tags": [
             "強陣風超標"
@@ -1157,8 +1159,8 @@
         "max_tp_s": 5.8,
         "max_hs_pier_m": 1.1,
         "sato_max_ds_m": 0.75,
-        "max_gust_ms": 9.1,
-        "rain_day_mm": 4.6,
+        "max_gust_ms": 12.2,
+        "rain_day_mm": 1.8,
         "long_wave_low_hs_watch": false,
         "am_window": {
           "status": "CAUTION",
@@ -1166,26 +1168,29 @@
           "tp_max_s": 5.3,
           "hsp_max_m": 1.03,
           "fb_min_m": 0.09,
-          "gust_max_ms": 7.8,
-          "rain_sum_mm": 2.5,
-          "sw_ang_max_deg": 65.0,
+          "gust_max_ms": 9.3,
+          "rain_sum_mm": 1.2,
+          "sw_ang_max_deg": 106.0,
           "low_hs_tp12_watch": false,
           "veto_tags": [],
           "advisories": [
+            "風湧交叉湧",
             "低乾舷(FB=0.09m)"
           ]
         },
         "pm_window": {
-          "status": "CAUTION",
+          "status": "VETO",
           "hs_max_m": 1.82,
           "tp_max_s": 5.8,
           "hsp_max_m": 1.1,
           "fb_min_m": 0.68,
-          "gust_max_ms": 9.1,
-          "rain_sum_mm": 2.1,
-          "sw_ang_max_deg": 72.0,
+          "gust_max_ms": 12.2,
+          "rain_sum_mm": 0.6,
+          "sw_ang_max_deg": 103.0,
           "low_hs_tp12_watch": false,
-          "veto_tags": [],
+          "veto_tags": [
+            "強陣風超標"
+          ],
           "advisories": [
             "風湧交叉湧"
           ]
@@ -1196,36 +1201,21 @@
         "milk_sea_acid_peak": "12:00",
         "min_fb_north_m": 0.09,
         "min_ukc_south_m": 1.79,
-        "gem_physics_verdict": "⏱️ Q3 晨間延後開窗",
-        "window_directive": "清晨高潮低乾舷 (08:30)，延至 11:00 復檢後開放"
+        "gem_physics_verdict": "⏱️ Q3 午前可開／午後提早封島",
+        "window_directive": "07:00–11:30 可開窗（11:20 止登）；午後[強陣風超標]"
       }
     ]
   },
   "consensus_v108": {
-    "final_status": "VETO_CLOSED",
-    "confidence": 0.95,
-    "reason": "硬約束一票否決：L1 波高超標 (1.36m > 1.00m)",
-    "flags": [
-      "AIS_STALE",
-      "L1_HS_VETO"
-    ],
-    "allow_rl_feedback": true,
-    "weighted_score": null,
-    "active_limits": {
-      "hs_max": 1.0,
-      "gust_max": 9.8,
-      "ukc_min": 1.5,
-      "fb_min": 0.5,
-      "tp_max": 10.5
-    },
-    "evaluated_at": "2026-12-31T01:21:47.931731+08:00"
+    "status": "BYPASS_NOT_INSTALLED",
+    "note": "No module named 'scripts'"
   },
   "heat_tier_401": {
     "tier": "LEVEL_0_NORMAL",
     "advisory": "溫濕度正常"
   },
   "spec_self_audit": {
-    "audited_at": "2026-12-31 01:21:47 CST",
+    "audited_at": "2026-12-31 05:37:11 CST",
     "spec_version": "GEM-V70.4-COASTAL-TWIN × v9.0",
     "score": "10/10",
     "all_passed": true,
@@ -1248,12 +1238,12 @@
       {
         "check": "4. 蔡氏6小時瘋狗浪監測啟動",
         "status": "✅ PASS",
-        "detail": "6h成長倍率=0.93x"
+        "detail": "6h成長倍率=0.91x"
       },
       {
         "check": "5. 佐藤昭二(Dm=70mm)礫石漂砂解算",
         "status": "✅ PASS",
-        "detail": "ds=0.52m / dg=0.05m"
+        "detail": "ds=0.05m / dg=0.05m"
       },
       {
         "check": "6. 南岸災損鎖與14船分派零洩漏",
