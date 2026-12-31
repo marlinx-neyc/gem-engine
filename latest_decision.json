@@ -1,39 +1,40 @@
 {
   "schema_version": "GEM-V70.4-COASTAL-TWIN-FULL",
-  "updated_at": "2026-12-31 09:33:25 CST",
+  "updated_at": "2026-12-31 16:32:09 CST",
   "verdict": {
-    "updated_at": "2026-12-31 09:33:25 CST",
+    "updated_at": "2026-12-31 16:32:09 CST",
     "decision_code": "Action 0-INST",
     "sudden_event_mode": "INSTITUTIONAL_CLOSED",
     "verdict_badge": "🔴 0.0% 制度性例行封島 (冬令休園/週三生態休養日)",
     "time_window": "一般客船禁登｜五福號巡航 ≤ 13.5 kts",
-    "evac_minutes": 30,
-    "pier_config": "北岸雙沉箱 (#1389橋<=54人/停機坪=READY) ｜ 南岸保護鎖定",
-    "evolution_log": "[Iter 129 | R=+5 穩態蒸餾] Kd_base=0.462, E_crit=1.395, tau=3.95 | CCTV-RL bias=0.0571->0.04479 (res=-0.363m)",
+    "evac_minutes": null,
+    "pier_config": "北岸雙沉箱 (#1389橋<=54人/停機坪=LIMIT) ｜ 南岸保護鎖定",
+    "evolution_log": "[Iter 131 | R=+5 穩態蒸餾] Kd_base=0.462, E_crit=1.395, tau=3.95",
     "guard_log": "ℹ️ 盲測待 2027/01 以單一 V70.4 核心重跑（已停用預設 96.8%）"
   },
-  "qimen_summary": "陽遁1局・冬至上元｜北岸生門｜六合協同",
-  "w_qimen": 0.733,
+  "qimen_summary": "陽遁1局・冬至上元｜北岸景門｜六合協同",
+  "w_qimen": 0.728,
   "wufu_speed_limit_kts": 13.5,
   "bridge_1389_rule": "強制每批 <= 50 人 (共 8 批，間隔 90s，嚴禁 >54 人同時上橋)",
   "fleet_summary": {
-    "north_berth_vessels": 14,
+    "north_berth_vessels": 0,
     "south_berth_vessels": 0,
-    "standby_vessels": 0,
+    "standby_vessels": 14,
     "total_roster_vessels": 14,
     "institutional_lock_active": true,
     "berth_counts_basis": "PHYSICAL_SUITABILITY_ONLY"
   },
-  "cctv_shield": "ACTIVE_DAYLIGHT_FRESH [north:OK(--) | south:OK(--)]",
+  "cctv_shield": "ACTIVE_DAYLIGHT_FRESH [north:OK(41.14) | south:OK(20.0)]",
   "audit_score": "10/10",
   "alert_hook": "STEADY_NO_ALERT (Action 0-INST)",
   "consensus_v108": {
     "final_status": "VETO_CLOSED",
     "confidence": 0.95,
-    "reason": "硬約束一票否決：L1 波高超標 (1.18m > 1.00m)",
+    "reason": "硬約束一票否決：L1 波高超標 (1.12m > 1.00m)；L3 乾舷不足 (FB 0.15m < 0.50m)",
     "flags": [
       "AIS_STALE",
-      "L1_HS_VETO"
+      "L1_HS_VETO",
+      "L3_FB_VETO"
     ],
     "allow_rl_feedback": true,
     "weighted_score": null,
@@ -44,7 +45,7 @@
       "fb_min": 0.5,
       "tp_max": 10.5
     },
-    "evaluated_at": "2026-12-31T09:33:25.209661+08:00"
+    "evaluated_at": "2026-12-31T16:32:09.056874+08:00"
   },
   "heat_tier_401": {
     "tier": "LEVEL_0_NORMAL",
