@@ -1,0 +1,112 @@
+name: GEM Engine Unified Safe Sync (CST)
+
+on:
+  schedule:
+    # 單一主排程：UTC 22:00–09:50 每 10 分鐘（對齊原 update.yml 視窗，移除重複 rl cron）
+    - cron: '*/10 22,23,0,1,2,3,4,5,6,7,8,9 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Execution mode'
+        required: false
+        default: 'sync'
+        type: choice
+        options:
+          - sync
+          - rl_shadow
+      skip_push:
+        description: 'Skip git push (dry/shadow run)'
+        required: false
+        default: false
+        type: boolean
+      tdx_maintenance_hold:
+        description: 'Force TDX maintenance hold (2026-12-30 to 2027-01-04)'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gem-engine-unified-sync
+  cancel-in-progress: false
+
+jobs:
+  unified-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install --no-cache-dir requests beautifulsoup4 numpy paho-mqtt
+
+      - name: Maintenance window & fail-closed guard
+        id: guard
+        env:
+          FORCE_TDX_HOLD: ${{ inputs.tdx_maintenance_hold }}
+        run: |
+          python - <<'PY'
+          import datetime, os
+          now_cst = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
+          in_tdx_win = datetime.date(2026, 12, 30) <= now_cst.date() <= datetime.date(2027, 1, 4)
+          force_hold = os.environ.get("FORCE_TDX_HOLD", "true").lower() == "true"
+          tdx_hold = "1" if (in_tdx_win or force_hold) else "0"
+          print(f"CST_NOW={now_cst.isoformat()} TDX_MAINTENANCE_HOLD={tdx_hold}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"tdx_hold={tdx_hold}\n")
+          PY
+
+      - name: Run GEM autonomous engine
+        env:
+          LOCAL_DIR_OVERRIDE: ${{ github.workspace }}
+          GEM_RUN_MODE: ${{ inputs.mode || 'sync' }}
+          TDX_MAINTENANCE_HOLD: ${{ steps.guard.outputs.tdx_hold }}
+          FAIL_CLOSED_MODE: 'VETO_HOLD'
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CWA_API_KEY: ${{ secrets.CWA_API_KEY }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          AIS_API_URL: ${{ secrets.AIS_API_URL }}
+          PATROL_MMSI_LIST: ${{ secrets.PATROL_MMSI_LIST }}
+          TDX_CLIENT_ID: ${{ secrets.TDX_CLIENT_ID }}
+          TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
+          TDX_MMID: ${{ secrets.TDX_MMID }}
+          TDX_MMUSERNAME: ${{ secrets.TDX_MMUSERNAME }}
+          TDX_MMPW: ${{ secrets.TDX_MMPW }}
+          GAS_GROUND_TRUTH_URL: ${{ secrets.GAS_GROUND_TRUTH_URL }}
+          GAS_READ_TOKEN: ${{ secrets.GAS_READ_TOKEN }}
+          LINE_NOTIFY_TOKEN: ${{ secrets.LINE_NOTIFY_TOKEN }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: PYTHONPATH=. python scripts/gem_v67_autonomous_engine.py
+
+      - name: Auto Push updates to GitHub (Scoped & Fail-Visible)
+        if: ${{ inputs.skip_push != true }}
+        run: |
+          set -euo pipefail
+          git config --global user.name "GEM Engine Bot"
+          git config --global user.email "bot@gem-engine.local"
+
+          # 僅納入狀態／決策／記憶檔；排除前端、文件與離線 raw_external/
+          TARGETS="data/live_status.json latest_decision.json data/li01_daily_1630_briefing.json data/rl_evolution_memory.jsonl data/wufu_track.json data/calibrated_intel_db.json"
+          for f in $TARGETS; do
+            [ -e "$f" ] && git add "$f"
+          done
+
+          if git diff --cached --quiet; then
+            echo "No state changes to commit."
+            exit 0
+          fi
+
+          git commit -m "🤖 [Auto Cron v70.4×v108.3] 14D工程奇門RL與即時海氣象同步"
+          git pull --rebase --autostash origin main
+          git push origin main
